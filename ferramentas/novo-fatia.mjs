@@ -23,12 +23,14 @@ await comando(async (args) => {
 
   const mudancas = new Mudancas();
   const spec = specQueCita(fatia) ?? "NNN";
+  let publica = null;
   if (semRota) {
     mudancas.criar(`${pasta}/handler.ts`, handlerSemRota(modulo, fatia));
     mudancas.criar(`${pasta}/${fatia.kebab}.test.ts`, testeSemRota(modulo, fatia, spec));
   } else {
     const operacao = acharOperacao(await lerContrato(), fatia.camel);
     if (!operacao) throw new ErroDeUso(`${porQueNaoAchou(fatia.camel, modulo.kebab)}\nNada foi alterado.`);
+    if (operacao.publica) publica = `{ metodo: "${operacao.metodo.toUpperCase()}", caminho: "${rotaDoHono(operacao)}" }`;
     const entrada = descreverEntrada(operacao, fatia);
     mudancas.criar(`${pasta}/handler.ts`, handler(modulo, fatia, operacao, entrada));
     mudancas.criar(`${pasta}/endpoint.ts`, endpoint(fatia, operacao, entrada));
@@ -45,7 +47,9 @@ await comando(async (args) => {
   passos.push(
     semRota
       ? `Chame o caso de uso pela fachada em packages/modules/${modulo.kebab}/publico/index.ts: é por ela que o outro módulo avisa.`
-      : "Diga em allowedRoles, no handler.ts, quem pode usar: vazio recusa todo mundo.",
+      : publica
+        ? `O contrato diz que a rota é pública: acrescente ${publica} em apps/api-node/src/rotas-publicas.ts e tire o allowedRoles do handler.ts.`
+        : "Diga em allowedRoles, no handler.ts, quem pode usar: vazio recusa todo mundo.",
   );
   console.log(`\n${passos.map((passo, i) => `  ${i + 1}. ${passo}`).join("\n")}`);
 });
@@ -108,13 +112,15 @@ function completarContrato(texto, entrada) {
     const corpo =
       campos === null
         ? "z\n  .object({\n    // Repita aqui os campos e os limites que o OpenAPI declara. Enquanto estiver vazio, todo campo é recusado.\n  })\n  .strict()"
-        : `z.object({ ${campos.map(([campo, tipo]) => (campo === tipo ? campo : `${campo}: ${tipo}`)).join(", ")} }).strict()`;
+        : campos.length === 1
+          ? `z.object({ ${campos[0].join(": ")} }).strict()`
+          : `z\n  .object({\n${campos.map((campo) => `    ${campo.join(": ")},\n`).join("")}  })\n  .strict()`;
     return `export const ${nome}Schema = ${corpo};\nexport type ${nome} = z.infer<typeof ${nome}Schema>;`;
   });
   const usados = ["CursorQuerySchema", "IdSchema", "LimitQuerySchema"].filter((nome) => blocos.some((b) => b.includes(nome)));
   let novo = texto.replaceAll("\r\n", "\n").replace(/^export \{\};\n?/m, "");
-  if (usados.length > 0) novo = garantirImportacao(novo, usados, "./comum.ts");
   novo = garantirImportacao(novo, ["z"], "zod");
+  if (usados.length > 0) novo = garantirImportacao(novo, usados, "./comum.ts");
   return `${novo.trimEnd()}\n\n${blocos.join("\n\n")}\n`.replaceAll("\n", quebra);
 }
 
@@ -125,8 +131,8 @@ function garantirImportacao(texto, nomes, de) {
     return texto.replace(existente[0], `import { ${[...todos].sort().join(", ")} } from "${de}";`);
   }
   const linha = `import { ${nomes.join(", ")} } from "${de}";\n`;
-  // Depois do comentário que abre o arquivo e antes do resto.
-  const comeco = /^(?:\/\/[^\n]*\n)*/.exec(texto)[0];
+  // Depois das importações que já existem ou, sem nenhuma, do comentário que abre o arquivo.
+  const comeco = (/^(?:.*\n)*?import [^\n]*;\n(?:import [^\n]*;\n)*/.exec(texto) ?? /^(?:\/\/[^\n]*\n)*/.exec(texto))[0];
   return comeco + linha + texto.slice(comeco.length);
 }
 
@@ -151,6 +157,10 @@ function ligarNoModulo(mudancas, modulo, fatia) {
       arquivo,
     ),
   );
+}
+
+function rotaDoHono({ caminho }) {
+  return caminho.replace(/\{(\w+)\}/g, ":$1");
 }
 
 function tipoDaEntrada(entrada) {
@@ -218,7 +228,7 @@ export function registrar${fatia.pascal}Endpoint(
   mediator: Mediator,
   handler: UseCase<${tipo}, ${fatia.pascal}Result>,
 ): void {
-  app.${metodo}("${caminho.replace(/\{(\w+)\}/g, ":$1")}", async (c) => {
+  app.${metodo}("${rotaDoHono({ caminho })}", async (c) => {
 ${leituras.map((l) => `${l.linha}\n`).join("")}    ${temResposta ? "const result = " : ""}await mediator.send(handler, ${enviado}, { principal: principalOf(c), requestId: c.get("requestId") });
 ${resposta}
   });

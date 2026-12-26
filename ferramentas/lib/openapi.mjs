@@ -25,7 +25,7 @@ export async function lerContrato(raiz = RAIZ) {
 
 /**
  * @returns {{ metodo: string, caminho: string, status: number, temCorpo: boolean, temResposta: boolean,
- *   parametros: { nome: string, onde: "path" | "query", uuid: boolean, obrigatorio: boolean }[] } | null}
+ *   publica: boolean, parametros: { nome: string, onde: "path" | "query", uuid: boolean, obrigatorio: boolean }[] } | null}
  */
 export function acharOperacao(contrato, operationId) {
   for (const [caminho, item] of Object.entries(contrato.paths ?? {})) {
@@ -42,6 +42,7 @@ export function acharOperacao(contrato, operationId) {
         status: Number(status ?? 200),
         temCorpo: operacao.requestBody !== undefined,
         temResposta: operacao.responses?.[status]?.content !== undefined,
+        publica: (operacao.security ?? contrato.security)?.length === 0,
         parametros,
       };
     }

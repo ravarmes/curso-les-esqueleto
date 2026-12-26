@@ -20,7 +20,7 @@ import { registrarModulos } from "./modulos.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";
 import { registrarFront } from "./routes/front.ts";
 import { registerHealthRoutes } from "./routes/health.ts";
-import { ROTAS_PUBLICAS } from "./rotas-publicas.ts";
+import { ehRotaPublica } from "./rotas-publicas.ts";
 
 // O arquivo compilado mora em apps/api-node/dist, na mesma profundidade: o caminho até a raiz é igual.
 const RAIZ = resolve(import.meta.dirname, "../../..");
@@ -62,9 +62,7 @@ export async function criarApp(opcoes: OpcoesDoApp = {}): Promise<AppDoProjeto> 
   registerHealthRoutes(app, managedDb.db);
 
   const exigirLogin = createAuthAndCsrfMiddleware(authenticator);
-  app.use("/api/*", (c, next) =>
-    ROTAS_PUBLICAS.some((r) => r.metodo === c.req.method && r.caminho === c.req.path) ? next() : exigirLogin(c, next),
-  );
+  app.use("/api/*", (c, next) => (ehRotaPublica(c) ? next() : exigirLogin(c, next)));
   registerAuthRoutes(app, authenticator);
   registrarModulos({ app, mediator, db: managedDb.db });
 
