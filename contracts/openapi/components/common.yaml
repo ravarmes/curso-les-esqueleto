@@ -13,6 +13,15 @@ headers:
 
 parameters:
   # Os parâmetros do seu sistema (ex.: ClienteId, na rota /clientes/{clienteId}) entram aqui.
+  # [exemplo:inicio]
+  ObraId:
+    name: obraId
+    in: path
+    required: true
+    description: Identificador da obra.
+    schema:
+      $ref: ./schemas.yaml#/Id
+  # [exemplo:fim]
   RequestId:
     name: X-Request-Id
     in: header

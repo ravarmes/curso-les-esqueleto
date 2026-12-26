@@ -23,6 +23,10 @@ tags:
     description: Sondas de vida e prontidão do servidor
   - name: auth
     description: Login, sessão e perfil de quem está logado
+  # [exemplo:inicio]
+  - name: acervo
+    description: O módulo de exemplo, com as obras da biblioteca
+  # [exemplo:fim]
   # [novo:modulo] tags: o comando acrescenta acima desta linha
 paths:
   /health/live:
@@ -35,7 +39,13 @@ paths:
     $ref: ./paths/auth.yaml#/logout
   /api/v1/auth/me:
     $ref: ./paths/auth.yaml#/me
-  # Uma linha por rota, apontando para o arquivo do módulo em paths/
+  # [exemplo:inicio]
+  /api/v1/acervo/obras:
+    $ref: ./paths/acervo.yaml#/obras
+  /api/v1/acervo/obras/{obraId}:
+    $ref: ./paths/acervo.yaml#/obra
+  # [exemplo:fim]
+  # As rotas do seu sistema entram aqui, cada uma apontando para o arquivo do módulo em paths/
 components:
   securitySchemes:
     cookieAuth:
