@@ -2,17 +2,17 @@
 // O método e a rota vêm do contrato. A regra, os papéis e os critérios são seus (atividade 09).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { inserirAntesDoMarcador, quebraDe } from "./lib/marcadores.mjs";
+import { inserirAntes, inserirAntesDoMarcador, quebraDe } from "./lib/marcadores.mjs";
 import { formas, validarNome } from "./lib/nomes.mjs";
-import { acharOperacao, lerContrato, porQueNaoAchou } from "./lib/openapi.mjs";
-import { comando, ErroDeUso, mostrarMudancas, Mudancas, RAIZ } from "./lib/projeto.mjs";
+import { acharOperacao, encobre, lerContrato, porQueNaoAchou } from "./lib/openapi.mjs";
+import { comando, ErroDeUso, mostrarMudancas, Mudancas, RAIZ, temOpcao } from "./lib/projeto.mjs";
 
 const USO = `Use: npm run novo:fatia -- <modulo>/<caso-de-uso>
 Exemplo: npm run novo:fatia -- circulacao/emprestar-exemplar
 Sem rota, para a fatia que reage a um evento de outro módulo: npm run novo:fatia -- <modulo>/<caso-de-uso> --sem-rota`;
 
 await comando(async (args) => {
-  const semRota = args.includes("--sem-rota");
+  const semRota = temOpcao(args, "sem-rota");
   const alvos = args.filter((arg) => arg !== "--sem-rota");
   const partes = alvos[0]?.split("/") ?? [];
   if (alvos.length !== 1 || partes.length !== 2) throw new ErroDeUso(USO);
@@ -36,7 +36,7 @@ await comando(async (args) => {
     mudancas.criar(`${pasta}/endpoint.ts`, endpoint(fatia, operacao, entrada));
     mudancas.criar(`${pasta}/${fatia.kebab}.test.ts`, teste(fatia, operacao, spec));
     mudancas.editar(`packages/contract/src/${modulo.kebab}.ts`, (texto) => completarContrato(texto, entrada));
-    ligarNoModulo(mudancas, modulo, fatia);
+    ligarNoModulo(mudancas, modulo, fatia, operacao);
     console.log(`Contrato: ${fatia.camel} é ${operacao.metodo.toUpperCase()} ${operacao.caminho}\n`);
   }
   mostrarMudancas(mudancas.gravar());
@@ -136,7 +136,7 @@ function garantirImportacao(texto, nomes, de) {
   return comeco + linha + texto.slice(comeco.length);
 }
 
-function ligarNoModulo(mudancas, modulo, fatia) {
+function ligarNoModulo(mudancas, modulo, fatia, operacao) {
   const arquivo = `packages/modules/${modulo.kebab}/module.ts`;
   mudancas.editar(arquivo, (texto) =>
     inserirAntesDoMarcador(
@@ -149,14 +149,28 @@ function ligarNoModulo(mudancas, modulo, fatia) {
       arquivo,
     ),
   );
+  const registro = [`registrar${fatia.pascal}Endpoint(app, mediator, criar${fatia.pascal}Handler());`];
+  const vizinhas = fatiasQueEncobrem(modulo, operacao);
   mudancas.editar(arquivo, (texto) =>
-    inserirAntesDoMarcador(
-      texto,
-      "[novo:fatia] registros",
-      [`registrar${fatia.pascal}Endpoint(app, mediator, criar${fatia.pascal}Handler());`],
-      arquivo,
+    // O Hono atende pela primeira rota registrada que serve: `/vendas/relatorio` vem antes de `/vendas/:vendaId`.
+    inserirAntes(texto, (linha) => vizinhas.some((v) => linha.trimStart().startsWith(`registrar${v}Endpoint(`)), registro, () =>
+      inserirAntesDoMarcador(texto, "[novo:fatia] registros", registro, arquivo),
     ),
   );
+}
+
+/** As fatias do módulo cuja rota, com parâmetro, atenderia também os pedidos da rota nova. */
+function fatiasQueEncobrem(modulo, operacao) {
+  const pasta = join(RAIZ, `packages/modules/${modulo.kebab}/fatias`);
+  if (!existsSync(pasta)) return [];
+  const nova = { metodo: operacao.metodo, caminho: rotaDoHono(operacao) };
+  return readdirSync(pasta)
+    .filter((nome) => existsSync(join(pasta, nome, "endpoint.ts")))
+    .filter((nome) => {
+      const rotas = readFileSync(join(pasta, nome, "endpoint.ts"), "utf8").matchAll(/\bapp\s*\.(get|post|put|patch|delete)\(\s*["'`]([^"'`]+)["'`]/g);
+      return [...rotas].some(([, metodo, caminho]) => encobre({ metodo, caminho }, nova));
+    })
+    .map((nome) => formas(nome).pascal);
 }
 
 function rotaDoHono({ caminho }) {
@@ -241,13 +255,17 @@ function teste(fatia, { metodo, caminho, status, temCorpo, parametros }, spec) {
   const rota = caminho.replace(/\{(\w+)\}/g, (_, nome) => (parametros.find((p) => p.nome === nome)?.uuid ? uuid : nome));
   const pedido =
     metodo === "get" ? "" : `, { method: "${metodo.toUpperCase()}"${temCorpo ? ", body: JSON.stringify({})" : ""} }`;
-  return `import { aPrincipal, createTestApi } from "@projeto/core/testing";
+  return `import type { Principal } from "@projeto/contract";
+import { aPrincipal, createTestApi } from "@projeto/core/testing";
 import { describe, expect, test } from "vitest";
 import { registrar${fatia.pascal}Endpoint } from "./endpoint.ts";
 import { criar${fatia.pascal}Handler } from "./handler.ts";
 
-/** A fatia inteira, da rota ao repositório, sem banco. Quando houver repositório, passe aqui o de memória. */
-function montar(principal = aPrincipal()) {
+/**
+ * A fatia inteira, da rota ao repositório, sem banco. Quando houver repositório, passe aqui o de memória.
+ * \`montar(null)\` é quem não entrou; \`montar(aPrincipal({ role: "…" }))\`, quem entrou com outro papel.
+ */
+function montar(principal: Principal | null = aPrincipal()) {
   const { app, mediator, audit } = createTestApi(principal);
   registrar${fatia.pascal}Endpoint(app, mediator, criar${fatia.pascal}Handler());
   return { app, audit };

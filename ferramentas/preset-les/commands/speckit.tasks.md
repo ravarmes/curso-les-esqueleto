@@ -1,20 +1,40 @@
 ---
 description: "Quebra o plano em tarefas curtas, com o teste sempre antes do código"
-strategy: wrap
+scripts:
+  sh: scripts/bash/setup-tasks.sh --json
+  ps: scripts/powershell/setup-tasks.ps1 -Json
+  py: scripts/python/setup_tasks.py --json
 ---
 
-{CORE_TEMPLATE}
+## User Input
 
-## Regras do curso
+```text
+$ARGUMENTS
+```
 
-These rules override anything above that conflicts with them. Write all content in Brazilian Portuguese.
+Consider the user input before proceeding, if it is not empty. Write all content in Brazilian Portuguese.
 
-1. **Tests are mandatory** and come first: each behavior task names the test that must fail before the code that makes it pass.
-2. **Order of the phases**: contract and database, domain, slice, screen and verification, as in the template. Do not add
-   setup, foundational or polish phases, `[P]` or `[US1]` labels, dependency graphs or parallel execution examples.
-3. **Format**: `- [ ] T001 Descrição com o caminho do arquivo (`[1.1]`)`. Every task cites the criteria it closes, and every
-   criterion of the story appears in at least one task.
-4. **Use the project commands** instead of creating files by hand: `npm run novo:modulo -- <modulo>` and
-   `npm run novo:fatia -- <modulo>/<caso-de-uso>`.
-5. **Small tasks**: each one ends in a commit with the tests green.
-6. If `tasks.md` already exists for this capability, keep the finished tasks and append the new ones, continuing the numbering.
+## Outline
+
+1. **Find the spec.** `.specify/feature.json` says which folder is in use. It is not in Git: if it is missing, or if the user asks
+   for another spec, write the folder of that spec there, as `{ "feature_directory": "specs/NNN-<capacidade>" }`. If more than one
+   story could be meant, ask.
+2. Run `{SCRIPT}` from the repository root and parse the JSON for `FEATURE_DIR` and `TASKS_TEMPLATE_CONTENT`.
+3. Read `spec.md` and `plan.md` in `FEATURE_DIR`, `AGENTS.md`, and the code of the module, if it exists.
+4. Write `FEATURE_DIR/tasks.md` following the structure of the template: contract and database, domain, slice, screen and
+   verification, in this order. If `tasks.md` already exists, keep the finished tasks and append the new ones, continuing the
+   numbering.
+
+## Rules
+
+- **The test comes first**: each behavior task names the test that must fail before the code that makes it pass.
+- **Format**: `- [ ] T001 Descrição com o caminho do arquivo (`[1.1]`)`. Every task cites the criteria it closes, and every criterion
+  of the story appears in at least one task.
+- **Small tasks**: each one ends in a commit with the tests green.
+- **Use the project commands** instead of creating files by hand: `npm run novo:modulo -- <modulo>` and
+  `npm run novo:fatia -- <modulo>/<caso-de-uso>`.
+- Write only `tasks.md`. Do not write code in this command.
+
+## Done When
+
+- [ ] `tasks.md` covers every criterion of the story, and the student was told its path and the first task to do.

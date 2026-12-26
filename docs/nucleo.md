@@ -51,6 +51,42 @@ A pergunta a outro módulo é feita no `prepare`, para não segurar uma transaç
 `afterCommit`, porque avisar antes do `COMMIT` seria anunciar algo que ainda pode ser desfeito. Quem recebe o aviso precisa aceitar a
 repetição sem fazer o trabalho duas vezes.
 
+Um caso de uso que pergunta a outro módulo fica assim:
+
+```ts
+export function criarReservarSalaHandler(salas: SalasFacade, repositorio: ReservaRepositoryFactory): UseCase<ReservarSalaCommand, ReservaDto, ResumoDaSala> {
+  return {
+    name: "reservas.reservar-sala",
+    scope: RESERVAS_SCOPE,
+    allowedRoles: ["professor"],
+    // Antes da transação. O que volta daqui chega ao handle em `prepared`.
+    prepare: async ({ input }) => {
+      const sala = await salas.buscarSala(input.salaId);
+      if (!sala) throw new ProblemError("not-found", { detail: "Esta sala não existe." });
+      return sala;
+    },
+    handle: async ({ input, principal, prepared: sala, trx, emit }) => {
+      // Com `allowedRoles`, só chega aqui quem entrou: o `!` conta isso ao TypeScript.
+      const reserva = Reserva.abrir({ ...input, professorId: principal!.userId, lugares: sala.lugares });
+      await repositorio(trx).inserir(reserva.props);
+      emit({ action: "reserva.aberta", resourceType: "reserva", resourceId: reserva.props.id });
+      return paraReservaDto(reserva.props);
+    },
+  };
+}
+```
+
+A fachada chega de fora. Em `apps/api-node/src/modulos.ts`, um módulo recebe a do outro, criada com o `db`:
+
+```ts
+export function registrarModulos({ app, mediator, db }: ContextoDosModulos): void {
+  registrarSalasModule(app, mediator);
+  registrarReservasModule(app, mediator, criarSalasFacadeEmProcesso(db));
+}
+```
+
+Se a pergunta for feita dentro do `handle`, o núcleo recusa: ela abriria uma transação dentro da outra.
+
 - *Por que o evento sai depois do `COMMIT`, e não antes?*
 - *O módulo avisado falhou. O que acontece com o que já foi gravado?*
 
@@ -65,6 +101,9 @@ registro de algo que não aconteceu.
 
 `throw new ProblemError("codigo")` vira uma resposta no formato da RFC 9457, com o status do catálogo e o tipo `/problems/codigo`. Um
 erro inesperado vira `500` sem revelar a causa: o cliente recebe o `requestId`, e o motivo fica no log da API.
+
+O status diz de quem é o problema: `400`, o pedido está malfeito; `403`, a pessoa não pode; `404`, o registro não existe; `409`, o
+pedido está certo, mas uma regra `RN-nn` o recusa no estado atual.
 
 - *Em que arquivos você mexe para criar um erro novo, e em que ordem?*
 - *Por que a resposta de um erro 500 não diz a causa?*
@@ -96,7 +135,8 @@ um cursor, e a página seguinte começa depois dele.
 ### Dublês · `testing/fakes.ts` · Seções 4.6 e 4.7
 
 `createTestApi()` monta uma API com sessão, mediador e auditoria em memória. O teste da fatia vai da rota ao repositório sem banco e roda
-em milissegundos. O repositório em memória é seu, no módulo.
+em milissegundos. O repositório em memória é seu, no módulo. `createTestApi(null)` é o pedido de quem não entrou, e
+`createTestApi(aPrincipal({ role: "…" }))`, o de quem entrou com outro papel.
 
 - *O que o teste com o repositório em memória não prova? Que teste prova?*
 
@@ -119,6 +159,7 @@ pessoa no `handle` e chame `removerConta` no `compensate`, que só roda se o res
 | `modulo-so-pelo-publico` | um módulo importar o interior de outro | pedir pela fachada, em `publico/` |
 | `dominio-puro` | o domínio importar HTTP, SQL, fatia ou infraestrutura | receber o valor pronto, ou declarar uma interface no domínio |
 | `fatia-nao-importa-infraestrutura` | a fatia escolher o repositório | recebê-lo como parâmetro; quem escolhe é o `module.ts` |
+| `fatia-nao-importa-fatia` | uma fatia usar o código de outra | mover o que é das duas para o domínio ou para `fatias/compartilhado.ts` |
 | `nucleo-nao-conhece-modulos` | o núcleo e o contrato dependerem de um módulo | mover o código para o módulo |
 | `pacotes-nao-conhecem-apps` | um pacote importar a API ou o front | inverter a dependência |
 | `api-usa-modulo-pela-porta` | a API importar o interior de um módulo | usar o `module.ts` ou o `publico/` |

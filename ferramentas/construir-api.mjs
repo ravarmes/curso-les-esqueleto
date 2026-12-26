@@ -14,7 +14,7 @@ await build({
   target: "node22",
   sourcemap: true,
   // Bibliotecas que carregam arquivos próprios ficam fora do pacote e vêm de node_modules.
-  external: ["pg", "@electric-sql/pglite"],
+  external: ["pg", "@electric-sql/pglite", "@electric-sql/pglite/*"],
   // O arquivo compilado é sempre de produção: sem banco configurado, ele não sobe (apps/api-node/src/configuracao.ts).
   define: { "process.env.NODE_ENV": '"production"' },
   logLevel: "warning",

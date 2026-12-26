@@ -7,8 +7,8 @@
 ## Histórias e critérios de aceite
 
 <!--
-Uma história por caso de uso do documento de casos de uso (DES). A situação é Especificada até a história passar em
-todos os portões, e só então vira Implementada: é a palavra que o `npm run criterios` lê.
+Uma história por caso de uso do documento de casos de uso (DES). A situação é Especificada enquanto falta código. Com todos os
+critérios testados, ela vira Implementada, e o `npm run verificar` passa a cobrar cada um: é a palavra que ele lê.
 O número do critério é história.critério. O que só se confere olhando a tela leva (tela) logo depois do número.
 -->
 

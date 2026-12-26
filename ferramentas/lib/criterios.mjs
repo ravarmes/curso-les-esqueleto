@@ -2,8 +2,11 @@
 import ts from "typescript";
 
 const HISTORIA = /^###\s+Hist[óo]ria\s+(\d+)\s*[·—–:.-]*\s*(.*)$/i;
+const SPEC_CITADA = /\bspec[\s-]*(\d{3})\b/i;
 const SITUACAO = /^\*\*Situa[çc][ãa]o\*\*\s*:\s*(.*?)\s*$/i;
 const CRITERIO = /^\s*[-*]\s+(?:\*\*)?\[(\d+)\.(\d+)\](?:\*\*)?\s*(\(tela\))?/;
+// Uma linha que começa com o número, mas de outro jeito: lista numerada, tabela, caixa de marcar. Ignorada, sumiria da conta.
+const QUASE_CRITERIO = /^\s*(?:(?:[-*+]|\d+[.)]|\|)\s*)?(?:\[[ xX]\]\s*)?[*_`]*\[(\d+)\.(\d+)\]/;
 const SITUACOES = ["Especificada", "Implementada"];
 
 /**
@@ -16,11 +19,11 @@ export function lerCriterios(textoDaSpec) {
   const erros = [];
   const vistos = new Map();
   let atual = null;
-  let emCodigo = false;
+  let emCodigo = 0;
 
   textoDaSpec.split(/\r?\n/).forEach((texto, i) => {
     const linha = i + 1;
-    if (/^\s*(```|~~~)/.test(texto)) emCodigo = !emCodigo;
+    if (/^\s*(```|~~~)/.test(texto)) emCodigo = emCodigo ? 0 : linha;
     if (emCodigo) return;
 
     const historia = HISTORIA.exec(texto);
@@ -41,7 +44,11 @@ export function lerCriterios(textoDaSpec) {
     }
 
     const criterio = CRITERIO.exec(texto);
-    if (!criterio) return;
+    if (!criterio) {
+      const quase = atual && QUASE_CRITERIO.exec(texto);
+      if (quase) erros.push(`linha ${linha}: escreva o critério como "- **[${quase[1]}.${quase[2]}]** **Dado** …"; assim ele não é contado`);
+      return;
+    }
     const id = `${criterio[1]}.${criterio[2]}`;
     if (!atual) {
       erros.push(`linha ${linha}: o critério [${id}] está fora de uma história ("### História ${criterio[1]} · …")`);
@@ -55,6 +62,7 @@ export function lerCriterios(textoDaSpec) {
     }
   });
 
+  if (emCodigo) erros.push(`linha ${emCodigo}: o bloco de código aberto aqui não fecha, e o resto do arquivo não é lido`);
   if (historias.length === 0) erros.push('nenhuma história encontrada; cada uma começa com "### História 1 · …"');
   for (const h of historias) {
     if (h.situacao === null) {
@@ -80,7 +88,7 @@ export function criteriosNosTestes(codigo, arquivo = "teste.ts") {
     if (chamada?.pulado) return;
     if (!chamada) return ts.forEachChild(no, (filho) => visitar(filho, spec));
 
-    const citada = /\bspec[\s-]*(\d{3})\b/i.exec(chamada.nome)?.[1] ?? spec;
+    const citada = SPEC_CITADA.exec(chamada.nome)?.[1] ?? spec;
     if (chamada.tipo === "test") {
       const ids = expandir(chamada.nome);
       if (ids.length > 0 && !citada) {
@@ -95,6 +103,24 @@ export function criteriosNosTestes(codigo, arquivo = "teste.ts") {
   };
   visitar(fonte, null);
   return { porSpec, avisos };
+}
+
+/**
+ * Os critérios dos testes que passaram, no relatório JSON do Vitest. É a prova que o nome do teste, sozinho, não dá: ele
+ * pode ter sido pulado por um `skipIf` ou ficado de fora por causa de um `.only`.
+ * @returns {Map<string, Set<string>>}
+ */
+export function criteriosQuePassaram(relatorio) {
+  const porSpec = new Map();
+  for (const { assertionResults } of relatorio.testResults) {
+    for (const { status, title, ancestorTitles } of assertionResults) {
+      const spec = [title, ...[...ancestorTitles].reverse()].map((nome) => SPEC_CITADA.exec(nome)?.[1]).find(Boolean);
+      if (status !== "passed" || !spec) continue;
+      if (!porSpec.has(spec)) porSpec.set(spec, new Set());
+      for (const id of expandir(title)) porSpec.get(spec).add(id);
+    }
+  }
+  return porSpec;
 }
 
 /** Reconhece `test("…")`, `it.each([…])("…")`, `describe.skip("…")` e parentes. */

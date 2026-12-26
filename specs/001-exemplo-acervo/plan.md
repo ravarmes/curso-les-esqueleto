@@ -5,8 +5,8 @@
 ## 1. Contratos e decisões
 
 - **Contratos**: `contracts/openapi/paths/acervo.yaml` e `contracts/db/migrations/0002_acervo.sql`.
-- **ADRs aplicadas**: no seu projeto, liste aqui as ADRs de `docs/adr/` que a fatia segue. O exemplo segue as quatro que a
-  disciplina fixa: monólito modular, fatias verticais, contrato antes do código e auditoria na mesma transação.
+- **ADRs aplicadas**: no seu projeto, liste aqui as ADRs de `docs/adr/` que a fatia segue. O exemplo segue as que a
+  disciplina fixa: a stack, o monólito modular e um schema com role própria para o módulo.
 
 ## 2. Estrutura e fronteiras
 

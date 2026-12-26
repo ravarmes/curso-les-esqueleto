@@ -25,6 +25,7 @@ await comando(async (args) => {
   }
   exigirUv();
 
+  console.log("Instalando o Spec Kit com as regras do curso (na primeira vez, leva um minuto)...");
   const antes = resumoDoAgentsMd();
   // O Spec Kit não instala por cima um preset que já existe: sem remover, o segundo agente ficaria sem as regras do curso.
   if (existsSync(join(RAIZ, ".specify", "presets", PRESET))) specify("preset", "remove", PRESET);
@@ -36,7 +37,7 @@ await comando(async (args) => {
   const outros = agentesInstalados().filter((nome) => nome !== agente.integracao);
   if (outros.length) for (const nome of [...outros, agente.integracao]) specify("integration", "use", nome);
   if (!existsSync(join(RAIZ, ".specify", "presets", PRESET, "preset.yml"))) {
-    throw new ErroDeUso("O Spec Kit entrou sem o preset do curso. Veja o aviso acima e rode o comando de novo.");
+    throw new ErroDeUso("O Spec Kit entrou sem o preset do curso. Rode o comando de novo.");
   }
   copiarModelos();
   if (resumoDoAgentsMd() !== antes) throw new ErroDeUso("O AGENTS.md mudou na instalação. Desfaça com: git checkout AGENTS.md");
@@ -46,17 +47,19 @@ Pronto para o ${agente.nome}. Abra o agente na raiz do projeto e use, nesta orde
   speckit specify   a spec, a partir de um caso de uso
   speckit plan      o plano
   speckit tasks     as tarefas
+Depois das tarefas vem o código, um critério de cada vez (atividade 09).
 Digite / no chat do agente para ver o nome exato de cada comando. Leia e aprove cada arquivo antes do comando seguinte.
 Faça o commit do que foi criado: os comandos passam a valer para quem clonar o projeto.`);
 });
 
 function specify(...args) {
-  const { status } = spawnSync("uvx", ["--from", SPEC_KIT, "specify", ...args], {
+  // A saída fica guardada: ela é em inglês e manda seguir um fluxo que não é o do curso. Só aparece se algo falha.
+  const { status, stdout, stderr } = spawnSync("uvx", ["--from", SPEC_KIT, "specify", ...args], {
     cwd: RAIZ,
-    stdio: "inherit",
+    encoding: "utf8",
     env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" },
   });
-  if (status !== 0) throw new ErroDeUso("O Spec Kit não foi instalado. Confira a conexão com a internet e a mensagem acima.");
+  if (status !== 0) throw new ErroDeUso(`${stdout ?? ""}${stderr ?? ""}\nO Spec Kit não foi instalado. Confira a conexão com a internet e a mensagem acima.`);
 }
 
 /** Para ler os modelos de dentro do preset, os scripts do Spec Kit pedem Python com PyYAML. Desta pasta, eles leem direto. */

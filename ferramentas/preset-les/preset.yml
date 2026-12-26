@@ -37,7 +37,7 @@ provides:
       name: "speckit.specify"
       file: "commands/speckit.specify.md"
       description: "Especifica um caso de uso com os critérios [n.n] do curso"
-      strategy: "wrap"
+      replaces: "speckit.specify"
     - type: "command"
       name: "speckit.plan"
       file: "commands/speckit.plan.md"
@@ -47,7 +47,7 @@ provides:
       name: "speckit.tasks"
       file: "commands/speckit.tasks.md"
       description: "Tarefas com o teste sempre antes do código"
-      strategy: "wrap"
+      replaces: "speckit.tasks"
 
 tags:
   - "tdd"

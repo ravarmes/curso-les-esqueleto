@@ -1,4 +1,5 @@
 // npm run remover:exemplo: apaga o módulo Acervo quando a sua primeira fatia estiver verde, antes de ir ao ar.
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { cortarExemplo, quebraDe } from "./lib/marcadores.mjs";
@@ -23,6 +24,7 @@ await comando(async () => {
     return 0;
   }
   recusarSeAlguemUsa();
+  exigirGitLimpo();
 
   const mudancas = new Mudancas();
   for (const caminho of marcados) mudancas.editar(caminho, (texto) => cortarExemplo(texto, caminho));
@@ -33,6 +35,9 @@ await comando(async () => {
   });
   mudancas.editar("contracts/db/README.md", (texto) =>
     texto.split("\n").filter((linha) => !linha.includes("`mod_acervo`")).join("\n"),
+  );
+  mudancas.editar("README.md", (texto) =>
+    texto.split(/(?<=\n)/).filter((linha) => !linha.startsWith("| `npm run remover:exemplo`")).join(""),
   );
   mostrarMudancas(mudancas.gravar());
   for (const caminho of existentes) {
@@ -51,12 +56,21 @@ nesse caso, crie um banco vazio e implante de novo.`);
   return verificacao.codigo;
 });
 
+/** O comando apaga pastas inteiras, e nelas pode haver algo seu: com tudo num commit, dá para voltar atrás. */
+function exigirGitLimpo() {
+  const { status, stdout } = spawnSync("git", ["status", "--porcelain"], { cwd: RAIZ, encoding: "utf8" });
+  if (status !== 0) throw new ErroDeUso("O projeto não está num repositório Git, e este comando apaga arquivos. Faça antes: git init, git add . e git commit.");
+  if (stdout.trim() !== "") {
+    throw new ErroDeUso(`Há mudanças fora de um commit:\n${stdout.trimEnd()}\nFaça o commit antes: este comando apaga arquivos. Nada foi alterado.`);
+  }
+}
+
 /** Um módulo do aluno que usa a fachada do Acervo deixaria de compilar: melhor dizer antes. */
 function recusarSeAlguemUsa() {
   const usam = arquivos(["packages/modules", "apps"], /\.tsx?$/).filter(
     (caminho) =>
       !DO_EXEMPLO.some((doExemplo) => caminho === doExemplo || caminho.startsWith(`${doExemplo}/`)) &&
-      /@projeto\/module-acervo|\b(ObraDto|CatalogarObraRequest)\b|["'][./]*\/acervo\.ts["']|\/Acervo\.tsx["']/.test(cortarExemplo(ler(caminho), caminho)),
+      /@projeto\/module-acervo|\b(ObraDto|CatalogarObraRequest)\b|["'][^"']*\/acervo\.ts["']|\/Acervo\.tsx["']/.test(cortarExemplo(ler(caminho), caminho)),
   );
   if (usam.length > 0) {
     throw new ErroDeUso(`O exemplo ainda é usado em:\n${usam.map((c) => `  ${c}`).join("\n")}\nTire esse uso e rode de novo. Nada foi alterado.`);
@@ -64,7 +78,7 @@ function recusarSeAlguemUsa() {
 }
 
 function arquivosComMarcador() {
-  return arquivos(["packages", "apps", "contracts", "docs"], /\.(tsx?|ya?ml|md|sql)$/).filter((caminho) => ler(caminho).includes("[exemplo:inicio]"));
+  return [...arquivos(["packages", "apps", "contracts", "docs"], /\.(tsx?|ya?ml|md|sql)$/), "README.md"].filter((caminho) => ler(caminho).includes("[exemplo:inicio]"));
 }
 
 function arquivos(pastas, extensao) {

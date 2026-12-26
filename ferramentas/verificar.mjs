@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { conferirCriterios } from "./criterios.mjs";
+import { criteriosQuePassaram } from "./lib/criterios.mjs";
 import { comando, programa, RAIZ, rodar } from "./lib/projeto.mjs";
 
 await comando(async () => {
@@ -18,7 +19,7 @@ await comando(async () => {
     ),
     portao("Contrato", [programa("@redocly/cli", "redocly"), "lint"], () => "OpenAPI válido"),
   ]);
-  const resultados = [testes, tipos, fronteiras, contrato, criterios()];
+  const resultados = [testes, tipos, fronteiras, contrato, criterios(testes.passaram)];
 
   for (const { nome, ok, saida } of resultados) {
     if (!ok && saida) console.log(`--- ${nome} ---\n${saida.trim()}\n`);
@@ -36,15 +37,20 @@ async function rodarTestes() {
   const pasta = mkdtempSync(join(tmpdir(), "verificar-"));
   const relatorio = join(pasta, "testes.json");
   try {
-    const args = [programa("vitest"), "run", "--reporter=default", "--reporter=json", `--outputFile.json=${relatorio}`];
+    // Um `.only` esquecido faria a suíte passar com um teste só.
+    const args = [programa("vitest"), "run", "--allowOnly=false", "--reporter=default", "--reporter=json", `--outputFile.json=${relatorio}`];
     const { codigo } = await rodar(args, { mostrar: true });
-    if (!existsSync(relatorio)) return { nome: "Testes", ok: false, resumo: "o Vitest não chegou a rodar", saida: "" };
-    const { numPassedTests, numFailedTests, numPendingTests, numTodoTests } = JSON.parse(readFileSync(relatorio, "utf8"));
+    if (!existsSync(relatorio)) return { nome: "Testes", ok: false, resumo: "o Vitest não chegou a rodar", saida: "", passaram: new Map() };
+    const lido = JSON.parse(readFileSync(relatorio, "utf8"));
+    const { numPassedTests, numFailedTests, numPendingTests, numTodoTests } = lido;
+    // O arquivo que quebra antes do primeiro teste, como na conexão com o banco, não conta como teste que falhou.
+    const quebrados = lido.testResults.filter((r) => r.status === "failed" && !r.assertionResults.some((t) => t.status === "failed"));
     const pulados = numPendingTests + numTodoTests;
     const partes = [`${numPassedTests} passaram`];
     if (numFailedTests > 0) partes.push(`${numFailedTests} falharam`);
+    if (quebrados.length > 0) partes.push(`${quebrados.length} ${quebrados.length === 1 ? "arquivo não chegou" : "arquivos não chegaram"} a rodar`);
     if (pulados > 0) partes.push(`${pulados} pulados`);
-    return { nome: "Testes", ok: codigo === 0, resumo: partes.join(", "), saida: "" };
+    return { nome: "Testes", ok: codigo === 0, resumo: partes.join(", "), saida: "", passaram: criteriosQuePassaram(lido) };
   } finally {
     rmSync(pasta, { recursive: true, force: true });
   }
@@ -55,8 +61,8 @@ async function portao(nome, args, resumir) {
   return { nome, ok: codigo === 0, resumo: codigo === 0 ? resumir(saida) : "veja a saída acima", saida };
 }
 
-function criterios() {
-  const { falhas, avisos, total, cobertos } = conferirCriterios();
+function criterios(passaram) {
+  const { falhas, avisos, total, cobertos } = conferirCriterios(RAIZ, passaram);
   for (const aviso of avisos) console.log(`aviso: ${aviso}`);
   return {
     nome: "Critérios",

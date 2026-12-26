@@ -4,7 +4,7 @@
   "postCreateCommand": "npm ci && curl -LsSf https://astral.sh/uv/install.sh | sh",
   "forwardPorts": [5173, 3000],
   "portsAttributes": {
-    "5173": { "label": "Front", "onAutoForward": "openPreview" },
+    "5173": { "label": "Front", "onAutoForward": "openBrowser" },
     "3000": { "label": "API", "onAutoForward": "silent" }
   }
 }

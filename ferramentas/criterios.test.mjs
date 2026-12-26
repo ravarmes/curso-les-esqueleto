@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import { conferirCriterios } from "./criterios.mjs";
-import { criteriosNosTestes, lerCriterios } from "./lib/criterios.mjs";
+import { criteriosNosTestes, criteriosQuePassaram, lerCriterios } from "./lib/criterios.mjs";
 
 const SPEC = `# Especificação
 
@@ -50,6 +50,14 @@ describe("os critérios da spec", () => {
     expect(lerCriterios(SPEC.replace("[1.2]** ", "[1.1]** ")).erros).toEqual([expect.stringMatching(/linha 8.*já aparece na linha 7/)]);
     expect(lerCriterios(SPEC.replace("[2.1]", "[1.4]")).erros[0]).toMatch(/linha 15.*história 2/);
     expect(lerCriterios("## Critérios\n- **[1.1]** x").erros[0]).toMatch(/fora de uma história/);
+  });
+
+  test("critério escrito de outro jeito e bloco de código sem fechar são erro, em vez de sumir da conta", () => {
+    for (const outro of ["2. **[1.2]**", "- [ ] **[1.2]**", "- __[1.2]__", "| [1.2] |", "**[1.2]**"]) {
+      expect(lerCriterios(SPEC.replace("- **[1.2]**", outro)).erros, outro).toEqual([expect.stringMatching(/linha 8.*"- \*\*\[1\.2\]\*\*/)]);
+    }
+    expect(lerCriterios(SPEC.replace("### História 2", "```\n### História 2")).erros).toEqual([expect.stringMatching(/linha 11.*não fecha/)]);
+    expect(lerCriterios(SPEC.replace("**Dado** …", "**Dado** o mesmo de [1.1]")).erros).toEqual([]);
   });
 });
 
@@ -118,6 +126,23 @@ describe("a conferência", () => {
     );
     expect(falhas).toEqual([]);
     expect(avisos).toEqual([expect.stringMatching(/\[9\.9\]/), expect.stringMatching(/história 2.*Implementada/)]);
+  });
+
+  test("no verificar, só conta o teste que rodou e passou", () => {
+    const raiz = projeto({
+      "specs/002-circulacao/spec.md": SPEC,
+      [TESTE]: `describe("spec 002", () => { test("[1.1] a", () => {}); test.skipIf(true)("[1.2] b", () => {}); });`,
+    });
+    const caso = (title, status) => ({ title, status, ancestorTitles: ["spec 002 · emprestar"] });
+    const passaram = criteriosQuePassaram({ testResults: [{ assertionResults: [caso("[1.1] a", "passed"), caso("[1.2] b", "skipped")] }] });
+    expect(conferirCriterios(raiz).falhas).toEqual([]);
+    expect(conferirCriterios(raiz, passaram).falhas).toEqual([expect.stringMatching(/\[1\.2\] não rodou ou não passou/)]);
+  });
+
+  test("a história Especificada mostra quantos critérios já têm teste", () => {
+    const especificada = SPEC.replace("Implementada", "Especificada");
+    const { linhas } = conferirCriterios(projeto({ "specs/002-circulacao/spec.md": especificada, [TESTE]: `describe("spec 002", () => { test("[1.1] a", () => {}); });` }));
+    expect(linhas).toEqual(["spec 002: 0 de 2 histórias implementadas; 1 de 3 critérios com teste nas que ainda estão como Especificada"]);
   });
 
   test("sem specs nem testes não falha; pasta sem número falha", () => {

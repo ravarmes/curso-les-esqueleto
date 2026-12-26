@@ -20,19 +20,22 @@ Consider the user input before proceeding, if it is not empty. Write all content
 
 ## Outline
 
-1. If `plan.md` already exists in the feature folder, read it before anything else: a new story extends the plan, and the
+1. **Find the spec.** `.specify/feature.json` says which folder is in use. It is not in Git: if it is missing, or if the user asks
+   for another spec, write the folder of that spec there, as `{ "feature_directory": "specs/NNN-<capacidade>" }`. If more than one
+   story could be meant, ask.
+2. If `plan.md` already exists in the feature folder, read it before anything else: a new story extends the plan, and the
    decisions already there stay.
-2. Run `{SCRIPT}` from the repository root and parse the JSON for `FEATURE_SPEC`, `IMPL_PLAN` and `FEATURE_DIR`.
-3. Read `FEATURE_SPEC`, `AGENTS.md`, `/memory/constitution.md`, `docs/dominio.md`, every ADR listed in `docs/adr/README.md`,
+3. Run `{SCRIPT}` from the repository root and parse the JSON for `FEATURE_SPEC`, `IMPL_PLAN` and `FEATURE_DIR`.
+4. Read `FEATURE_SPEC`, `AGENTS.md`, `/memory/constitution.md`, `docs/dominio.md`, every ADR listed in `docs/adr/README.md`,
    and the files of the module in `contracts/openapi/` and `contracts/db/migrations/`. Read the module code, if it exists.
-4. Write `IMPL_PLAN` following the structure of its template:
+5. Write `IMPL_PLAN` following the structure of its template:
    - **Contratos e decisões**: the operations, errors and tables the slice uses, and the ADRs that apply, with what each one
      requires here. If the contract lacks something, say exactly what and in which file. The contract changes there first.
    - **Estrutura e fronteiras**: in which aggregate or value object each `RN-nn` lives, the slices, and whether the slice asks
      another module (through its facade, in `prepare`, before the transaction) or notifies it (after the `COMMIT`).
    - **Estratégia de testes**: one table row for each criterion, at the lowest level that proves it, and the limit values, with
      one value on each side of every limit.
-5. Check the plan against the constitution. If something breaks a principle, stop and explain; do not justify the exception.
+6. Check the plan against the constitution. If something breaks a principle, stop and explain; do not justify the exception.
 
 ## Rules
 

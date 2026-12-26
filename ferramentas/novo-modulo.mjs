@@ -26,11 +26,13 @@ await comando(async (args) => {
   console.log("\nLigando o pacote novo (npm install)...");
   const { codigo, saida } = await rodarNpm(["install", "--no-audit", "--no-fund"]);
   if (codigo !== 0) throw new ErroDeUso(`O npm install falhou; rode-o de novo antes de seguir.\n\n${saida}`);
-  const verificacao = await rodar(["ferramentas/verificar.mjs"], { mostrar: true });
+  console.log("Conferindo o projeto inteiro (npm run verificar)...");
+  const verificacao = await rodar(["ferramentas/verificar.mjs"]);
+  console.log(verificacao.codigo === 0 ? "Tudo verde." : `\n${verificacao.saida}`);
 
   console.log(`
 O módulo ${nome.kebab} está criado. Agora:
-  1. Escreva as tabelas em ${migration} (atividade 07).
+  1. Escreva as tabelas em ${migration} (atividade 07) e confira o SQL com: npm test -- migrations
   2. Declare as operações em contracts/openapi/paths/${nome.kebab}.yaml e ligue as rotas em contracts/openapi/openapi.yaml.
   3. Acrescente o módulo à tabela do AGENTS.md.
   4. Crie a primeira fatia: npm run novo:fatia -- ${nome.kebab}/<caso-de-uso>`);
@@ -106,7 +108,7 @@ export {};
     `# ${nome.frase} (role ${role}, schema ${nome.snake}). Uma chave por rota; o openapi.yaml aponta para cada uma:
 #
 #   paths:
-#     /api/v1/${nome.kebab}/<recurso>:
+#     /api/v1/${nome.kebab}:             (ou /api/v1/${nome.kebab}/<recurso>, se o módulo tiver mais de um)
 #       $ref: ./paths/${nome.kebab}.yaml#/<chave>
 #
 # Cada operação leva um operationId com o nome do caso de uso: a fatia emprestar-exemplar procura emprestarExemplar.

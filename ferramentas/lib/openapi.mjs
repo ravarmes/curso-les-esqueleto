@@ -50,6 +50,18 @@ export function acharOperacao(contrato, operationId) {
   return null;
 }
 
+/** Os pedidos da segunda rota iriam todos para a primeira? As duas no formato do Hono, com `:id`. */
+export function encobre(primeira, segunda) {
+  const a = primeira.caminho.split("/");
+  const b = segunda.caminho.split("/");
+  return (
+    primeira.metodo.toLowerCase() === segunda.metodo.toLowerCase() &&
+    primeira.caminho !== segunda.caminho &&
+    a.length === b.length &&
+    a.every((parte, i) => parte === b[i] || parte.startsWith(":"))
+  );
+}
+
 /** Explica por que a operação não foi achada: não declarada, ou declarada sem ligação no openapi.yaml. */
 export function porQueNaoAchou(operationId, modulo, raiz = RAIZ) {
   const pasta = join(raiz, "contracts/openapi/paths");

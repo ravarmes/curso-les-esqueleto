@@ -22,8 +22,15 @@ Em outro terminal:
 npm run dev:web
 ```
 
-Abra <http://localhost:5173> e entre com `admin@exemplo.br` e a senha `senha-de-teste`. A tela que aparece é a do
-Acervo, o módulo de exemplo. Os dados somem quando a API para.
+Abra <http://localhost:5173> e entre com `administrador@exemplo.br` e a senha `senha-de-teste`. Há uma conta de teste para cada
+papel de `packages/contract/src/papeis.ts`.
+
+<!-- [exemplo:inicio] -->
+A tela que aparece é a do Acervo, o módulo de exemplo.
+
+<!-- [exemplo:fim] -->
+O banco nasce vazio a cada partida da API. Se as suas telas precisam de um cadastro para começar, ponha-o em
+`apps/api-node/src/dados-de-teste.ts`.
 
 Confira se está tudo certo:
 
@@ -32,7 +39,7 @@ npm run verificar
 ```
 
 A tabela do fim precisa sair toda `ok`. O aviso de que o `AGENTS.md` tem partes por completar é esperado: você as
-preenche nas atividades 02 e 08.
+preenche nas atividades 01, 02 e 07.
 
 Sem Node na máquina? No GitHub, use **Code › Codespaces › Create codespace**. O ambiente abre no navegador já pronto, e os
 comandos são os mesmos.
@@ -44,6 +51,7 @@ comandos são os mesmos.
 | `npm run dev` | sobe a API em <http://localhost:3000>. Mudou o código? Pare com Ctrl+C e rode de novo |
 | `npm run dev:web` | sobe o front em <http://localhost:5173> |
 | `npm test` · `npm run test:watch` | roda os testes uma vez · a cada mudança |
+| `npm test -- <parte do nome>` | só os arquivos com esse nome, como `npm test -- migrations` |
 | `npm run verificar` | testes, tipos, fronteiras, contrato e critérios, com uma tabela para colar no pull request |
 | `npm run typecheck` · `npm run deps:check` · `npm run contract:lint` · `npm run criterios` | uma conferência por vez |
 | `npm run novo:modulo -- <modulo>` | cria o módulo de um contexto, com a role e o schema dele no banco |
@@ -80,7 +88,12 @@ comandos são os mesmos.
 5. **Verificação (11).** Marque a história como `Implementada` na spec e rode `npm run verificar`. Critério sem teste, agora,
    é falha.
 
+**Que fatia vem primeiro?** A do caso de uso principal. Se ela depende de um cadastro que ainda não existe, como o de salas para
+quem vai reservar uma, ponha os registros na migration ou em `dados-de-teste.ts` e deixe a tela do cadastro para depois.
+
+<!-- [exemplo:inicio] -->
 Quando a sua primeira fatia estiver verde, rode `npm run remover:exemplo`. Faça isso **antes da primeira implantação**.
+<!-- [exemplo:fim] -->
 
 ## O agente de IA
 
@@ -94,6 +107,8 @@ Troque `copilot` por `claude`, `gemini`, `codex` ou `cursor`. O comando usa o [u
 ele diz como instalar. Faça o commit do que ele criar.
 
 - **O grupo usa agentes diferentes?** Rode uma vez para cada um. Eles convivem.
+- **Uma pessoa especificou e outra vai planejar?** Diga ao agente a pasta da spec, como `specs/002-circulacao`. A que está em uso fica
+  anotada só na máquina de quem a criou.
 - **Mudou de sistema?** Os comandos instalados chamam os scripts do sistema em que você rodou o `npm run agente`. Ao passar do
   Windows para o Codespaces, por exemplo, rode de novo lá.
 
@@ -116,13 +131,14 @@ A API serve o front compilado, então o sistema fica num endereço só. Este rot
 
    Ao subir, a API aplica as migrations que faltam.
 4. **Primeira conta.** As contas de teste não existem no ar. Copie `.env.exemplo` para `.env`, ponha a mesma string de conexão e
-   rode `npm run conta:criar` na sua máquina. O `.env` não vai para o Git.
+   rode `npm run conta:criar` na sua máquina. O `.env` não vai para o Git. O comando só cria a conta: quem aplica as migrations é a
+   API, ao subir.
 5. **Confira.** Abra `https://<projeto>.onrender.com/health/ready`, entre no sistema e percorra o fluxo principal de cada fatia.
 
 A string de conexão é uma senha: ela fica no painel do Render e no seu `.env`, nunca no repositório.
 
 **O front mora em outro repositório?** Configure `ORIGENS_PERMITIDAS` na API, com o endereço do front, e `VITE_API_URL` no build
-do front, com o endereço da API. A pasta `apps/web/src/api/` é a que você copia para lá.
+do front, com o endereço da API. Copie para lá a pasta `apps/web/src/api/` e os tipos que ela importa, de `packages/contract/src/`.
 
 ### No ar
 
@@ -133,8 +149,11 @@ do front, com o endereço da API. A pasta `apps/web/src/api/` é a que você cop
 
 ## Quando algo não funciona
 
+- **O PowerShell diz que a execução de scripts foi desabilitada.** Use o Prompt de Comando, ou libere os scripts para o seu usuário, uma
+  vez só: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 - **`npm run dev` diz que a porta está em uso.** Há outra API rodando. Feche o outro terminal.
 - **O front abre, mas o login não responde.** A API não está no ar: rode `npm run dev` em outro terminal.
 - **A API não sobe e diz que uma migration mudou.** Migration aplicada não se edita. Desfaça a mudança e escreva uma nova.
 - **Fronteiras falhou.** A mensagem traz a regra e os dois arquivos. A explicação de cada regra está em
   [`docs/nucleo.md`](docs/nucleo.md#as-fronteiras).
+- **Vários arquivos de teste caem ao mesmo tempo.** Quase sempre é uma migration com erro. `npm test -- migrations` diz qual.

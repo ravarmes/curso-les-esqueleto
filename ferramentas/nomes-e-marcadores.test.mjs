@@ -49,6 +49,14 @@ describe("marcadores", () => {
     expect(inserirAntesDoMarcador(crlf(TEXTO), "[novo:fatia] registros", ["dois();"])).toBe(crlf(esperado));
   });
 
+  test("num arquivo que mistura LF e CRLF, mexe só no lugar certo e deixa as outras linhas como estavam", () => {
+    const comUmCrlf = TEXTO.replace("um();\n", "um();\r\n");
+    expect(inserirAntesDoMarcador(comUmCrlf, "[novo:fatia] registros", ["dois();"])).toBe(
+      "function a() {\n  um();\r\n  dois();\n  // [novo:fatia] registros\n}\n",
+    );
+    expect(cortarExemplo("a\nb\n// [exemplo:inicio]\nc\r\n// [exemplo:fim]\nd\n")).toBe("a\nb\nd\n");
+  });
+
   test("sem o marcador, para e diz o arquivo e o que falta", () => {
     expect(() => inserirAntesDoMarcador("vazio", "[novo:fatia] registros", ["x"], "module.ts")).toThrow(/novo:fatia\] registros.*module\.ts/s);
   });

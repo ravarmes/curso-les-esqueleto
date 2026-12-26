@@ -1,7 +1,7 @@
 // O que os comandos têm em comum: onde fica o projeto, como rodar um programa e como gravar arquivos sem deixar
 // nada pela metade.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 export const RAIZ = resolve(import.meta.dirname, "../..");
@@ -17,6 +17,19 @@ export async function comando(corpo) {
     console.error(error instanceof ErroDeUso ? `\n${error.message}\n` : error);
     process.exitCode = 1;
   }
+}
+
+/**
+ * A opção veio no comando? No PowerShell, `npm run x -- --opcao` perde o `--`, e a opção vai para o npm, que a repassa
+ * numa variável de ambiente.
+ */
+export function temOpcao(args, nome, env = process.env) {
+  return args.includes(`--${nome}`) || env[`npm_config_${nome.replaceAll("-", "_")}`] === "true";
+}
+
+/** Este arquivo é o que o Node foi chamado para rodar? A pasta do projeto pode ser um atalho para outra. */
+export function ehOComando(arquivo) {
+  return Boolean(process.argv[1]) && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(arquivo);
 }
 
 /** O arquivo JavaScript de um programa instalado no projeto, para rodar com o próprio Node em qualquer sistema. */
@@ -93,6 +106,7 @@ export class Mudancas {
         desfazer.push(() => rmSync(destino));
       }
       for (const [caminho, { antes, depois }] of this.#editar) {
+        if (antes === depois) continue;
         const destino = join(this.#raiz, caminho);
         writeFileSync(destino, depois);
         desfazer.push(() => writeFileSync(destino, antes));
@@ -101,7 +115,7 @@ export class Mudancas {
       for (const passo of desfazer.reverse()) passo();
       throw error;
     }
-    return { criados: [...this.#criar.keys()], editados: [...this.#editar.keys()] };
+    return { criados: [...this.#criar.keys()], editados: [...this.#editar].filter(([, { antes, depois }]) => antes !== depois).map(([caminho]) => caminho) };
   }
 
   #ler(caminho) {

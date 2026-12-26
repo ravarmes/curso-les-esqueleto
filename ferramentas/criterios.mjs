@@ -1,12 +1,15 @@
 // npm run criterios: todo critério [n.n] das histórias implementadas aparece no nome de um teste que roda?
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { criteriosNosTestes, lerCriterios } from "./lib/criterios.mjs";
-import { comando, RAIZ, relativo } from "./lib/projeto.mjs";
+import { comando, ehOComando, RAIZ, relativo } from "./lib/projeto.mjs";
 
-/** @returns {{ linhas: string[], falhas: string[], avisos: string[], total: number, cobertos: number }} */
-export function conferirCriterios(raiz = RAIZ) {
+/**
+ * `passaram`, de `criteriosQuePassaram`, vem do `npm run verificar`, que acabou de rodar os testes. Sem ele, vale o que o
+ * código cita.
+ * @returns {{ linhas: string[], falhas: string[], avisos: string[], total: number, cobertos: number }}
+ */
+export function conferirCriterios(raiz = RAIZ, passaram = null) {
   const falhas = [];
   const avisos = [];
   const linhas = [];
@@ -45,6 +48,7 @@ export function conferirCriterios(raiz = RAIZ) {
     const { historias, erros } = lerCriterios(readFileSync(arquivo, "utf8"));
     falhas.push(...erros.map((erro) => `specs/${pasta}/spec.md, ${erro}`));
     const nosTestes = citados.get(numero) ?? new Set();
+    const provado = (id) => (passaram ? (passaram.get(numero)?.has(id) ?? false) : nosTestes.has(id));
     const existentes = new Set(historias.flatMap((h) => h.criterios.map((c) => c.id)));
     for (const id of nosTestes) {
       if (!existentes.has(id)) avisos.push(`spec ${numero}: um teste cita [${id}], que não existe na spec`);
@@ -53,25 +57,34 @@ export function conferirCriterios(raiz = RAIZ) {
     let daSpec = 0;
     let comTeste = 0;
     let deTela = 0;
+    let faltam = 0;
+    let especificados = 0;
     for (const historia of historias) {
       const testaveis = historia.criterios.filter((c) => !c.tela);
-      const semTeste = testaveis.filter((c) => !nosTestes.has(c.id));
+      const semTeste = testaveis.filter((c) => !provado(c.id));
       if (historia.situacao === "Implementada") {
         daSpec += testaveis.length;
         comTeste += testaveis.length - semTeste.length;
         deTela += historia.criterios.length - testaveis.length;
-        falhas.push(...semTeste.map((c) => `spec ${numero}: nenhum teste cita o critério [${c.id}] (specs/${pasta}/spec.md, linha ${c.linha})`));
-      } else if (historia.situacao === "Especificada" && testaveis.length > 0 && semTeste.length === 0) {
+        for (const { id, linha } of semTeste) {
+          const motivo = nosTestes.has(id) ? `o teste do critério [${id}] não rodou ou não passou` : `nenhum teste cita o critério [${id}]`;
+          falhas.push(`spec ${numero}: ${motivo} (specs/${pasta}/spec.md, linha ${linha})`);
+        }
+      } else {
+        especificados += testaveis.length;
+        faltam += semTeste.length;
+      }
+      if (historia.situacao === "Especificada" && testaveis.length > 0 && semTeste.length === 0) {
         avisos.push(`spec ${numero}: a história ${historia.numero} já tem todos os testes; se estiver pronta, marque como Implementada`);
       }
     }
     total += daSpec;
     cobertos += comTeste;
     const implementadas = historias.filter((h) => h.situacao === "Implementada").length;
-    linhas.push(
-      `spec ${numero}: ${implementadas} de ${historias.length} histórias implementadas, ${comTeste} de ${daSpec} critérios com teste` +
-        (deTela > 0 ? `, ${deTela} de tela` : ""),
-    );
+    const partes = [`${implementadas} de ${historias.length} histórias implementadas`];
+    if (implementadas > 0) partes.push(`${comTeste} de ${daSpec} critérios com teste${deTela > 0 ? `, ${deTela} de tela` : ""}`);
+    if (especificados > 0) partes.push(`${especificados - faltam} de ${especificados} critérios com teste nas que ainda estão como Especificada`);
+    linhas.push(`spec ${numero}: ${partes.join("; ")}`);
   }
   for (const numero of citados.keys()) {
     if (!numeros.has(numero)) avisos.push(`os testes citam a spec ${numero}, que não existe em specs/`);
@@ -96,7 +109,7 @@ function arquivosDeTeste(raiz) {
   return achados;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (ehOComando(import.meta.filename)) {
   await comando(async () => {
     const { linhas, falhas, avisos } = conferirCriterios();
     for (const linha of linhas) console.log(linha);

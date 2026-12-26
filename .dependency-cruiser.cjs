@@ -17,7 +17,7 @@ module.exports = {
       comment: "dominio/ não importa infraestrutura/, fatias/, nem a biblioteca de HTTP ou de SQL.",
       severity: "error",
       from: { path: "^packages/modules/([^/]+)/dominio/" },
-      to: { path: ["^packages/modules/$1/(infraestrutura|fatias|publico)/", "^node_modules/(kysely|hono)/"] },
+      to: { path: ["^packages/modules/$1/(infraestrutura|fatias|publico)/", "^node_modules/(kysely|hono|@hono|pg|@electric-sql)/"] },
     },
     {
       name: "fatia-nao-importa-infraestrutura",
@@ -25,6 +25,13 @@ module.exports = {
       severity: "error",
       from: { path: "^packages/modules/[^/]+/fatias/", pathNot: "\\.test\\.ts$" },
       to: { path: "^packages/modules/[^/]+/infraestrutura/" },
+    },
+    {
+      name: "fatia-nao-importa-fatia",
+      comment: "O que duas fatias usam vai para o domínio ou para fatias/compartilhado.ts.",
+      severity: "error",
+      from: { path: "^packages/modules/([^/]+)/fatias/([^/]+)/", pathNot: "\\.test\\.ts$" },
+      to: { path: "^packages/modules/$1/fatias/[^/]+/", pathNot: "^packages/modules/$1/fatias/$2/" },
     },
     {
       name: "nucleo-nao-conhece-modulos",
@@ -71,8 +78,8 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
-    // kysely e hono ficam no grafo, como pontas, para a regra do domínio puro enxergá-los.
-    exclude: { path: "^(?!node_modules/(kysely|hono)/).*(^|/)(node_modules|dist|scratch)/" },
+    // As bibliotecas de HTTP e de SQL ficam no grafo, como pontas, para a regra do domínio puro enxergá-las.
+    exclude: { path: "^(?!node_modules/(kysely|hono|@hono|pg|@electric-sql)/).*(^|/)(node_modules|dist|scratch)/" },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
       exportsFields: ["exports"],
