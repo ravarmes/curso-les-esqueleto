@@ -9,7 +9,7 @@ export {
   type SessionCreationResult,
 } from "./auth/authenticator.ts";
 export { decodeCursor, encodeCursor, toPage, type PageResult } from "./cursor.ts";
-export { isPGliteUrl, type AnyDatabase, type ManagedDatabase } from "./db/database.ts";
+export { createManagedDatabase, isPGliteUrl, type AnyDatabase, type ManagedDatabase } from "./db/database.ts";
 export { openMigratedDatabase } from "./db/migrator/migrator.ts";
 export { assertScope, isPlainIdentifier, runInUnitOfWork, typed, type ModuleScope, type UnitOfWorkOptions } from "./db/unit-of-work.ts";
 export {

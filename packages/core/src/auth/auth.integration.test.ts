@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { PAPEIS } from "@projeto/contract";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { ManagedDatabase } from "../db/database.ts";
@@ -8,7 +9,8 @@ import { AUTH_SCOPE, criarConta, type NovaConta, removerConta } from "./accounts
 import { DatabaseAuthenticator } from "./authenticator.ts";
 import { hashPassword, verifyPassword } from "./password.ts";
 
-const ANA: NovaConta = { email: "Ana@Exemplo.br ", displayName: " Ana ", role: "administrador", password: "segredo-da-ana" };
+const PAPEL = PAPEIS[0];
+const ANA: NovaConta = { email: "Ana@Exemplo.br ", displayName: " Ana ", role: PAPEL, password: "segredo-da-ana" };
 
 describe("contas, login e sessão", () => {
   let managed: ManagedDatabase;
@@ -21,7 +23,7 @@ describe("contas, login e sessão", () => {
     auth = new DatabaseAuthenticator(managed.db);
     anaId = (await criarConta(managed.db, ANA)).userId;
   });
-  afterAll(() => managed.close());
+  afterAll(() => managed?.close());
 
   const comoAuth = <T>(consulta: ReturnType<typeof sql<T>>) =>
     runInUnitOfWork(managed.db, AUTH_SCOPE, async (trx) => (await consulta.execute(trx)).rows);
@@ -40,7 +42,7 @@ describe("contas, login e sessão", () => {
 
   test("entra com o e-mail em outra caixa, a sessão resolve e o logout a encerra", async () => {
     const sessao = await auth.login(" ANA@exemplo.br", ANA.password, "r-1");
-    expect(sessao.principal).toEqual({ userId: anaId, role: "administrador", displayName: "Ana", email: "ana@exemplo.br" });
+    expect(sessao.principal).toEqual({ userId: anaId, role: PAPEL, displayName: "Ana", email: "ana@exemplo.br" });
     expect(await auth.resolveSession(sessao.sessionId)).toEqual({ principal: sessao.principal, csrfToken: sessao.csrfToken });
     await auth.logout(sessao.sessionId, sessao.principal);
     expect(await auth.resolveSession(sessao.sessionId)).toBeNull();
@@ -81,7 +83,7 @@ describe("contas, login e sessão", () => {
     await expect(criarConta(managed.db, { ...ANA, email: "bia@exemplo.br", password: "curta" })).rejects.toMatchObject({
       errors: [{ field: "password", message: "senha tem no mínimo 8 caracteres" }],
     });
-    await expect(criarConta(managed.db, { ...ANA, email: "bia@exemplo.br", role: "chefe" as never })).rejects.toMatchObject({
+    await expect(criarConta(managed.db, { ...ANA, email: "bia@exemplo.br", role: "papel-que-nao-existe" as never })).rejects.toMatchObject({
       code: "validation-error",
       errors: [expect.objectContaining({ field: "role" })],
     });

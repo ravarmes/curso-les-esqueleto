@@ -11,6 +11,7 @@ interface TabelaDeObras {
   autores: ColumnType<string[], string>;
   assunto: string;
   isbn: string | null;
+  /** Volta como `Date`. Para filtrar por data, compare com um `Date` também: `.where("criado_em", ">=", new Date(inicio))`. */
   criado_em: ColumnType<Date, string>;
 }
 
@@ -18,7 +19,8 @@ interface BancoDoAcervo {
   "acervo.obras": TabelaDeObras;
 }
 
-const VIOLACAO_DE_UNICIDADE = "23505";
+/** O nome que o PostgreSQL dá ao `UNIQUE` da coluna. Uma tabela com duas restrições dá dois erros diferentes. */
+const ISBN_UNICO = "obras_isbn_key";
 
 export class KyselyObraRepository implements ObraRepository {
   readonly #db: Kysely<BancoDoAcervo>;
@@ -41,7 +43,7 @@ export class KyselyObraRepository implements ObraRepository {
         })
         .execute();
     } catch (error) {
-      if ((error as { code?: string }).code === VIOLACAO_DE_UNICIDADE) {
+      if ((error as { constraint?: string }).constraint === ISBN_UNICO) {
         throw new ProblemError("isbn-ja-cadastrado", { detail: `Já existe uma obra com o ISBN ${obra.isbn?.valor}.` });
       }
       throw error;

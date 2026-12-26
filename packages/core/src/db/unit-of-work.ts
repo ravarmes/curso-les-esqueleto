@@ -1,4 +1,5 @@
 // Unidade de trabalho com fronteira de módulo no PostgreSQL (ADR-0016, ADR-0022 da biblioteca).
+import { AsyncLocalStorage } from "node:async_hooks";
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { AnyDatabase } from "./database.ts";
 
@@ -24,6 +25,9 @@ export function assertScope(scope: ModuleScope): void {
   }
 }
 
+/** O módulo cuja transação está aberta neste pedido. */
+const emAndamento = new AsyncLocalStorage<string>();
+
 export async function runInUnitOfWork<T, DB = unknown>(
   db: AnyDatabase,
   scope: ModuleScope,
@@ -31,10 +35,18 @@ export async function runInUnitOfWork<T, DB = unknown>(
   options: UnitOfWorkOptions = {},
 ): Promise<T> {
   assertScope(scope);
+  const aberta = emAndamento.getStore();
+  if (aberta) {
+    // O PGlite tem uma conexão só: a segunda transação esperaria a primeira, que espera a segunda, para sempre.
+    throw new Error(
+      `A transação de ${aberta} está aberta, e o código dentro dela pediu outra, de ${scope.role}. ` +
+        "Leia do outro módulo no `prepare` e avise-o no `afterCommit`: os dois rodam fora da transação.",
+    );
+  }
   const builder = options.readOnly ? db.transaction().setAccessMode("read only") : db.transaction();
   return builder.execute(async (trx) => {
     await sql`SELECT set_config('search_path', ${scope.searchPath}, true), set_config('role', ${scope.role}, true)`.execute(trx);
-    return fn(trx as unknown as Transaction<DB>);
+    return emAndamento.run(scope.role, () => fn(trx as unknown as Transaction<DB>));
   });
 }
 

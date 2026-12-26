@@ -92,6 +92,9 @@ function openPostgres({ databaseUrl, identity }: DatabaseConfig): ManagedDatabas
   pool.on("error", (error) => {
     console.error(JSON.stringify({ level: "warn", message: "Conexão ociosa encerrada pelo banco", error: error.message }));
   });
+  // Em uso, a conexão que cai avisa duas vezes: a consulta falha, e quem a pediu recebe o erro, e o cliente emite
+  // `error`. Sem alguém ouvindo este segundo aviso, o Node também encerraria a API, com todos os pedidos dela.
+  pool.on("connect", (client) => client.on("error", () => undefined));
   const db = new Kysely<Record<string, never>>({ dialect: new PostgresDialect({ pool }) });
   return {
     db,

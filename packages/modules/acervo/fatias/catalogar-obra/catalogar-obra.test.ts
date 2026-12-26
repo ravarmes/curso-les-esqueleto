@@ -1,3 +1,4 @@
+import type { Principal } from "@projeto/contract";
 import { aPrincipal, createTestApi } from "@projeto/core/testing";
 import { describe, expect, test } from "vitest";
 import { InMemoryObraRepository } from "../../infraestrutura/in-memory-obra-repository.ts";
@@ -6,8 +7,10 @@ import { criarCatalogarObraHandler } from "./handler.ts";
 
 const DDD = { titulo: "Domain-Driven Design", autores: ["Eric Evans"], assunto: "Arquitetura", isbn: "978-0-321-12521-7" };
 
-/** A fatia inteira, da rota ao repositório, sem banco: o repositório é o de memória. */
-function montar(principal = aPrincipal()) {
+const ANA = aPrincipal({ role: "administrador" });
+
+/** A fatia inteira, da rota ao repositório, sem banco: o repositório é o de memória. `montar(null)` é quem não entrou. */
+function montar(principal: Principal | null = ANA) {
   const obras = new InMemoryObraRepository();
   const { app, mediator, audit } = createTestApi(principal);
   registrarCatalogarObraEndpoint(app, mediator, criarCatalogarObraHandler(() => obras));
@@ -26,7 +29,7 @@ describe("spec 001 · catalogar-obra", () => {
     expect(res.headers.get("location")).toBe(`/api/v1/acervo/obras/${obra.id}`);
     expect(await obras.buscarPorId(obra.id)).not.toBeNull();
     expect(audit.events).toEqual([
-      expect.objectContaining({ action: "obra.catalogada", resourceId: obra.id, actorId: aPrincipal().userId }),
+      expect.objectContaining({ action: "obra.catalogada", resourceId: obra.id, actorId: ANA.userId }),
     ]);
   });
 
@@ -62,5 +65,9 @@ describe("spec 001 · catalogar-obra", () => {
     expect(await res.json()).toMatchObject({ type: "/problems/forbidden" });
     expect(obras.quantidade).toBe(0);
     expect(audit.events).toEqual([expect.objectContaining({ action: "authz.denied", result: "negado" })]);
+  });
+
+  test("quem não entrou recebe 401", async () => {
+    expect((await montar(null).catalogar(DDD)).status).toBe(401);
   });
 });

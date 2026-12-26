@@ -42,10 +42,16 @@ describe("erros no formato RFC 9457", () => {
     });
   });
 
-  test("JSON quebrado é 400, e não 500", async () => {
-    const res = await post("{quebrado");
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { errors: unknown }).errors).toEqual([{ field: "body", message: "JSON inválido ou vazio" }]);
+  test("JSON quebrado e texto com o caractere nulo, que o PostgreSQL não grava, são 400, e não 500", async () => {
+    const errosDe = async (corpo: string) => {
+      const res = await post(corpo);
+      expect(res.status).toBe(400);
+      return ((await res.json()) as { errors: unknown }).errors;
+    };
+    expect(await errosDe("{quebrado")).toEqual([{ field: "body", message: "JSON inválido ou vazio" }]);
+    expect(await errosDe(JSON.stringify({ cliente: { nome: "An\0a" } }))).toEqual([
+      { field: "cliente.nome", message: "tem um caractere que não pode ser gravado" },
+    ]);
   });
 
   test("rota que não existe é 404, e o conflito leva a versão atual", async () => {

@@ -23,6 +23,12 @@ const MIGRATION_DE_MODULO = `
   GRANT INSERT ON auditoria.eventos TO mod_loja;
   CREATE TABLE loja.vendas (id integer PRIMARY KEY);
   GRANT SELECT, INSERT ON loja.vendas TO mod_loja;
+  CREATE EXTENSION IF NOT EXISTS btree_gist;
+  CREATE TABLE loja.reservas (
+    sala_id uuid NOT NULL, inicio timestamptz NOT NULL, fim timestamptz NOT NULL,
+    EXCLUDE USING gist (sala_id WITH =, tstzrange(inicio, fim) WITH &&)
+  );
+  GRANT SELECT, INSERT ON loja.reservas TO mod_loja;
 `;
 
 const quemSou = async (managed: ManagedDatabase): Promise<string> =>
@@ -57,7 +63,7 @@ describe.each([
   });
 
   afterAll(async () => {
-    await managed.close();
+    await managed?.close();
     rmSync(pasta, { recursive: true, force: true });
   });
 
@@ -82,6 +88,23 @@ describe.each([
     const lerAuditoria = runInUnitOfWork(managed.db, LOJA, (trx) => sql`SELECT * FROM auditoria.eventos`.execute(trx));
     await expect(lerAuditoria).rejects.toThrow(/permission denied for table eventos/);
     expect(await quemSou(managed)).toBe("app");
+  });
+
+  test("uma transação dentro da outra é recusada na hora, com o que fazer, em vez de travar o banco", async () => {
+    const aninhada = runInUnitOfWork(managed.db, LOJA, () => runInUnitOfWork(managed.db, LOJA, async () => "nunca"));
+    await expect(aninhada).rejects.toThrow(/mod_loja está aberta.*prepare.*afterCommit/);
+    const emSeguida = await runInUnitOfWork(managed.db, LOJA, async () => "livre");
+    expect(emSeguida).toBe("livre");
+  });
+
+  test("o banco recusa dois registros no mesmo período, com a restrição de contracts/db/README.md", async () => {
+    const reservar = (inicio: string, fim: string) =>
+      runInUnitOfWork(managed.db, LOJA, (trx) =>
+        sql`INSERT INTO reservas VALUES ('0193b2c0-0000-7000-8000-000000000001', ${inicio}::timestamptz, ${fim}::timestamptz)`.execute(trx),
+      );
+    await reservar("2027-03-01T10:00Z", "2027-03-01T12:00Z");
+    await reservar("2027-03-01T12:00Z", "2027-03-01T14:00Z");
+    await expect(reservar("2027-03-01T11:00Z", "2027-03-01T13:00Z")).rejects.toMatchObject({ code: "23P01" });
   });
 
   test("a auditoria é atômica: se o negócio falha, nem a linha nem o evento ficam", async () => {

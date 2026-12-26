@@ -18,7 +18,7 @@ describe("spec 001 · acervo no PostgreSQL", () => {
     const migrationsDir = resolve(import.meta.dirname, "../../../../contracts/db/migrations");
     managed = await openMigratedDatabase({ databaseUrl: "pglite://memory", migrationsDir });
   });
-  afterAll(() => managed.close());
+  afterAll(() => managed?.close());
 
   const inserir = (obra: ReturnType<typeof nova>) =>
     runInUnitOfWork(managed.db, ACERVO_SCOPE, (trx) => new KyselyObraRepository(trx).inserir(obra));

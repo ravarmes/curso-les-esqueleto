@@ -72,7 +72,21 @@ export function formatZodErrors(err: ZodError): FieldError[] {
   return fields;
 }
 
+/** Onde há um texto com o caractere nulo, que o PostgreSQL não grava: sem esta conferência, ele viraria um erro 500. */
+function camposComNulo(value: unknown, path = ""): string[] {
+  if (typeof value === "string") return value.includes("\0") ? [path || "body"] : [];
+  if (typeof value !== "object" || value === null) return [];
+  return Object.entries(value).flatMap(([key, item]) => camposComNulo(item, path ? `${path}.${key}` : key));
+}
+
 export function parseInput<S extends ZodTypeAny>(schema: S, value: unknown): ReturnType<S["parse"]> {
+  const comNulo = camposComNulo(value);
+  if (comNulo.length > 0) {
+    throw new ProblemError("validation-error", {
+      detail: "Um ou mais campos enviados são inválidos.",
+      errors: comNulo.map((field) => ({ field, message: "tem um caractere que não pode ser gravado" })),
+    });
+  }
   const result = schema.safeParse(value);
   if (!result.success) {
     const errors = formatZodErrors(result.error);

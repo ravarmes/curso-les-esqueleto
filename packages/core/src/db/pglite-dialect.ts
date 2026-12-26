@@ -1,5 +1,6 @@
 // Dialeto Kysely enxuto sobre @electric-sql/pglite com fila exclusiva para conexões em testes concorrentes.
 import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import {
   CompiledQuery,
   type DatabaseConnection,
@@ -114,6 +115,8 @@ export class PGliteDialect implements Dialect {
   }
 }
 
+/** `btree_gist` só entra em uso se uma migration a criar: é ela que impede dois registros no mesmo período. */
 export function createRawPGlite(dataDir?: string): PGlite {
-  return dataDir && dataDir !== "memory" ? new PGlite(dataDir) : new PGlite();
+  const options = { extensions: { btree_gist } };
+  return dataDir && dataDir !== "memory" ? new PGlite(dataDir, options) : new PGlite(options);
 }

@@ -1,14 +1,15 @@
 // Dublês para testar uma fatia sem banco: quem está logado, o mediador e a API em memória e o gravador da auditoria.
-import type { Principal } from "@projeto/contract";
+import { PAPEIS, type Principal } from "@projeto/contract";
 import type { Kysely } from "kysely";
 import type { AuditEventInput } from "../audit/audit.ts";
 import { type ApiRouter, createApiRouter, installErrorHandlers, requestIdMiddleware } from "../http/middleware.ts";
 import { Mediator } from "../mediator/mediator.ts";
 
+/** Alguém logado, com o primeiro papel de papeis.ts. Para outro: `aPrincipal({ role: "…" })`. */
 export function aPrincipal(overrides: Partial<Principal> = {}): Principal {
   return {
     userId: "0193b2c0-0000-7000-8000-000000000010",
-    role: "administrador",
+    role: PAPEIS[0],
     displayName: "Ana de Teste",
     email: "ana@exemplo.br",
     ...overrides,
@@ -35,8 +36,11 @@ export function createInMemoryMediator(auditRecorder = new InMemoryAuditRecorder
   return { mediator, audit: auditRecorder };
 }
 
-/** Uma API só com a sessão já resolvida: a fatia registra a rota nela, e o teste confere status e corpo. */
-export function createTestApi(principal: Principal | undefined = aPrincipal()): {
+/**
+ * Uma API só com a sessão já resolvida: a fatia registra a rota nela, e o teste confere status e corpo.
+ * `createTestApi(null)` é o pedido de quem não entrou. `undefined` não serve: o JavaScript poria o padrão no lugar.
+ */
+export function createTestApi(principal: Principal | null = aPrincipal()): {
   app: ApiRouter;
   mediator: Mediator;
   audit: InMemoryAuditRecorder;

@@ -1,9 +1,13 @@
+import type { Role } from "@projeto/contract";
 import { describe, expect, test } from "vitest";
 import { aPrincipal, createInMemoryMediator } from "../testing/fakes.ts";
 import { Mediator, type UseCase } from "./mediator.ts";
 
 const scope = { role: "mod_loja", searchPath: "loja" };
-const ana = aPrincipal({ userId: "0193b2c0-0000-7000-8000-000000000001", role: "administrador" });
+// Papéis de mentira: os de papeis.ts mudam em cada projeto, e o mediador só os compara.
+const GERENTE = "gerente" as Role;
+const CLIENTE = "cliente" as Role;
+const ana = aPrincipal({ userId: "0193b2c0-0000-7000-8000-000000000001", role: GERENTE });
 
 /** Mediador que anota cada unidade de trabalho e cada lote de auditoria. */
 function mediadorEspiao() {
@@ -31,7 +35,7 @@ describe("mediador", () => {
       name: "loja.somar",
       scope,
       readOnly: true,
-      allowedRoles: ["administrador"],
+      allowedRoles: [GERENTE],
       prepare: async ({ input, read }) => {
         ordem.push("preparo");
         return read({ role: "mod_estoque", searchPath: "estoque" }, async () => input.n * 2);
@@ -55,7 +59,7 @@ describe("mediador", () => {
     const caso: UseCase<Record<string, never>, void> = {
       name: "loja.fechar",
       scope,
-      allowedRoles: ["administrador"],
+      allowedRoles: [GERENTE],
       handle: async () => {
         throw new Error("não devia chegar ao handler");
       },
@@ -63,11 +67,11 @@ describe("mediador", () => {
     await expect(mediator.send(caso, {})).rejects.toMatchObject({ code: "unauthenticated" });
     expect(auditoria).toEqual([]);
 
-    const usuario = aPrincipal({ role: "usuario" });
-    await expect(mediator.send(caso, {}, { principal: usuario, requestId: "r-1" })).rejects.toMatchObject({ code: "forbidden" });
+    const cliente = aPrincipal({ role: CLIENTE });
+    await expect(mediator.send(caso, {}, { principal: cliente, requestId: "r-1" })).rejects.toMatchObject({ code: "forbidden" });
     expect(unidades).toEqual([{ role: "mod_loja", readOnly: false }]);
     expect(auditoria).toEqual([
-      expect.objectContaining({ action: "authz.denied", resourceId: "loja.fechar", actorId: usuario.userId, result: "negado", requestId: "r-1" }),
+      expect.objectContaining({ action: "authz.denied", resourceId: "loja.fechar", actorId: cliente.userId, result: "negado", requestId: "r-1" }),
     ]);
   });
 
@@ -96,7 +100,7 @@ describe("mediador", () => {
     expect(audit.events).toEqual([]);
     await mediator.send(caso, { emitir: true }, { principal: ana, requestId: "r-2" });
     expect(audit.events).toEqual([
-      { action: "venda.registrada", resourceType: "venda", resourceId: "v-1", actorId: ana.userId, actorRole: "administrador", requestId: "r-2" },
+      { action: "venda.registrada", resourceType: "venda", resourceId: "v-1", actorId: ana.userId, actorRole: GERENTE, requestId: "r-2" },
     ]);
   });
 
