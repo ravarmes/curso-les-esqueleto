@@ -12,7 +12,7 @@ const SEM_FALHA: Falha = { campos: {}, geral: null };
 
 /**
  * Envia um formulário e guarda o que a API recusou. `camposDoErro` liga um erro de negócio ao campo dele, como
- * `isbn-ja-cadastrado` a `isbn`.
+ * `limite-de-credito-excedido` a `valor`.
  */
 export function useEnvio(camposDoErro: Readonly<Record<string, string>> = {}) {
   const [enviando, setEnviando] = useState(false);

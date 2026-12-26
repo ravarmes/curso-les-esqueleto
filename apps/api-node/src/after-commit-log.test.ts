@@ -5,18 +5,18 @@ import { logAfterCommitError } from "./after-commit-log.ts";
 describe("Registro das falhas do pós-commit", () => {
   const capture = (error: unknown): Record<string, string> => {
     const linhas: string[] = [];
-    logAfterCommitError("acervo.catalogar-obra", error, (linha) => linhas.push(linha));
+    logAfterCommitError("loja.cobrar", error, (linha) => linhas.push(linha));
     expect(linhas).toHaveLength(1);
     return JSON.parse(linhas[0]!) as Record<string, string>;
   };
 
   test("ProblemError: grava o caso de uso, o código do problema e a mensagem numa linha JSON", () => {
-    const entry = capture(new ProblemError("version-conflict", { detail: "Obra alterada em paralelo." }));
+    const entry = capture(new ProblemError("version-conflict", { detail: "Pedido alterado em paralelo." }));
     expect(entry).toMatchObject({
       level: "error",
-      useCase: "acervo.catalogar-obra",
+      useCase: "loja.cobrar",
       errorCode: "version-conflict",
-      errorMessage: "Obra alterada em paralelo.",
+      errorMessage: "Pedido alterado em paralelo.",
     });
   });
 

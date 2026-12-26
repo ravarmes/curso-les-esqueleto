@@ -8,7 +8,7 @@ O schema de cada módulo, em arquivos SQL numerados. O servidor aplica os que fa
 - **Migration aplicada não se edita.** O servidor guarda o checksum de cada uma e se recusa a subir se um arquivo
   aplicado mudou. Mudança de schema é uma migration nova. Na sua máquina o banco nasce vazio a cada partida, então
   a regra só passa a doer depois da primeira implantação.
-- Todo nome de tabela vem com o schema na frente: `acervo.obras`, nunca só `obras`.
+- Todo nome de tabela vem com o schema na frente: `vendas.pedidos`, nunca só `pedidos`.
 - Referência a outro módulo é só o identificador, sem `REFERENCES`.
 - A migration de um módulo cria a role e o schema dele e concede só o necessário.
 

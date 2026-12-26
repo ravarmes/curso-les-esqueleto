@@ -1,0 +1,48 @@
+---
+description: "Escreve o plan.md da fatia: contratos, fronteiras e o nível de teste de cada critério"
+handoffs:
+  - label: Criar as tarefas
+    agent: speckit.tasks
+    prompt: Quebre o plano em tarefas
+scripts:
+  sh: scripts/bash/setup-plan.sh --json
+  ps: scripts/powershell/setup-plan.ps1 -Json
+  py: scripts/python/setup_plan.py --json
+---
+
+## User Input
+
+```text
+$ARGUMENTS
+```
+
+Consider the user input before proceeding, if it is not empty. Write all content in Brazilian Portuguese.
+
+## Outline
+
+1. If `plan.md` already exists in the feature folder, read it before anything else: a new story extends the plan, and the
+   decisions already there stay.
+2. Run `{SCRIPT}` from the repository root and parse the JSON for `FEATURE_SPEC`, `IMPL_PLAN` and `FEATURE_DIR`.
+3. Read `FEATURE_SPEC`, `AGENTS.md`, `/memory/constitution.md`, `docs/dominio.md`, every ADR listed in `docs/adr/README.md`,
+   and the files of the module in `contracts/openapi/` and `contracts/db/migrations/`. Read the module code, if it exists.
+4. Write `IMPL_PLAN` following the structure of its template:
+   - **Contratos e decisões**: the operations, errors and tables the slice uses, and the ADRs that apply, with what each one
+     requires here. If the contract lacks something, say exactly what and in which file. The contract changes there first.
+   - **Estrutura e fronteiras**: in which aggregate or value object each `RN-nn` lives, the slices, and whether the slice asks
+     another module (through its facade, in `prepare`, before the transaction) or notifies it (after the `COMMIT`).
+   - **Estratégia de testes**: one table row for each criterion, at the lowest level that proves it, and the limit values, with
+     one value on each side of every limit.
+5. Check the plan against the constitution. If something breaks a principle, stop and explain; do not justify the exception.
+
+## Rules
+
+- Write only `plan.md`. Do not create `research.md`, `data-model.md`, `quickstart.md` or a `contracts/` folder inside the spec:
+  the contract of this project lives only in `contracts/`, at the repository root.
+- Do not write code, migrations or OpenAPI in this command.
+- Do not add dependencies. If one seems necessary, ask, because a new dependency is an architecture decision.
+- Open questions go to the chat, for the student to decide, and not to the plan as assumptions.
+
+## Done When
+
+- [ ] `plan.md` covers every criterion of the story, and the student was told its path, the open questions and what is missing
+      in the contract, if anything is.

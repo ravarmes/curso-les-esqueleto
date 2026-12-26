@@ -1,0 +1,10 @@
+{
+  "name": "Laboratório de Engenharia de Software",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npm ci && curl -LsSf https://astral.sh/uv/install.sh | sh",
+  "forwardPorts": [5173, 3000],
+  "portsAttributes": {
+    "5173": { "label": "Front", "onAutoForward": "openPreview" },
+    "3000": { "label": "API", "onAutoForward": "silent" }
+  }
+}

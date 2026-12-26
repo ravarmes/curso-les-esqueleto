@@ -1,0 +1,23 @@
+# Plano de implementação: [CAPACIDADE]
+
+**Spec**: [spec.md](spec.md)
+
+## 1. Contratos e decisões
+
+- **Contratos**: [operações em `contracts/openapi/` e migrations em `contracts/db/migrations/` que a fatia usa; o que
+  falta neles muda lá, antes do código]
+- **ADRs aplicadas**: [número e título de cada ADR de `docs/adr/` que a fatia segue, e o que ela obriga aqui]
+
+## 2. Estrutura e fronteiras
+
+- **Domínio**: [agregado, entidades e objetos de valor, e em qual deles mora cada `RN-nn`]
+- **Fatias**: [`fatias/<caso-de-uso>/`, uma por caso de uso]
+- **Outro módulo**: [nenhum; ou pergunta pela fachada, no `prepare`; ou avisa por evento, no `afterCommit`]
+
+## 3. Estratégia de testes
+
+| Critério | Domínio | Fatia, em memória | Banco | API |
+|---|---|---|---|---|
+| `[1.1]` | [o que confere] | [o que confere] | [só o que depende do banco] | [caminho completo] |
+
+**Valores-limite**: [cada limite com um valor de cada lado, e de que regra ele vem]

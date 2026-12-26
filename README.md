@@ -1,0 +1,140 @@
+# Nome do seu projeto
+
+Projeto da disciplina Laboratório de Engenharia de Software: um monólito modular em TypeScript, com a API em Hono, o
+banco em PostgreSQL e o front em React. O esqueleto já traz login, auditoria, um módulo de exemplo e as verificações.
+O que falta é o seu sistema.
+
+> Troque o título e este parágrafo pela descrição do seu sistema.
+
+## Primeiros passos
+
+Você precisa do [Node.js 22](https://nodejs.org) e do Git. Não precisa instalar banco: na sua máquina, a API usa um
+PostgreSQL em memória.
+
+```bash
+npm install
+npm run dev
+```
+
+Em outro terminal:
+
+```bash
+npm run dev:web
+```
+
+Abra <http://localhost:5173> e entre com `admin@exemplo.br` e a senha `senha-de-teste`. A tela que aparece é a do
+Acervo, o módulo de exemplo. Os dados somem quando a API para.
+
+Confira se está tudo certo:
+
+```bash
+npm run verificar
+```
+
+A tabela do fim precisa sair toda `ok`. O aviso de que o `AGENTS.md` tem partes por completar é esperado: você as
+preenche nas atividades 02 e 08.
+
+Sem Node na máquina? No GitHub, use **Code › Codespaces › Create codespace**. O ambiente abre no navegador já pronto, e os
+comandos são os mesmos.
+
+## Os comandos
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | sobe a API em <http://localhost:3000>. Mudou o código? Pare com Ctrl+C e rode de novo |
+| `npm run dev:web` | sobe o front em <http://localhost:5173> |
+| `npm test` · `npm run test:watch` | roda os testes uma vez · a cada mudança |
+| `npm run verificar` | testes, tipos, fronteiras, contrato e critérios, com uma tabela para colar no pull request |
+| `npm run typecheck` · `npm run deps:check` · `npm run contract:lint` · `npm run criterios` | uma conferência por vez |
+| `npm run novo:modulo -- <modulo>` | cria o módulo de um contexto, com a role e o schema dele no banco |
+| `npm run novo:fatia -- <modulo>/<caso-de-uso>` | cria a fatia de um caso de uso, com um teste que falha |
+| `npm run remover:exemplo` | apaga o Acervo |
+| `npm run agente -- <agente>` | instala os comandos do Spec Kit para o seu agente de IA |
+| `npm run conta:criar` | cria uma conta no banco que está no ar |
+| `npm run build` · `npm start` | compila e inicia como na hospedagem |
+
+## Onde fica cada coisa
+
+| Pasta | O que tem | Atividade |
+|---|---|---|
+| `docs/requisitos/` | o Documento de Requisitos | 01 |
+| `docs/dominio.md` | o modelo de domínio | 02 |
+| `docs/analise/` | cronograma, casos de uso e classes | 03 a 05 |
+| `docs/adr/` | as decisões de arquitetura | 06 |
+| `contracts/` | o contrato da API (OpenAPI) e o do banco (SQL) | 07 |
+| `specs/` | a especificação de cada capacidade | 08 |
+| `packages/modules/` | os módulos: domínio, fatias e repositórios | 09 |
+| `packages/contract/` | os esquemas do contrato em Zod, os papéis e os erros | 07 e 09 |
+| `apps/web/` | o front | 10 |
+| `apps/api-node/` | a API, que liga os módulos | 09 e 12 |
+| `packages/core/` | o núcleo, que você usa e não edita: [`docs/nucleo.md`](docs/nucleo.md) | |
+
+## O ciclo de uma fatia
+
+1. **Contrato (07).** Se o contexto ainda não tem módulo, `npm run novo:modulo -- circulacao`. Escreva a operação em
+   `contracts/openapi/paths/circulacao.yaml` e as tabelas na migration do módulo.
+2. **Especificação (08).** Com o agente, na ordem: specify, plan e tasks. Leia, corrija e aprove cada arquivo antes do seguinte.
+3. **Código (09).** `npm run novo:fatia -- circulacao/emprestar-exemplar` tira a rota do contrato e cria um teste que falha.
+   Escreva o critério no teste, veja-o falhar, faça-o passar e repita com o próximo.
+4. **Tela (10).** Em `apps/web/`, chamando a API por `src/api/`.
+5. **Verificação (11).** Marque a história como `Implementada` na spec e rode `npm run verificar`. Critério sem teste, agora,
+   é falha.
+
+Quando a sua primeira fatia estiver verde, rode `npm run remover:exemplo`. Faça isso **antes da primeira implantação**.
+
+## O agente de IA
+
+O curso não depende de um agente. Todos leem as regras do `AGENTS.md`, e este comando instala os do Spec Kit para o seu:
+
+```bash
+npm run agente -- copilot
+```
+
+Troque `copilot` por `claude`, `gemini`, `codex` ou `cursor`. O comando usa o [uv](https://docs.astral.sh/uv/); se faltar,
+ele diz como instalar. Faça o commit do que ele criar.
+
+- **O grupo usa agentes diferentes?** Rode uma vez para cada um. Eles convivem.
+- **Mudou de sistema?** Os comandos instalados chamam os scripts do sistema em que você rodou o `npm run agente`. Ao passar do
+  Windows para o Codespaces, por exemplo, rode de novo lá.
+
+## Pôr no ar (atividade 12)
+
+A API serve o front compilado, então o sistema fica num endereço só. Este roteiro usa os planos gratuitos do
+[Neon](https://neon.com), para o banco, e do [Render](https://render.com), para a API.
+
+1. **Remova o exemplo**, se ainda não removeu, e confira o `npm run verificar`.
+2. **Neon.** Crie um projeto e copie a string de conexão **direta**: no endereço dela não aparece `-pooler`. As migrations usam
+   uma trava que a conexão agrupada não aceita.
+3. **Render.** Crie um *Web Service* a partir do repositório, com estas configurações:
+
+   | Campo | Valor |
+   |---|---|
+   | Build Command | `npm ci --include=dev && npm run build` |
+   | Start Command | `npm start` |
+   | Health Check Path | `/health/ready` |
+   | Variável `DATABASE_URL` | a string de conexão do Neon |
+
+   Ao subir, a API aplica as migrations que faltam.
+4. **Primeira conta.** As contas de teste não existem no ar. Copie `.env.exemplo` para `.env`, ponha a mesma string de conexão e
+   rode `npm run conta:criar` na sua máquina. O `.env` não vai para o Git.
+5. **Confira.** Abra `https://<projeto>.onrender.com/health/ready`, entre no sistema e percorra o fluxo principal de cada fatia.
+
+A string de conexão é uma senha: ela fica no painel do Render e no seu `.env`, nunca no repositório.
+
+**O front mora em outro repositório?** Configure `ORIGENS_PERMITIDAS` na API, com o endereço do front, e `VITE_API_URL` no build
+do front, com o endereço da API. A pasta `apps/web/src/api/` é a que você copia para lá.
+
+### No ar
+
+| | |
+|---|---|
+| Sistema | <!-- https://… --> |
+| Versão (commit) | <!-- … --> |
+
+## Quando algo não funciona
+
+- **`npm run dev` diz que a porta está em uso.** Há outra API rodando. Feche o outro terminal.
+- **O front abre, mas o login não responde.** A API não está no ar: rode `npm run dev` em outro terminal.
+- **A API não sobe e diz que uma migration mudou.** Migration aplicada não se edita. Desfaça a mudança e escreva uma nova.
+- **Fronteiras falhou.** A mensagem traz a regra e os dois arquivos. A explicação de cada regra está em
+  [`docs/nucleo.md`](docs/nucleo.md#as-fronteiras).
