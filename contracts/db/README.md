@@ -31,8 +31,8 @@ CREATE TABLE reservas.reservas (
 );
 ```
 
-A gravação recusada chega ao repositório com `constraint` igual a `sala_ocupada`. Traduza-a para o erro do contrato, como o Acervo faz com o
-ISBN repetido.
+A gravação recusada chega ao repositório com `constraint` igual a `sala_ocupada`. Traduza-a para um erro
+do contrato, com status `409`.
 
 ## Schemas e roles
 

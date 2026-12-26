@@ -50,7 +50,7 @@ export function lerBanco(env: Readonly<Record<string, string | undefined>>): str
   if (!databaseUrl || isPGliteUrl(databaseUrl)) {
     throw new Error(
       "DATABASE_URL não está configurada. Copie .env.exemplo para .env e ponha nele a conexão do banco que está no ar. " +
-        "Na sua máquina não é preciso criar conta: `npm run dev` já traz duas de teste.",
+        "Na sua máquina não é preciso criar conta: `npm run dev` já traz uma para cada papel.",
     );
   }
   return databaseUrl;
