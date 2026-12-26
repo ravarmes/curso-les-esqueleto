@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import { catalogarObra, consultarObra } from "../api/acervo.ts";
 import { Campo } from "../componentes/Campo.tsx";
 import { useEnvio } from "../componentes/useEnvio.ts";
+import { dataEHora } from "../datas.ts";
 
 export function Acervo({ principal }: { principal: Principal }) {
   const [catalogada, setCatalogada] = useState<ObraDto | null>(null);
@@ -24,7 +25,7 @@ export function Acervo({ principal }: { principal: Principal }) {
 }
 
 function Catalogar({ aoCatalogar }: { aoCatalogar: (obra: ObraDto) => void }) {
-  const { enviando, falha, enviar } = useEnvio({ "isbn-ja-cadastrado": "isbn" });
+  const { enviando, falha, enviar } = useEnvio(["titulo", "autores", "assunto", "isbn"], { "isbn-ja-cadastrado": "isbn" });
 
   function aoEnviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -65,7 +66,7 @@ function Catalogar({ aoCatalogar }: { aoCatalogar: (obra: ObraDto) => void }) {
 
 function Consultar({ catalogada }: { catalogada: ObraDto | null }) {
   const [obra, setObra] = useState(catalogada);
-  const { enviando, falha, enviar } = useEnvio({ "not-found": "obraId" });
+  const { enviando, falha, enviar } = useEnvio(["obraId"], { "not-found": "obraId" });
 
   function aoEnviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -102,7 +103,7 @@ function Consultar({ catalogada }: { catalogada: ObraDto | null }) {
             <dt>ISBN</dt>
             <dd>{obra.isbn ?? "não informado"}</dd>
             <dt>Catalogada em</dt>
-            <dd>{new Date(obra.criadoEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</dd>
+            <dd>{dataEHora(obra.criadoEm)}</dd>
           </dl>
         )}
       </div>

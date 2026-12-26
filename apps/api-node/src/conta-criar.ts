@@ -1,12 +1,12 @@
 // npm run conta:criar: cria uma conta no banco de DATABASE_URL, da sua máquina (atividade 12).
 // Pergunta os dados, ou lê --email, --nome e --papel e a variável SENHA, para rodar sem perguntas.
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 import { PAPEIS, type Role } from "@projeto/contract";
-import { criarConta, isPGliteUrl, openMigratedDatabase, ProblemError } from "@projeto/core";
+import { createManagedDatabase, criarConta, isPGliteUrl, ProblemError } from "@projeto/core";
 
 const RAIZ = resolve(import.meta.dirname, "../../..");
 
@@ -23,10 +23,14 @@ export async function lerDados(
   env: Readonly<Record<string, string | undefined>>,
   perguntar: (pergunta: string, oculta?: boolean) => Promise<string>,
 ): Promise<DadosDaConta> {
-  const { values } = parseArgs({
+  const { values, positionals } = parseArgs({
     args: [...args],
+    allowPositionals: true,
     options: { email: { type: "string" }, nome: { type: "string" }, papel: { type: "string" } },
   });
+  if (positionals.length > 0) {
+    throw new Error("Rode só `npm run conta:criar`, sem nada depois, e responda às perguntas. No PowerShell, o npm perde o nome das opções.");
+  }
   const email = values.email ?? (await perguntar("E-mail: "));
   const displayName = values.nome ?? (await perguntar("Nome: "));
   const papel = (values.papel ?? (await perguntar(`Papel (${PAPEIS.join(" ou ")}): `))).trim();
@@ -52,6 +56,27 @@ export function lerBanco(env: Readonly<Record<string, string | undefined>>): str
   return databaseUrl;
 }
 
+/**
+ * Só conecta, sem aplicar migrations: as que estão na sua máquina podem não ter ido ao ar, e a versão que está lá pararia de
+ * subir ao encontrar no banco uma migration que ela não conhece.
+ */
+export async function criarNoBanco(databaseUrl: string, dados: DadosDaConta): Promise<void> {
+  try {
+    const managed = await createManagedDatabase({ databaseUrl, identity: "app" });
+    try {
+      await criarConta(managed.db, dados);
+    } finally {
+      await managed.close();
+    }
+  } catch (error) {
+    // Falta a role `app` (22023), o schema (3F000) ou a tabela (42P01): é a API que os cria, na primeira partida.
+    if (["22023", "3F000", "42P01"].includes((error as { code?: string }).code ?? "")) {
+      throw new Error("O banco ainda não tem as tabelas do sistema. Implante a API primeiro: ela as cria ao subir (atividade 12).");
+    }
+    throw error;
+  }
+}
+
 async function principal(): Promise<void> {
   // Só este comando lê o .env: assim, `npm run dev` nunca toca no banco que está no ar.
   const arquivo = join(RAIZ, ".env");
@@ -59,13 +84,8 @@ async function principal(): Promise<void> {
   const databaseUrl = lerBanco(process.env);
   const dados = await lerDados(process.argv.slice(2), process.env, criarPerguntas());
 
-  const managed = await openMigratedDatabase({ databaseUrl, migrationsDir: join(RAIZ, "contracts/db/migrations") });
-  try {
-    await criarConta(managed.db, dados);
-    console.log(`Conta criada: ${dados.email.trim().toLowerCase()} (${dados.role}).`);
-  } finally {
-    await managed.close();
-  }
+  await criarNoBanco(databaseUrl, dados);
+  console.log(`Conta criada: ${dados.email.trim().toLowerCase()} (${dados.role}).`);
 }
 
 function criarPerguntas() {
@@ -98,7 +118,7 @@ function explicar(error: unknown): string {
   return (error as Error).message;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(import.meta.filename)) {
   try {
     await principal();
     process.exit(0);

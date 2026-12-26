@@ -11,10 +11,11 @@ export interface Falha {
 const SEM_FALHA: Falha = { campos: {}, geral: null };
 
 /**
- * Envia um formulário e guarda o que a API recusou. `camposDoErro` liga um erro de negócio ao campo dele, como
+ * Envia um formulário e guarda o que a API recusou. `camposDaTela` são os campos que o formulário mostra: a recusa de
+ * qualquer outro vai para `geral`, para nunca sumir. `camposDoErro` liga um erro de negócio ao campo dele, como
  * `limite-de-credito-excedido` a `valor`.
  */
-export function useEnvio(camposDoErro: Readonly<Record<string, string>> = {}) {
+export function useEnvio(camposDaTela: readonly string[], camposDoErro: Readonly<Record<string, string>> = {}) {
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<Falha>(SEM_FALHA);
 
@@ -24,7 +25,7 @@ export function useEnvio(camposDoErro: Readonly<Record<string, string>> = {}) {
     try {
       await acao();
     } catch (erro) {
-      setFalha(lerFalha(erro, camposDoErro));
+      setFalha(lerFalha(erro, camposDaTela, camposDoErro));
     } finally {
       setEnviando(false);
     }
@@ -32,12 +33,17 @@ export function useEnvio(camposDoErro: Readonly<Record<string, string>> = {}) {
   return { enviando, falha, enviar };
 }
 
-export function lerFalha(erro: unknown, camposDoErro: Readonly<Record<string, string>> = {}): Falha {
+export function lerFalha(erro: unknown, camposDaTela: readonly string[], camposDoErro: Readonly<Record<string, string>> = {}): Falha {
   if (!(erro instanceof ApiProblemError)) throw erro;
   const doNegocio = camposDoErro[erro.codigo];
   if (doNegocio) return { campos: { [doNegocio]: erro.message }, geral: null };
   if (erro.campos.length === 0) return { campos: {}, geral: erro.message };
   const campos: Record<string, string> = {};
-  for (const { field, message } of erro.campos) campos[field.split(".")[0]!] ??= message;
-  return { campos, geral: null };
+  const foraDaTela: string[] = [];
+  for (const { field, message } of erro.campos) {
+    const campo = field.split(".")[0]!;
+    if (camposDaTela.includes(campo)) campos[campo] ??= message;
+    else foraDaTela.push(`${field}: ${message}`);
+  }
+  return { campos, geral: foraDaTela.length > 0 ? `${erro.message} ${foraDaTela.join("; ")}` : null };
 }

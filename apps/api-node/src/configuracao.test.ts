@@ -23,9 +23,12 @@ describe("configuração da API", () => {
     expect(config).toMatchObject({ endereco: "0.0.0.0", porta: 10000 });
   });
 
-  test("as origens do front aceitam espaço e barra no fim, e a porta inválida é recusada", () => {
-    const { origensPermitidas } = lerConfiguracao({ ORIGENS_PERMITIDAS: "https://a.github.io/, http://localhost:5173 ," }, false);
+  test("das origens do front fica só o que o navegador manda; endereço incompleto e porta inválida são recusados", () => {
+    const { origensPermitidas } = lerConfiguracao({ ORIGENS_PERMITIDAS: "https://a.github.io/loja/, http://localhost:5173 ," }, false);
     expect(origensPermitidas).toEqual(["https://a.github.io", "http://localhost:5173"]);
+    for (const errada of ["a.github.io", "localhost:5173", "*"]) {
+      expect(() => lerConfiguracao({ ORIGENS_PERMITIDAS: errada }, false), errada).toThrow(/ORIGENS_PERMITIDAS/);
+    }
     expect(() => lerConfiguracao({ PORT: "abc" }, false)).toThrow(/PORT/);
   });
 });

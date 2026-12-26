@@ -5,7 +5,7 @@ import { Campo } from "../componentes/Campo.tsx";
 import { useEnvio } from "../componentes/useEnvio.ts";
 
 export function Login({ aviso, aoEntrar }: { aviso: string | null; aoEntrar: (principal: Principal) => void }) {
-  const { enviando, falha, enviar } = useEnvio();
+  const { enviando, falha, enviar } = useEnvio(["email", "password"]);
 
   function aoEnviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -31,7 +31,8 @@ export function Login({ aviso, aoEntrar }: { aviso: string | null; aoEntrar: (pr
         </button>
         {import.meta.env.DEV && (
           <p className="dica">
-            Contas de teste: <code>admin@exemplo.br</code> e <code>usuario@exemplo.br</code>, senha <code>senha-de-teste</code>.
+            Contas de teste: uma para cada papel, como <code>papel@exemplo.br</code>, com a senha <code>senha-de-teste</code>. O
+            terminal da API lista todas.
           </p>
         )}
       </form>

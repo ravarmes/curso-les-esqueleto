@@ -4,9 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { type AppDoProjeto, criarApp } from "./app.ts";
-import { SENHA_DE_TESTE } from "./contas-de-teste.ts";
+import { CONTAS_DE_TESTE } from "./contas-de-teste.ts";
 import { ROTAS_PUBLICAS } from "./rotas-publicas.ts";
 
+const { email: EMAIL, password: SENHA, role: PAPEL } = CONTAS_DE_TESTE[0]!;
 const FRONT = "https://meu-front.github.io";
 let projeto: AppDoProjeto;
 let pastaDoFront: string;
@@ -18,7 +19,7 @@ beforeAll(async () => {
   projeto = await criarApp({ pastaDoFront, origensPermitidas: [FRONT] });
 });
 afterAll(async () => {
-  await projeto.close();
+  await projeto?.close();
   rmSync(pastaDoFront, { recursive: true, force: true });
 });
 
@@ -28,7 +29,7 @@ async function entrar(headers: Record<string, string> = {}) {
   const res = await pedir("/api/v1/auth/login", {
     method: "POST",
     headers,
-    body: JSON.stringify({ email: "admin@exemplo.br", password: SENHA_DE_TESTE }),
+    body: JSON.stringify({ email: EMAIL, password: SENHA }),
   });
   const recebidos = res.headers.getSetCookie();
   const cookie = recebidos.map((c) => c.split(";")[0]).join("; ");
@@ -45,7 +46,7 @@ describe("login e sessão", () => {
     expect(recebidos.join()).not.toMatch(/Secure/);
 
     const eu = await pedir("/api/v1/auth/me", { headers: { Cookie: cookie } });
-    expect(await eu.json()).toMatchObject({ email: "admin@exemplo.br", role: "administrador" });
+    expect(await eu.json()).toMatchObject({ email: EMAIL, role: PAPEL });
 
     const saiu = await pedir("/api/v1/auth/logout", { method: "POST", headers: { Cookie: cookie, "X-CSRF-Token": csrf } });
     expect(saiu.status).toBe(200);
@@ -69,8 +70,8 @@ describe("login e sessão", () => {
 
   test("senha errada é 401, e campo que o contrato não declara é 400", async () => {
     const entrarCom = (corpo: object) => pedir("/api/v1/auth/login", { method: "POST", body: JSON.stringify(corpo) });
-    expect((await entrarCom({ email: "admin@exemplo.br", password: "errada" })).status).toBe(401);
-    const extra = await entrarCom({ email: "admin@exemplo.br", password: SENHA_DE_TESTE, papel: "administrador" });
+    expect((await entrarCom({ email: EMAIL, password: "errada" })).status).toBe(401);
+    const extra = await entrarCom({ email: EMAIL, password: SENHA, papel: PAPEL });
     expect(extra.status).toBe(400);
     expect(await extra.json()).toMatchObject({ type: "/problems/validation-error", errors: [{ field: "papel" }] });
   });
@@ -85,6 +86,19 @@ describe("rotas", () => {
       const res = await pedir(path.replace(/:\w+/g, "x"), { method });
       expect(res.status, `${method} ${path}`).toBe(401);
     }
+  });
+
+  test("nenhuma rota fica encoberta por outra: o Hono atende pela primeira registrada que serve", () => {
+    const rotas = projeto.app.routes.filter((r) => r.method !== "ALL");
+    const serve = (primeira: string, segunda: string) => {
+      const [a, b] = [primeira.split("/"), segunda.split("/")];
+      return a.length === b.length && a.every((parte, i) => parte === b[i] || parte.startsWith(":"));
+    };
+    const encobertas = rotas.flatMap((rota, i) => {
+      const antes = rotas.slice(0, i).find((r) => r.method === rota.method && r.path !== rota.path && serve(r.path, rota.path));
+      return antes ? [`${rota.method} ${rota.path} nunca é atendida: registre-a, no module.ts, antes de ${antes.path}`] : [];
+    });
+    expect(encobertas).toEqual([]);
   });
 
   test("as sondas respondem sem login, e a de prontidão confere o banco", async () => {

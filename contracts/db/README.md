@@ -12,6 +12,28 @@ O schema de cada módulo, em arquivos SQL numerados. O servidor aplica os que fa
 - Referência a outro módulo é só o identificador, sem `REFERENCES`.
 - A migration de um módulo cria a role e o schema dele e concede só o necessário.
 
+Escreveu o SQL? `npm test -- migrations` aplica todas num banco vazio e diz o arquivo e o erro.
+
+## Dois registros no mesmo período
+
+Reserva, agenda e consulta costumam ter esta regra. Conferir antes de gravar não basta, porque dois pedidos podem conferir ao mesmo
+tempo. Quem garante é o banco:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+CREATE TABLE reservas.reservas (
+  id      uuid        PRIMARY KEY,
+  sala_id uuid        NOT NULL,
+  inicio  timestamptz NOT NULL,
+  fim     timestamptz NOT NULL,
+  CONSTRAINT sala_ocupada EXCLUDE USING gist (sala_id WITH =, tstzrange(inicio, fim) WITH &&)
+);
+```
+
+A gravação recusada chega ao repositório com `constraint` igual a `sala_ocupada`. Traduza-a para o erro do contrato, como o Acervo faz com o
+ISBN repetido.
+
 ## Schemas e roles
 
 Uma linha por módulo. O `npm run novo:modulo` acrescenta a do módulo novo.

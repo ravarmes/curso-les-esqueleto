@@ -9,7 +9,7 @@ describe("spec 001 · acervo pela API", () => {
   beforeAll(async () => {
     projeto = await criarApp();
   });
-  afterAll(() => projeto.close());
+  afterAll(() => projeto?.close());
 
   async function comoConta(email: string) {
     const login = await projeto.app.request("/api/v1/auth/login", {
@@ -28,7 +28,7 @@ describe("spec 001 · acervo pela API", () => {
   const DDD = { titulo: "Domain-Driven Design", autores: ["Eric Evans"], assunto: "Arquitetura", isbn: "978-0-321-12521-7" };
 
   test("[1.1]-[1.3] [2.1] [2.2] o administrador cataloga, e o usuário consulta pelo endereço devolvido", async () => {
-    const administrador = await comoConta("admin@exemplo.br");
+    const administrador = await comoConta("administrador@exemplo.br");
     const usuario = await comoConta("usuario@exemplo.br");
 
     const criada = await administrador("/api/v1/acervo/obras", DDD);

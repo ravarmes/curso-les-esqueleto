@@ -10,6 +10,15 @@ export interface Configuracao {
   readonly origensPermitidas: readonly string[];
 }
 
+/** O navegador manda só `https://ana.github.io`, mesmo que o front more em `https://ana.github.io/loja/`. */
+function lerOrigem(endereco: string): string {
+  const url = URL.canParse(endereco) ? new URL(endereco) : null;
+  if (url?.protocol !== "https:" && url?.protocol !== "http:") {
+    throw new Error(`ORIGENS_PERMITIDAS traz endereços completos, separados por vírgula, como https://meu-front.github.io, e veio '${endereco}'.`);
+  }
+  return url.origin;
+}
+
 export function lerConfiguracao(env: Readonly<Record<string, string | undefined>>, producao: boolean): Configuracao {
   const databaseUrl = env["DATABASE_URL"]?.trim() || "pglite://memory";
   if (producao && isPGliteUrl(databaseUrl)) {
@@ -30,7 +39,8 @@ export function lerConfiguracao(env: Readonly<Record<string, string | undefined>
     endereco: env["HOST"] ?? (producao ? "0.0.0.0" : "127.0.0.1"),
     origensPermitidas: (env["ORIGENS_PERMITIDAS"] ?? "")
       .split(",")
-      .map((origem) => origem.trim().replace(/\/$/, ""))
-      .filter((origem) => origem !== ""),
+      .map((endereco) => endereco.trim())
+      .filter((endereco) => endereco !== "")
+      .map(lerOrigem),
   };
 }

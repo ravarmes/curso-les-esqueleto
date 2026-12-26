@@ -77,12 +77,14 @@ describe("a camada de API do front", () => {
     expect((await erroDe(chamarApi("GET", "/api/v1/x"))).message).toMatch(/Não foi possível falar com a API/);
   });
 
-  test("204 não tem corpo; sessão vencida avisa o App, mas a senha errada do login não", async () => {
+  test("204, ou 201 só com o status, não tem corpo; sessão vencida avisa o App, mas a senha errada do login não", async () => {
     const { chamarApi, quandoPerderASessao } = await import("./http.ts");
     const aviso = vi.fn();
     quandoPerderASessao(aviso);
     resposta = () => new Response(null, { status: 204 });
     expect(await chamarApi("DELETE", "/api/v1/x")).toBeUndefined();
+    resposta = () => new Response(null, { status: 201 });
+    expect(await chamarApi("POST", "/api/v1/x", {})).toBeUndefined();
     resposta = json({ type: "/problems/unauthenticated", title: "Não autenticado", status: 401 }, 401);
     await erroDe(chamarApi("POST", "/api/v1/auth/login", {}));
     expect(aviso).not.toHaveBeenCalled();
@@ -90,15 +92,16 @@ describe("a camada de API do front", () => {
     expect(aviso).toHaveBeenCalledOnce();
   });
 
-  test("a tela recebe o erro no campo dele: validação, erro de negócio e o resto no alto", async () => {
+  test("a tela recebe o erro no campo dele: validação e erro de negócio; no alto, o que a tela não mostra", async () => {
     const { ApiProblemError } = await import("./http.ts");
     const { lerFalha: ler } = await import("../componentes/useEnvio.ts");
     const problema = { type: "/problems/validation-error", title: "x", status: 400 } as const;
     const comCampos = { ...problema, errors: [{ field: "autores.0", message: "vazio" }, { field: "autores.1", message: "outro" }] };
-    expect(ler(new ApiProblemError(comCampos))).toEqual({ campos: { autores: "vazio" }, geral: null });
+    expect(ler(new ApiProblemError(comCampos), ["autores"])).toEqual({ campos: { autores: "vazio" }, geral: null });
+    expect(ler(new ApiProblemError(comCampos), ["titulo"])).toEqual({ campos: {}, geral: "x autores.0: vazio; autores.1: outro" });
     const conflito = new ApiProblemError({ type: "/problems/version-conflict", title: "Conflito", status: 409 });
-    expect(ler(conflito, { "version-conflict": "titulo" })).toEqual({ campos: { titulo: "Conflito" }, geral: null });
-    expect(ler(conflito)).toEqual({ campos: {}, geral: "Conflito" });
-    expect(() => lerFalha(new Error("defeito da tela"))).toThrow("defeito da tela");
+    expect(ler(conflito, ["titulo"], { "version-conflict": "titulo" })).toEqual({ campos: { titulo: "Conflito" }, geral: null });
+    expect(ler(conflito, ["titulo"])).toEqual({ campos: {}, geral: "Conflito" });
+    expect(() => lerFalha(new Error("defeito da tela"), [])).toThrow("defeito da tela");
   });
 });

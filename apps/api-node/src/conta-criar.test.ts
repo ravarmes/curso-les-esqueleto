@@ -1,5 +1,8 @@
+import { PAPEIS } from "@projeto/contract";
 import { describe, expect, test } from "vitest";
-import { lerBanco, lerDados } from "./conta-criar.ts";
+import { criarNoBanco, lerBanco, lerDados } from "./conta-criar.ts";
+
+const PAPEL = PAPEIS[0];
 
 function perguntas(...respostas: string[]) {
   const feitas: { pergunta: string; oculta: boolean }[] = [];
@@ -12,22 +15,29 @@ function perguntas(...respostas: string[]) {
 
 describe("conta:criar", () => {
   test("pergunta o que falta e esconde só a senha", async () => {
-    const { feitas, perguntar } = perguntas("ana@loja.br", "Ana", "administrador", "senha-forte", "senha-forte");
-    expect(await lerDados([], {}, perguntar)).toEqual({ email: "ana@loja.br", displayName: "Ana", role: "administrador", password: "senha-forte" });
+    const { feitas, perguntar } = perguntas("ana@loja.br", "Ana", PAPEL, "senha-forte", "senha-forte");
+    expect(await lerDados([], {}, perguntar)).toEqual({ email: "ana@loja.br", displayName: "Ana", role: PAPEL, password: "senha-forte" });
     expect(feitas.map((f) => f.oculta)).toEqual([false, false, false, true, true]);
   });
 
   test("com as opções e a variável SENHA, não pergunta nada", async () => {
     const { feitas, perguntar } = perguntas();
-    const args = ["--email", "ana@loja.br", "--nome", "Ana", "--papel", "usuario"];
-    expect(await lerDados(args, { SENHA: "senha-forte" }, perguntar)).toMatchObject({ role: "usuario", password: "senha-forte" });
+    const args = ["--email", "ana@loja.br", "--nome", "Ana", "--papel", PAPEL];
+    expect(await lerDados(args, { SENHA: "senha-forte" }, perguntar)).toMatchObject({ role: PAPEL, password: "senha-forte" });
     expect(feitas).toEqual([]);
   });
 
   test("recusa papel que não existe, senhas diferentes e opção desconhecida", async () => {
-    await expect(lerDados([], {}, perguntas("a@b.br", "Ana", "gerente").perguntar)).rejects.toThrow(/"gerente" não existe/);
-    await expect(lerDados([], {}, perguntas("a@b.br", "Ana", "usuario", "um-segredo", "outro").perguntar)).rejects.toThrow(/diferentes/);
+    await expect(lerDados([], {}, perguntas("a@b.br", "Ana", "ninguém").perguntar)).rejects.toThrow(/"ninguém" não existe/);
+    await expect(lerDados([], {}, perguntas("a@b.br", "Ana", PAPEL, "um-segredo", "outro").perguntar)).rejects.toThrow(/diferentes/);
     await expect(lerDados(["--senha", "x"], {}, perguntas().perguntar)).rejects.toThrow(/senha/);
+    // O PowerShell entrega `-- --email ana@loja.br` sem os nomes das opções.
+    await expect(lerDados(["ana@loja.br"], {}, perguntas().perguntar)).rejects.toThrow(/sem nada depois/);
+  });
+
+  test("não aplica migration: no banco em que a API ainda não subiu, para e diz o que fazer", async () => {
+    const dados = { email: "ana@loja.br", displayName: "Ana", role: PAPEL, password: "senha-forte" };
+    await expect(criarNoBanco("pglite://memory", dados)).rejects.toThrow(/ainda não tem as tabelas.*Implante a API/s);
   });
 
   test("sem banco de verdade, para e diz o que configurar", () => {

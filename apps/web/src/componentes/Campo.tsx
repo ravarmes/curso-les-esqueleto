@@ -1,4 +1,4 @@
-import { type InputHTMLAttributes, type TextareaHTMLAttributes, useId } from "react";
+import { type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes, useId } from "react";
 
 interface Comum {
   readonly rotulo: string;
@@ -7,11 +7,17 @@ interface Comum {
   readonly erro?: string | undefined;
 }
 
-type Props = Comum &
-  (({ readonly linhas: number } & TextareaHTMLAttributes<HTMLTextAreaElement>) | ({ readonly linhas?: undefined } & InputHTMLAttributes<HTMLInputElement>));
+export interface Opcao {
+  readonly valor: string;
+  readonly texto: string;
+}
 
-/** Rótulo, controle, dica e erro, ligados para o leitor de tela. */
-export function Campo({ rotulo, dica, erro, ...controle }: Props) {
+type Texto = InputHTMLAttributes<HTMLInputElement> & { readonly linhas?: undefined; readonly opcoes?: undefined };
+type TextoLongo = TextareaHTMLAttributes<HTMLTextAreaElement> & { readonly linhas: number; readonly opcoes?: undefined };
+type Selecao = SelectHTMLAttributes<HTMLSelectElement> & { readonly opcoes: readonly Opcao[]; readonly linhas?: undefined };
+
+/** Rótulo, controle, dica e erro, ligados para o leitor de tela. `linhas` faz um texto longo, e `opcoes`, uma seleção. */
+export function Campo({ rotulo, dica, erro, ...controle }: Comum & (Texto | TextoLongo | Selecao)) {
   const id = useId();
   const acessivel = {
     id,
@@ -19,11 +25,23 @@ export function Campo({ rotulo, dica, erro, ...controle }: Props) {
     "aria-describedby": [dica && `${id}-dica`, erro && `${id}-erro`].filter(Boolean).join(" ") || undefined,
   };
   let elemento;
-  if (controle.linhas !== undefined) {
-    const { linhas, ...resto } = controle;
+  if (controle.opcoes !== undefined) {
+    const { opcoes, linhas: _, ...resto } = controle;
+    elemento = (
+      <select defaultValue="" {...resto} {...acessivel}>
+        <option value="">Escolha…</option>
+        {opcoes.map(({ valor, texto }) => (
+          <option key={valor} value={valor}>
+            {texto}
+          </option>
+        ))}
+      </select>
+    );
+  } else if (controle.linhas !== undefined) {
+    const { linhas, opcoes: _, ...resto } = controle;
     elemento = <textarea rows={linhas} {...resto} {...acessivel} />;
   } else {
-    const { linhas: _, ...resto } = controle;
+    const { linhas: _, opcoes: __, ...resto } = controle;
     elemento = <input {...resto} {...acessivel} />;
   }
   return (

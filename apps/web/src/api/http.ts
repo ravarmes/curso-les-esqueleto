@@ -59,7 +59,9 @@ export async function chamarApi<T>(metodo: "GET" | "POST" | "PUT" | "PATCH" | "D
   }
 
   if (resposta.ok) {
-    return (resposta.status === 204 ? undefined : await resposta.json()) as T;
+    // O contrato pode declarar sucesso sem corpo: 204, ou 201 só com o status.
+    const texto = await resposta.text();
+    return (texto === "" ? undefined : JSON.parse(texto)) as T;
   }
   const erro = await lerErro(resposta);
   if (erro.codigo === "unauthenticated" && !caminho.startsWith("/api/v1/auth/")) aoPerderASessao();

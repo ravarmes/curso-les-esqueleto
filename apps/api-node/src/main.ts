@@ -13,7 +13,7 @@ try {
   const server = serve({ fetch: app.fetch, port: config.porta, hostname: config.endereco }, ({ port }) => {
     console.log(`API no ar em http://${config.endereco}:${port}`);
     if (isPGliteUrl(config.databaseUrl)) {
-      const contas = CONTAS_DE_TESTE.map((c) => `${c.email} (${c.role})`).join(" e ");
+      const contas = CONTAS_DE_TESTE.map((c) => `${c.email} (${c.role})`).join(", ");
       console.log(`Banco em memória. Contas de teste: ${contas}, senha ${SENHA_DE_TESTE}`);
     }
   });

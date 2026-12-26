@@ -16,6 +16,7 @@ import {
 import { cors } from "hono/cors";
 import { logAfterCommitError } from "./after-commit-log.ts";
 import { criarContasDeTeste } from "./contas-de-teste.ts";
+import { criarDadosDeTeste } from "./dados-de-teste.ts";
 import { registrarModulos } from "./modulos.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";
 import { registrarFront } from "./routes/front.ts";
@@ -40,7 +41,10 @@ export interface AppDoProjeto {
 export async function criarApp(opcoes: OpcoesDoApp = {}): Promise<AppDoProjeto> {
   const databaseUrl = opcoes.databaseUrl ?? "pglite://memory";
   const managedDb = await openMigratedDatabase({ databaseUrl, migrationsDir: join(RAIZ, "contracts/db/migrations") });
-  if (isPGliteUrl(databaseUrl)) await criarContasDeTeste(managedDb.db);
+  if (isPGliteUrl(databaseUrl)) {
+    await criarContasDeTeste(managedDb.db);
+    await criarDadosDeTeste(managedDb.db);
+  }
 
   const mediator = new Mediator({ db: managedDb.db, onAfterCommitError: logAfterCommitError });
   const authenticator = new DatabaseAuthenticator(managedDb.db);
