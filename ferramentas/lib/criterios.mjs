@@ -1,0 +1,144 @@
+// Lê os critérios [n.n] das specs e os que os testes citam. Quem compara os dois é ferramentas/criterios.mjs.
+import ts from "typescript";
+
+const HISTORIA = /^###\s+Hist[óo]ria\s+(\d+)\s*[·—–:.-]*\s*(.*)$/i;
+const SITUACAO = /^\*\*Situa[çc][ãa]o\*\*\s*:\s*(.*?)\s*$/i;
+const CRITERIO = /^\s*[-*]\s+(?:\*\*)?\[(\d+)\.(\d+)\](?:\*\*)?\s*(\(tela\))?/;
+const SITUACOES = ["Especificada", "Implementada"];
+
+/**
+ * As histórias de uma spec, com a situação e os critérios. `erros` traz o que impede a conferência, com a linha.
+ * @returns {{ historias: { numero: number, titulo: string, situacao: string | null, linha: number,
+ *   criterios: { id: string, tela: boolean, linha: number }[] }[], erros: string[] }}
+ */
+export function lerCriterios(textoDaSpec) {
+  const historias = [];
+  const erros = [];
+  const vistos = new Map();
+  let atual = null;
+  let emCodigo = false;
+
+  textoDaSpec.split(/\r?\n/).forEach((texto, i) => {
+    const linha = i + 1;
+    if (/^\s*(```|~~~)/.test(texto)) emCodigo = !emCodigo;
+    if (emCodigo) return;
+
+    const historia = HISTORIA.exec(texto);
+    if (historia) {
+      atual = { numero: Number(historia[1]), titulo: historia[2].trim(), situacao: null, linha, criterios: [] };
+      if (historias.some((h) => h.numero === atual.numero)) erros.push(`linha ${linha}: a história ${atual.numero} aparece duas vezes`);
+      historias.push(atual);
+      return;
+    }
+    if (/^#{1,3}\s/.test(texto)) atual = null;
+
+    const situacao = SITUACAO.exec(texto);
+    if (situacao && atual) {
+      if (SITUACOES.includes(situacao[1])) atual.situacao = situacao[1];
+      else erros.push(`linha ${linha}: a situação é "${situacao[1]}"; escreva Especificada ou Implementada`);
+      if (!SITUACOES.includes(situacao[1])) atual.situacao = "inválida";
+      return;
+    }
+
+    const criterio = CRITERIO.exec(texto);
+    if (!criterio) return;
+    const id = `${criterio[1]}.${criterio[2]}`;
+    if (!atual) {
+      erros.push(`linha ${linha}: o critério [${id}] está fora de uma história ("### História ${criterio[1]} · …")`);
+    } else if (Number(criterio[1]) !== atual.numero) {
+      erros.push(`linha ${linha}: o critério [${id}] está na história ${atual.numero}; o primeiro número é o da história`);
+    } else if (vistos.has(id)) {
+      erros.push(`linha ${linha}: o critério [${id}] já aparece na linha ${vistos.get(id)}`);
+    } else {
+      vistos.set(id, linha);
+      atual.criterios.push({ id, tela: Boolean(criterio[3]), linha });
+    }
+  });
+
+  if (historias.length === 0) erros.push('nenhuma história encontrada; cada uma começa com "### História 1 · …"');
+  for (const h of historias) {
+    if (h.situacao === null) {
+      erros.push(`linha ${h.linha}: falta a situação da história ${h.numero} ("**Situação**: Especificada")`);
+    }
+    if (h.criterios.length === 0) erros.push(`linha ${h.linha}: a história ${h.numero} não tem critério "- **[${h.numero}.1]** …"`);
+  }
+  return { historias, erros };
+}
+
+/**
+ * Os critérios que os testes de um arquivo citam, por spec. O `describe` diz a spec (`spec 001`), e o nome do teste, o
+ * critério: `[1.1]` ou o intervalo `[1.1]-[1.4]`. Teste pulado, marcado como pendente ou comentado não conta.
+ * @returns {{ porSpec: Map<string, Set<string>>, avisos: string[] }}
+ */
+export function criteriosNosTestes(codigo, arquivo = "teste.ts") {
+  const fonte = ts.createSourceFile(arquivo, codigo, ts.ScriptTarget.Latest, true, arquivo.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const porSpec = new Map();
+  const avisos = [];
+
+  const visitar = (no, spec) => {
+    const chamada = ts.isCallExpression(no) ? chamadaDeTeste(no) : null;
+    if (chamada?.pulado) return;
+    if (!chamada) return ts.forEachChild(no, (filho) => visitar(filho, spec));
+
+    const citada = /\bspec[\s-]*(\d{3})\b/i.exec(chamada.nome)?.[1] ?? spec;
+    if (chamada.tipo === "test") {
+      const ids = expandir(chamada.nome);
+      if (ids.length > 0 && !citada) {
+        const { line } = fonte.getLineAndCharacterOfPosition(no.getStart());
+        avisos.push(`${arquivo}:${line + 1}: o teste cita [${ids[0]}], mas nenhum describe diz a spec ("spec 001 · …")`);
+      } else if (ids.length > 0) {
+        if (!porSpec.has(citada)) porSpec.set(citada, new Set());
+        for (const id of ids) porSpec.get(citada).add(id);
+      }
+    }
+    for (const argumento of no.arguments) ts.forEachChild(argumento, (filho) => visitar(filho, citada));
+  };
+  visitar(fonte, null);
+  return { porSpec, avisos };
+}
+
+/** Reconhece `test("…")`, `it.each([…])("…")`, `describe.skip("…")` e parentes. */
+function chamadaDeTeste(no) {
+  const partes = [];
+  let alvo = no.expression;
+  while (!ts.isIdentifier(alvo)) {
+    if (ts.isPropertyAccessExpression(alvo)) {
+      partes.push(alvo.name.text);
+      alvo = alvo.expression;
+    } else if (ts.isCallExpression(alvo)) {
+      alvo = alvo.expression;
+    } else if (ts.isTaggedTemplateExpression(alvo)) {
+      alvo = alvo.tag;
+    } else {
+      return null;
+    }
+  }
+  const tipo = { describe: "describe", suite: "describe", test: "test", it: "test" }[alvo.text];
+  const nome = no.arguments[0] && textoDe(no.arguments[0]);
+  if (!tipo || nome === null || nome === undefined) return null;
+  const naoRoda = ["skip", "todo", "fails"];
+  const opcoes = no.arguments.filter(ts.isObjectLiteralExpression).flatMap((o) => [...o.properties]);
+  const pulado =
+    partes.some((parte) => naoRoda.includes(parte)) ||
+    opcoes.some((p) => p.name && naoRoda.includes(p.name.getText()) && p.initializer?.kind !== ts.SyntaxKind.FalseKeyword);
+  return { tipo, nome, pulado };
+}
+
+function textoDe(no) {
+  if (ts.isStringLiteralLike(no)) return no.text;
+  if (ts.isTemplateExpression(no)) return no.head.text + no.templateSpans.map((s) => s.literal.text).join(" ");
+  if (ts.isBinaryExpression(no)) return `${textoDe(no.left) ?? ""}${textoDe(no.right) ?? ""}`;
+  return null;
+}
+
+function expandir(nome) {
+  const ids = new Set();
+  for (const [, h1, c1, h2, c2] of nome.matchAll(/\[(\d+)\.(\d+)\](?:\s*(?:-|–|—|\ba\b)\s*\[(\d+)\.(\d+)\])?/g)) {
+    ids.add(`${h1}.${c1}`);
+    if (h2 === undefined) continue;
+    ids.add(`${h2}.${c2}`);
+    // O intervalo só faz sentido dentro de uma história: [1.2]-[1.5].
+    if (h1 === h2) for (let c = Number(c1); c < Number(c2); c++) ids.add(`${h1}.${c}`);
+  }
+  return [...ids];
+}
