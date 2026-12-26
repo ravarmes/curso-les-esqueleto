@@ -1,0 +1,87 @@
+// npm run remover:exemplo: apaga o módulo Acervo quando a sua primeira fatia estiver verde, antes de ir ao ar.
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { cortarExemplo, quebraDe } from "./lib/marcadores.mjs";
+import { comando, ErroDeUso, mostrarMudancas, Mudancas, RAIZ, relativo, rodar, rodarNpm } from "./lib/projeto.mjs";
+
+const DO_EXEMPLO = [
+  "packages/modules/acervo",
+  "packages/contract/src/acervo.ts",
+  "contracts/openapi/paths/acervo.yaml",
+  "contracts/db/migrations/0002_acervo.sql",
+  "specs/001-exemplo-acervo",
+  "apps/api-node/src/acervo.e2e.test.ts",
+  "apps/web/src/api/acervo.ts",
+  "apps/web/src/paginas/Acervo.tsx",
+];
+
+await comando(async () => {
+  const existentes = DO_EXEMPLO.filter((caminho) => existsSync(join(RAIZ, caminho)));
+  const marcados = arquivosComMarcador();
+  if (existentes.length === 0 && marcados.length === 0) {
+    console.log("O exemplo já foi removido.");
+    return 0;
+  }
+  recusarSeAlguemUsa();
+
+  const mudancas = new Mudancas();
+  for (const caminho of marcados) mudancas.editar(caminho, (texto) => cortarExemplo(texto, caminho));
+  mudancas.editar("apps/api-node/package.json", (texto) => {
+    const manifesto = JSON.parse(texto);
+    delete manifesto.dependencies["@projeto/module-acervo"];
+    return `${JSON.stringify(manifesto, null, 2)}\n`.replaceAll("\n", quebraDe(texto));
+  });
+  mudancas.editar("contracts/db/README.md", (texto) =>
+    texto.split("\n").filter((linha) => !linha.includes("`mod_acervo`")).join("\n"),
+  );
+  mostrarMudancas(mudancas.gravar());
+  for (const caminho of existentes) {
+    rmSync(join(RAIZ, caminho), { recursive: true });
+    console.log(`  apagado  ${caminho}`);
+  }
+
+  console.log("\nAtualizando os pacotes (npm install)...");
+  const { codigo, saida } = await rodarNpm(["install", "--no-audit", "--no-fund"]);
+  if (codigo !== 0) throw new ErroDeUso(`O npm install falhou; rode-o de novo antes de seguir.\n\n${saida}`);
+  const verificacao = await rodar(["ferramentas/verificar.mjs"], { mostrar: true });
+  console.log(`
+O exemplo saiu. Confira o que mudou com git status e faça o commit.
+Se o sistema já foi implantado com o exemplo, a migration 0002 já rodou no banco de lá, e a API não sobe sem ela:
+nesse caso, crie um banco vazio e implante de novo.`);
+  return verificacao.codigo;
+});
+
+/** Um módulo do aluno que usa a fachada do Acervo deixaria de compilar: melhor dizer antes. */
+function recusarSeAlguemUsa() {
+  const usam = arquivos(["packages/modules", "apps"], /\.tsx?$/).filter(
+    (caminho) =>
+      !DO_EXEMPLO.some((doExemplo) => caminho === doExemplo || caminho.startsWith(`${doExemplo}/`)) &&
+      /@projeto\/module-acervo|\b(ObraDto|CatalogarObraRequest)\b|["'][./]*\/acervo\.ts["']|\/Acervo\.tsx["']/.test(cortarExemplo(ler(caminho), caminho)),
+  );
+  if (usam.length > 0) {
+    throw new ErroDeUso(`O exemplo ainda é usado em:\n${usam.map((c) => `  ${c}`).join("\n")}\nTire esse uso e rode de novo. Nada foi alterado.`);
+  }
+}
+
+function arquivosComMarcador() {
+  return arquivos(["packages", "apps", "contracts", "docs"], /\.(tsx?|ya?ml|md|sql)$/).filter((caminho) => ler(caminho).includes("[exemplo:inicio]"));
+}
+
+function arquivos(pastas, extensao) {
+  const achados = [];
+  const percorrer = (pasta) => {
+    if (!existsSync(pasta)) return;
+    for (const entrada of readdirSync(pasta, { withFileTypes: true })) {
+      if (["node_modules", "dist"].includes(entrada.name)) continue;
+      const caminho = join(pasta, entrada.name);
+      if (entrada.isDirectory()) percorrer(caminho);
+      else if (extensao.test(entrada.name)) achados.push(relativo(caminho));
+    }
+  };
+  for (const pasta of pastas) percorrer(join(RAIZ, pasta));
+  return achados;
+}
+
+function ler(caminho) {
+  return readFileSync(join(RAIZ, caminho), "utf8");
+}
