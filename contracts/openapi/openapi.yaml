@@ -1,0 +1,49 @@
+openapi: 3.1.1
+info:
+  title: API do projeto
+  version: 0.1.0
+  summary: Contrato da API (Node.js + TypeScript + Hono).
+  description: |
+    A fonte da verdade da API: a spec, o código e o front obedecem a estes arquivos. Convenções: prefixo
+    `/api/v1`, rotas, JSON e parâmetros com os nomes do negócio em português sem acento (`camelCase` no JSON),
+    ids UUIDv7, datas ISO-8601 em UTC, dinheiro em centavos inteiros, erros RFC 9457 com `type` estável
+    (`/problems/<código>`) e paginação por cursor opaco (`limit`, `cursor`, `nextCursor`).
+
+    Autenticação: no navegador, o cookie `HttpOnly` `sessao`, com proteção anti-CSRF pelo cookie `csrf` devolvido
+    no header `X-CSRF-Token` em toda escrita; fora do navegador, ou com o front em outro endereço,
+    `Authorization: Bearer <token>`.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:3000
+    description: API em desenvolvimento
+tags:
+  - name: health
+    description: Sondas de vida e prontidão do servidor
+  - name: auth
+    description: Login, sessão e perfil de quem está logado
+  # [novo:modulo] tags: o comando acrescenta acima desta linha
+paths:
+  /health/live:
+    $ref: ./paths/health.yaml#/live
+  /health/ready:
+    $ref: ./paths/health.yaml#/ready
+  /api/v1/auth/login:
+    $ref: ./paths/auth.yaml#/login
+  /api/v1/auth/logout:
+    $ref: ./paths/auth.yaml#/logout
+  /api/v1/auth/me:
+    $ref: ./paths/auth.yaml#/me
+  # Uma linha por rota, apontando para o arquivo do módulo em paths/
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessao
+      description: Sessão do navegador (`HttpOnly`, `SameSite=Lax`).
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: O `accessToken` do login, para testes e para o front que mora em outro endereço.

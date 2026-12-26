@@ -1,0 +1,113 @@
+# Cabeçalhos, parâmetros e respostas reutilizáveis.
+headers:
+  RequestId:
+    description: Identificador da requisição ecoado em `X-Request-Id`.
+    schema:
+      type: string
+      pattern: '^[A-Za-z0-9._-]{1,128}$'
+  Location:
+    description: Endereço do recurso criado, relativo à API.
+    schema:
+      type: string
+      format: uri-reference
+
+parameters:
+  # Os parâmetros do seu sistema (ex.: ClienteId, na rota /clientes/{clienteId}) entram aqui.
+  RequestId:
+    name: X-Request-Id
+    in: header
+    required: false
+    description: Identificador da requisição opcional enviado pelo cliente.
+    schema:
+      type: string
+  CsrfToken:
+    name: X-CSRF-Token
+    in: header
+    required: false
+    description: Valor do cookie `csrf`; obrigatório em mutações quando autenticado via cookie.
+    schema:
+      type: string
+  Limit:
+    name: limit
+    in: query
+    required: false
+    description: Tamanho máximo da página.
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 100
+      default: 20
+  Cursor:
+    name: cursor
+    in: query
+    required: false
+    description: Cursor opaco devolvido em `nextCursor` na página anterior.
+    schema:
+      type: string
+      minLength: 1
+      maxLength: 512
+
+responses:
+  ValidationError:
+    description: Entrada inválida (`/problems/validation-error`).
+    headers:
+      X-Request-Id:
+        $ref: '#/headers/RequestId'
+    content:
+      application/problem+json:
+        schema:
+          $ref: ./problems.yaml#/Problem
+  Unauthenticated:
+    description: Sessão ou token ausente ou inválido (`/problems/unauthenticated`).
+    headers:
+      X-Request-Id:
+        $ref: '#/headers/RequestId'
+    content:
+      application/problem+json:
+        schema:
+          $ref: ./problems.yaml#/Problem
+  Forbidden:
+    description: Permissão insuficiente (`/problems/forbidden`) ou CSRF inválido (`/problems/csrf-invalid`).
+    headers:
+      X-Request-Id:
+        $ref: '#/headers/RequestId'
+    content:
+      application/problem+json:
+        schema:
+          $ref: ./problems.yaml#/Problem
+  NotFound:
+    description: Recurso inexistente (`/problems/not-found`).
+    headers:
+      X-Request-Id:
+        $ref: '#/headers/RequestId'
+    content:
+      application/problem+json:
+        schema:
+          $ref: ./problems.yaml#/Problem
+  Conflict:
+    description: Regra de negócio recusada ou conflito de versão; o `type` diz qual.
+    headers:
+      X-Request-Id:
+        $ref: '#/headers/RequestId'
+    content:
+      application/problem+json:
+        schema:
+          $ref: ./problems.yaml#/Problem
+  ServiceUnavailable:
+    description: Dependência essencial indisponível (`/problems/service-unavailable`).
+    headers:
+      X-Request-Id:
+        $ref: '#/headers/RequestId'
+    content:
+      application/problem+json:
+        schema:
+          $ref: ./problems.yaml#/Problem
+  InternalError:
+    description: Erro inesperado (`/problems/internal-error`).
+    headers:
+      X-Request-Id:
+        $ref: '#/headers/RequestId'
+    content:
+      application/problem+json:
+        schema:
+          $ref: ./problems.yaml#/Problem

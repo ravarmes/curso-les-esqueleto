@@ -1,0 +1,11 @@
+node_modules/
+dist/
+scratch/
+coverage/
+reports/
+.stryker-tmp/
+.vite/
+*.local
+.env
+.env.*
+!.env.exemplo

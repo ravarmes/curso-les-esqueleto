@@ -1,0 +1,82 @@
+# Login, sessão e perfil de quem está logado.
+login:
+  post:
+    operationId: login
+    tags: [auth]
+    summary: Inicia a sessão com e-mail e senha
+    description: |
+      Grava a sessão no servidor, emite os cookies `sessao` (`HttpOnly`, `SameSite=Lax`) e `csrf` para o
+      navegador e devolve o `accessToken` para testes e clientes HTTP. Registra `auth.login` na auditoria.
+      Senha errada, conta que não existe e conta inativa devolvem a mesma resposta.
+    security: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas.yaml#/LoginRequest
+    responses:
+      '200':
+        description: Sessão criada.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/LoginResult
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+
+logout:
+  post:
+    operationId: logout
+    tags: [auth]
+    summary: Encerra a sessão atual
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/CsrfToken
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    responses:
+      '200':
+        description: Sessão encerrada.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/LogoutResult
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden
+
+me:
+  get:
+    operationId: getMe
+    tags: [auth]
+    summary: Consulta quem está logado
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    responses:
+      '200':
+        description: Quem está logado.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/Principal
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated

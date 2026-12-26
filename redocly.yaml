@@ -1,0 +1,9 @@
+# Conferência do contrato OpenAPI 3.1 (npm run contract:lint).
+apis:
+  projeto:
+    root: contracts/openapi/openapi.yaml
+extends:
+  - recommended
+rules:
+  # Em desenvolvimento a API responde em localhost.
+  no-server-example.com: off

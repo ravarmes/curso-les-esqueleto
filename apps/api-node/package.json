@@ -1,0 +1,13 @@
+{
+  "name": "@projeto/api-node",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hono/node-server": "^1.13.8",
+    "@projeto/contract": "*",
+    "@projeto/core": "*",
+    "@projeto/module-acervo": "*",
+    "hono": "^4.7.6",
+    "kysely": "^0.28.2"
+  }
+}

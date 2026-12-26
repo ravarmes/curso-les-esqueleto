@@ -1,0 +1,5 @@
+# As sondas de saúde não têm resposta 4xx: não recebem entrada nem exigem login.
+contracts/openapi/paths/health.yaml:
+  operation-4xx-response:
+    - '#/live/get/responses'
+    - '#/ready/get/responses'

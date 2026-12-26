@@ -1,0 +1,15 @@
+// Um projeto só: tudo roda em Node, sem navegador e sem banco instalado (o PGlite sobe em memória).
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    environment: "node",
+    include: ["packages/**/*.test.ts", "apps/**/*.test.ts", "ferramentas/**/*.test.mjs"],
+    exclude: ["**/node_modules/**", "**/dist/**", "scratch/**"],
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
+    // Cada arquivo de banco sobe um PostgreSQL em memória: poucos por vez, para não faltar memória no notebook.
+    maxWorkers: 4,
+    minWorkers: 1,
+  },
+});
