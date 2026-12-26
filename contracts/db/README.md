@@ -14,15 +14,13 @@ O schema de cada módulo, em arquivos SQL numerados. O servidor aplica os que fa
 
 ## Schemas e roles
 
-Acrescente uma linha por módulo.
+Uma linha por módulo. O `npm run novo:modulo` acrescenta a do módulo novo.
 
 | Módulo | Role | Schema | O que a role pode |
 |---|---|---|---|
 | Login (`packages/core`) | `mod_auth` | `auth` | ler e escrever as contas e as sessões |
 | Auditoria (`packages/core`) | todas as `mod_*` | `auditoria` | só inserir em `auditoria.eventos` |
-<!-- [exemplo:inicio] -->
 | Acervo (exemplo) | `mod_acervo` | `acervo` | ler e escrever `acervo.obras` |
-<!-- [exemplo:fim] -->
 
 A API trabalha com a role `app`, que não tem permissão nenhuma. A cada caso de uso, a unidade de trabalho veste a role
 do módulo até o fim da transação. Consulta feita fora do mediador é recusada pelo banco.

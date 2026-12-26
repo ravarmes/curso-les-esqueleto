@@ -1,0 +1,190 @@
+// npm run novo:modulo -- <nome>: cria o módulo de um contexto (atividade 07), com a role e o schema dele no banco.
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { inserirAntesDoMarcador, quebraDe } from "./lib/marcadores.mjs";
+import { formas, validarNome } from "./lib/nomes.mjs";
+import { comando, ErroDeUso, mostrarMudancas, Mudancas, RAIZ, rodar, rodarNpm } from "./lib/projeto.mjs";
+
+await comando(async (args) => {
+  if (args.length !== 1) throw new ErroDeUso("Use: npm run novo:modulo -- <nome>\nExemplo: npm run novo:modulo -- circulacao");
+  const conferido = validarNome(args[0]);
+  if (!conferido.ok) {
+    const dica = conferido.sugestao ? `\nTente: npm run novo:modulo -- ${conferido.sugestao}` : "";
+    throw new ErroDeUso(`"${args[0]}" não serve como nome de módulo: ${conferido.motivo}.${dica}`);
+  }
+  const nome = formas(conferido.nome);
+  if (existsSync(join(RAIZ, "packages/modules", nome.kebab))) {
+    throw new ErroDeUso(`O módulo ${nome.kebab} já existe em packages/modules/${nome.kebab}. Nada foi alterado.`);
+  }
+
+  const mudancas = new Mudancas();
+  const migration = `contracts/db/migrations/${proximaMigration()}_${nome.snake}.sql`;
+  criarArquivos(mudancas, nome, migration);
+  ligarNoProjeto(mudancas, nome);
+  mostrarMudancas(mudancas.gravar());
+
+  console.log("\nLigando o pacote novo (npm install)...");
+  const { codigo, saida } = await rodarNpm(["install", "--no-audit", "--no-fund"]);
+  if (codigo !== 0) throw new ErroDeUso(`O npm install falhou; rode-o de novo antes de seguir.\n\n${saida}`);
+  const verificacao = await rodar(["ferramentas/verificar.mjs"], { mostrar: true });
+
+  console.log(`
+O módulo ${nome.kebab} está criado. Agora:
+  1. Escreva as tabelas em ${migration} (atividade 07).
+  2. Declare as operações em contracts/openapi/paths/${nome.kebab}.yaml e ligue as rotas em contracts/openapi/openapi.yaml.
+  3. Acrescente o módulo à tabela do AGENTS.md.
+  4. Crie a primeira fatia: npm run novo:fatia -- ${nome.kebab}/<caso-de-uso>`);
+  return verificacao.codigo;
+});
+
+function proximaMigration() {
+  const numeros = readdirSync(join(RAIZ, "contracts/db/migrations")).map((arquivo) => Number(/^(\d{4})_/.exec(arquivo)?.[1] ?? 0));
+  return String(Math.max(0, ...numeros) + 1).padStart(4, "0");
+}
+
+function criarArquivos(mudancas, nome, migration) {
+  const pasta = `packages/modules/${nome.kebab}`;
+  const role = `mod_${nome.snake}`;
+
+  mudancas.criar(
+    `${pasta}/package.json`,
+    `${JSON.stringify(
+      {
+        name: `@projeto/module-${nome.kebab}`,
+        private: true,
+        type: "module",
+        exports: { "./publico": "./publico/index.ts", "./module": "./module.ts" },
+        dependencies: { "@projeto/contract": "*", "@projeto/core": "*", kysely: "^0.28.2" },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  // O Git não guarda pasta vazia: o .gitkeep sai quando entrar o primeiro arquivo.
+  mudancas.criar(`${pasta}/dominio/.gitkeep`, "");
+  mudancas.criar(`${pasta}/infraestrutura/.gitkeep`, "");
+
+  mudancas.criar(
+    `${pasta}/fatias/compartilhado.ts`,
+    `// O que as fatias do módulo ${nome.frase} têm em comum: a role e o schema e, conforme o módulo cresce, a fábrica do
+// repositório e a tradução do domínio para o contrato.
+import type { ModuleScope } from "@projeto/core";
+
+export const ${nome.constante}_SCOPE: ModuleScope = { role: "${role}", searchPath: "${nome.snake}" };
+`,
+  );
+
+  mudancas.criar(
+    `${pasta}/publico/index.ts`,
+    `// A fachada do módulo ${nome.frase}: a única porta por onde outro módulo entra.
+// Declare aqui a interface ${nome.pascal}Facade, só com o que outro módulo precisa perguntar ou avisar, e a função que a cria.
+export {};
+`,
+  );
+
+  mudancas.criar(
+    `${pasta}/module.ts`,
+    `// A composição do módulo ${nome.frase}: liga cada fatia à sua rota e escolhe o repositório de verdade.
+import type { ApiRouter, Mediator } from "@projeto/core";
+// [novo:fatia] importações: o comando acrescenta acima desta linha
+
+export function registrar${nome.pascal}Module(app: ApiRouter, mediator: Mediator): void {
+  // [novo:fatia] registros: o comando acrescenta acima desta linha
+}
+`,
+  );
+
+  mudancas.criar(
+    `packages/contract/src/${nome.kebab}.ts`,
+    `// O contrato do módulo ${nome.frase} em Zod. Os mesmos campos e limites estão em contracts/openapi/components/schemas.yaml.
+export {};
+`,
+  );
+
+  mudancas.criar(
+    `contracts/openapi/paths/${nome.kebab}.yaml`,
+    `# ${nome.frase} (role ${role}, schema ${nome.snake}). Uma chave por rota; o openapi.yaml aponta para cada uma:
+#
+#   paths:
+#     /api/v1/${nome.kebab}/<recurso>:
+#       $ref: ./paths/${nome.kebab}.yaml#/<chave>
+#
+# Cada operação leva um operationId com o nome do caso de uso: a fatia emprestar-exemplar procura emprestarExemplar.
+# Use paths/auth.yaml como modelo: segurança, parâmetros e respostas vêm de components/common.yaml.
+`,
+  );
+
+  mudancas.criar(
+    migration,
+    `-- Módulo ${nome.frase}: a role, o schema e as tabelas dele.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN
+    CREATE ROLE ${role} NOLOGIN;
+  END IF;
+END
+$$;
+
+-- \`app\` é quem a API usa; quem conecta é o dono do banco, e precisa da concessão para vestir a role.
+GRANT ${role} TO app;
+GRANT ${role} TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
+
+CREATE SCHEMA IF NOT EXISTS ${nome.snake};
+GRANT USAGE ON SCHEMA ${nome.snake} TO ${role};
+
+-- Todo caso de uso que grava deixa rastro, com a role do próprio módulo.
+GRANT USAGE ON SCHEMA auditoria TO ${role};
+GRANT INSERT ON auditoria.eventos TO ${role};
+
+-- As tabelas do módulo entram aqui, com o schema no nome e a concessão do que as fatias usam:
+--
+-- CREATE TABLE ${nome.snake}.<tabela> (
+--   id        uuid        PRIMARY KEY,
+--   criado_em timestamptz NOT NULL DEFAULT now()
+-- );
+-- GRANT SELECT, INSERT, UPDATE ON ${nome.snake}.<tabela> TO ${role};
+`,
+  );
+}
+
+function ligarNoProjeto(mudancas, nome) {
+  const pacote = `@projeto/module-${nome.kebab}`;
+
+  mudancas.editar("apps/api-node/package.json", (texto) => {
+    const manifesto = JSON.parse(texto);
+    manifesto.dependencies = Object.fromEntries(
+      Object.entries({ ...manifesto.dependencies, [pacote]: "*" }).sort(([a], [b]) => (a < b ? -1 : 1)),
+    );
+    return `${JSON.stringify(manifesto, null, 2)}\n`.replaceAll("\n", quebraDe(texto));
+  });
+
+  const composicao = "apps/api-node/src/modulos.ts";
+  const registrar = `registrar${nome.pascal}Module`;
+  mudancas.editar(composicao, (t) =>
+    inserirAntesDoMarcador(t, "[novo:modulo] importações", [`import { ${registrar} } from "${pacote}/module";`], composicao),
+  );
+  mudancas.editar(composicao, (t) =>
+    inserirAntesDoMarcador(t, "[novo:modulo] registros", [`${registrar}(app, mediator);`], composicao),
+  );
+
+  const contrato = "packages/contract/src/index.ts";
+  mudancas.editar(contrato, (t) =>
+    inserirAntesDoMarcador(t, "[novo:modulo] exportações", [`export * from "./${nome.kebab}.ts";`], contrato),
+  );
+
+  const openapi = "contracts/openapi/openapi.yaml";
+  mudancas.editar(openapi, (t) =>
+    inserirAntesDoMarcador(t, "[novo:modulo] tags", [`- name: ${nome.kebab}`, `  description: Módulo ${nome.frase}`], openapi),
+  );
+
+  // Uma linha a mais na tabela de roles, depois da última. Se o aluno reescreveu o arquivo, a tabela não faz falta.
+  mudancas.editar("contracts/db/README.md", (texto) => {
+    const quebra = quebraDe(texto);
+    const linhas = texto.split(quebra);
+    const ultima = linhas.findLastIndex((linha) => /^\|.*`mod_/.test(linha));
+    if (ultima !== -1) {
+      linhas.splice(ultima + 1, 0, `| ${nome.frase} | \`mod_${nome.snake}\` | \`${nome.snake}\` | o que a migration dele concede |`);
+    }
+    return linhas.join(quebra);
+  });
+}
