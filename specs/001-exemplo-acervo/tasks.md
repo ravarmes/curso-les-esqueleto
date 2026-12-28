@@ -1,4 +1,4 @@
-# Tarefas: Acervo (exemplo)
+# Tarefas: Acervo
 
 **Entrada**: [spec.md](spec.md) e [plan.md](plan.md)
 
@@ -19,5 +19,5 @@
 
 ## Fase 4: tela e verificação
 
-- [x] T007 Tela do Acervo em `apps/web` (`[2.3]`).
-- [x] T008 `npm run verificar` verde e as histórias marcadas como `Implementada`.
+- [x] T007 Tela do Acervo em `apps/web`: catalogar e consultar, com cada recusa ao lado do campo ou no alto do formulário.
+- [x] T008 `npm run verificar` verde, e o UC01 e o UC02 marcados como `Implementada`.

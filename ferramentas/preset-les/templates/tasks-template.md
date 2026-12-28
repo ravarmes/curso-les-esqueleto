@@ -1,4 +1,4 @@
-# Tarefas: [CAPACIDADE]
+# Tarefas: [CONTEXTO]
 
 **Entrada**: [spec.md](spec.md) e [plan.md](plan.md)
 
@@ -12,7 +12,7 @@
 
 ## Fase 3: fatia
 
-- [ ] T003 `npm run novo:fatia -- [modulo]/[caso-de-uso]`, com o primeiro critério no teste (`[1.1]`)
+- [ ] T003 `npm run novo:fatia -- [modulo]/[caso-de-uso]`, que traz os critérios da spec; completar o primeiro (`[1.1]`)
 - [ ] T004 [um critério por tarefa: o teste que falha, e o código que o faz passar]
 
 <!-- A recusa que o domínio já faz nasce verde na fatia. Para ver que o teste prova algo, desfaça a regra por um instante e veja-o falhar. -->
@@ -21,5 +21,5 @@
 
 ## Fase 4: tela e verificação
 
-- [ ] T006 Tela em apps/web/src/paginas/ ([critérios de tela])
-- [ ] T007 História marcada como Implementada na spec, e `npm run verificar` verde
+- [ ] T006 Tela em apps/web/src/paginas/ ([os passos do fluxo principal e cada recusa])
+- [ ] T007 Caso de uso marcado como Implementada na spec, a única linha dela que muda aqui, e `npm run verificar` verde

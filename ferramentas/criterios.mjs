@@ -1,8 +1,10 @@
-// npm run criterios: todo critério [n.n] das histórias implementadas aparece no nome de um teste que roda?
+// npm run criterios: todo critério [n.n] dos casos de uso implementados aparece no nome de um teste que roda?
+// Confere também se cada spec é a que sai do VargasCode CASE.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { criteriosNosTestes, lerCriterios } from "./lib/criterios.mjs";
+import { codigoDe, criteriosNosTestes, lerCriterios } from "./lib/criterios.mjs";
 import { comando, ehOComando, RAIZ, relativo } from "./lib/projeto.mjs";
+import { conferirSpecs } from "./lib/specs.mjs";
 
 /**
  * `passaram`, de `criteriosQuePassaram`, vem do `npm run verificar`, que acabou de rodar os testes. Sem ele, vale o que o
@@ -10,7 +12,7 @@ import { comando, ehOComando, RAIZ, relativo } from "./lib/projeto.mjs";
  * @returns {{ linhas: string[], falhas: string[], avisos: string[], total: number, cobertos: number }}
  */
 export function conferirCriterios(raiz = RAIZ, passaram = null) {
-  const falhas = [];
+  const falhas = conferirSpecs(raiz);
   const avisos = [];
   const linhas = [];
   const citados = new Map();
@@ -45,45 +47,42 @@ export function conferirCriterios(raiz = RAIZ, passaram = null) {
       continue;
     }
 
-    const { historias, erros } = lerCriterios(readFileSync(arquivo, "utf8"));
+    const { casos, erros } = lerCriterios(readFileSync(arquivo, "utf8"));
     falhas.push(...erros.map((erro) => `specs/${pasta}/spec.md, ${erro}`));
     const nosTestes = citados.get(numero) ?? new Set();
     const provado = (id) => (passaram ? (passaram.get(numero)?.has(id) ?? false) : nosTestes.has(id));
-    const existentes = new Set(historias.flatMap((h) => h.criterios.map((c) => c.id)));
+    const existentes = new Set(casos.flatMap((caso) => caso.criterios.map((c) => c.id)));
     for (const id of nosTestes) {
       if (!existentes.has(id)) avisos.push(`spec ${numero}: um teste cita [${id}], que não existe na spec`);
     }
 
     let daSpec = 0;
     let comTeste = 0;
-    let deTela = 0;
     let faltam = 0;
     let especificados = 0;
-    for (const historia of historias) {
-      const testaveis = historia.criterios.filter((c) => !c.tela);
-      const semTeste = testaveis.filter((c) => !provado(c.id));
-      if (historia.situacao === "Implementada") {
-        daSpec += testaveis.length;
-        comTeste += testaveis.length - semTeste.length;
-        deTela += historia.criterios.length - testaveis.length;
+    for (const caso of casos) {
+      const semTeste = caso.criterios.filter((c) => !provado(c.id));
+      if (caso.situacao === "Implementada") {
+        daSpec += caso.criterios.length;
+        comTeste += caso.criterios.length - semTeste.length;
         for (const { id, linha } of semTeste) {
           const motivo = nosTestes.has(id) ? `o teste do critério [${id}] não rodou ou não passou` : `nenhum teste cita o critério [${id}]`;
           falhas.push(`spec ${numero}: ${motivo} (specs/${pasta}/spec.md, linha ${linha})`);
         }
       } else {
-        especificados += testaveis.length;
+        especificados += caso.criterios.length;
         faltam += semTeste.length;
       }
-      if (historia.situacao === "Especificada" && testaveis.length > 0 && semTeste.length === 0) {
-        avisos.push(`spec ${numero}: a história ${historia.numero} já tem todos os testes; se estiver pronta, marque como Implementada`);
+      if (caso.situacao === "Especificada" && caso.criterios.length > 0 && semTeste.length === 0) {
+        avisos.push(`spec ${numero}: o ${codigoDe(caso)} já tem todos os testes; se estiver pronto, marque como Implementada`);
       }
     }
     total += daSpec;
     cobertos += comTeste;
-    const implementadas = historias.filter((h) => h.situacao === "Implementada").length;
-    const partes = [`${implementadas} de ${historias.length} histórias implementadas`];
-    if (implementadas > 0) partes.push(`${comTeste} de ${daSpec} critérios com teste${deTela > 0 ? `, ${deTela} de tela` : ""}`);
-    if (especificados > 0) partes.push(`${especificados - faltam} de ${especificados} critérios com teste nas que ainda estão como Especificada`);
+    const implementados = casos.filter((caso) => caso.situacao === "Implementada").length;
+    const partes = [`${implementados} de ${casos.length} ${casos.length === 1 ? "caso de uso implementado" : "casos de uso implementados"}`];
+    if (implementados > 0) partes.push(`${comTeste} de ${daSpec} critérios com teste`);
+    if (especificados > 0) partes.push(`${especificados - faltam} de ${especificados} critérios com teste nos que ainda estão como Especificada`);
     linhas.push(`spec ${numero}: ${partes.join("; ")}`);
   }
   for (const numero of citados.keys()) {

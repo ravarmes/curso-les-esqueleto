@@ -44,7 +44,7 @@ await comando(async (args) => {
 
   console.log(`
 Pronto para o ${agente.nome}. Abra o agente na raiz do projeto e use, nesta ordem (atividade 08):
-  speckit specify   a spec, a partir de um caso de uso
+  speckit specify   o agente lê o caso de uso e pergunta o que falta; você responde no VargasCode CASE e roda npm run specs
   speckit plan      o plano
   speckit tasks     as tarefas
 Depois das tarefas vem o código, um critério de cada vez (atividade 09).

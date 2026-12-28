@@ -23,7 +23,7 @@ const DO_POSTGRESQL = new Set(
 export function validarNome(texto) {
   const nome = String(texto ?? "").trim();
   if (nome === "") return { ok: false, sugestao: null, motivo: "faltou o nome" };
-  const sugestao = sugerir(nome);
+  const sugestao = emKebab(nome);
   if (!FORMATO.test(nome)) {
     return {
       ok: false,
@@ -53,7 +53,8 @@ export function formas(nome) {
   };
 }
 
-function sugerir(texto) {
+/** "Circulação" vira `circulacao`. Devolve null quando não sobra uma letra. */
+export function emKebab(texto, tamanho = TAMANHO_MAXIMO) {
   const nome = texto
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
@@ -61,7 +62,7 @@ function sugerir(texto) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^[-0-9]+|-+$/g, "")
-    .slice(0, TAMANHO_MAXIMO)
+    .slice(0, tamanho)
     .replace(/-+$/, "");
   return FORMATO.test(nome) ? nome : null;
 }

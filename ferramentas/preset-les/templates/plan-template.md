@@ -1,4 +1,4 @@
-# Plano de implementação: [CAPACIDADE]
+# Plano de implementação: [CONTEXTO]
 
 **Spec**: [spec.md](spec.md)
 
@@ -16,8 +16,8 @@
 
 ## 3. Estratégia de testes
 
-| Critério | Domínio | Fatia, em memória | Banco | API |
-|---|---|---|---|---|
-| `[1.1]` | [o que confere] | [o que confere] | [só o que depende do banco] | [caminho completo] |
+| Critério | Resposta da API | Domínio | Fatia, em memória | Banco | API |
+|---|---|---|---|---|---|
+| `[1.1]` | [código HTTP e `/problems/...`, como no contrato] | [o que confere] | [o que confere] | [só o que depende do banco] | [caminho completo] |
 
 **Valores-limite**: [cada limite com um valor de cada lado, e de que regra ele vem]

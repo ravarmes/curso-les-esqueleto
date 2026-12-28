@@ -1,83 +1,85 @@
-# Especificação: Acervo (exemplo)
+# Especificação: Acervo
 
-**Pasta**: `specs/001-exemplo-acervo/`
-**Data**: 2026-12-26
-**Módulo**: `acervo` (`packages/modules/acervo`) · schema `acervo` (role `mod_acervo`)
+<!-- Gerado pelo comando npm run specs, a partir de docs/case/exemplo-acervo.json.
+     Não edite: mude o caso de uso no VargasCode CASE, salve o Backup JSON por cima do anterior e rode o comando de novo.
+     Só a linha Situação muda aqui: Especificada enquanto falta código; Implementada quando todo critério tem teste. -->
 
-> Este é o exemplo do esqueleto, tirado do sistema da biblioteca. Leia, use como modelo e apague com
-> `npm run remover:exemplo` quando a sua primeira fatia estiver verde.
+**Módulo**: `packages/modules/acervo`
 
-## Histórias e critérios de aceite
+## Casos de uso
 
-### História 1 · Catalogar uma obra
+### UC01 · Catalogar obra
 
-**Situação**: Implementada
-**Ator**: Administrador (`administrador`)
+**Situação**: Implementada  
+**Ator**: Administrador  
+**Requisitos**: RF01
 
-**Fluxo principal**
+**Resumo**: O administrador registra uma obra no acervo, para que ela possa ser consultada.
 
-1. O administrador informa título, autores (ao menos um), assunto e, se houver, o ISBN.
-2. O sistema tira os espaços das pontas, tira os hífens do ISBN e confere o dígito verificador.
-3. O sistema grava a obra, registra `obra.catalogada` na auditoria, na mesma transação, e devolve a obra com o endereço dela.
+**Pré-condições**
 
-**Fluxos alternativos**
+- O administrador entrou no sistema.
 
-- **1a.** Quem pede não é administrador: o sistema recusa e registra a tentativa.
-- **2a.** Título, autores, assunto ou ISBN fora das regras: o sistema recusa e aponta o campo.
-- **3a.** Já existe uma obra com o mesmo ISBN: o sistema recusa.
+**Pós-condições**
 
-**Critérios de aceite**
-
-- **[1.1]** **Dado** um administrador, **quando** envia `POST /api/v1/acervo/obras` com título, autores, assunto e o ISBN
-  `" 978-0-321-12521-7 "`, **então** recebe `201` com o header `Location`, os textos sem espaços nas pontas e o ISBN
-  `"9780321125217"`, e a auditoria ganha o evento `obra.catalogada`.
-- **[1.2]** **Dado** um ISBN com dígito verificador errado ou que não tenha 10 nem 13 dígitos, um título com mais de 200
-  caracteres ou uma lista de autores vazia, **quando** tenta catalogar, **então** recebe `400 /problems/validation-error`
-  com o nome do campo, e nada é gravado (`RN-01`).
-- **[1.3]** **Dado** uma obra já catalogada com um ISBN, **quando** outra é enviada com o mesmo ISBN, com ou sem hífens,
-  **então** recebe `409 /problems/isbn-ja-cadastrado`; duas obras sem ISBN são aceitas (`RN-02`).
-- **[1.4]** **Dado** alguém com o papel `usuario`, **quando** tenta catalogar, **então** recebe `403 /problems/forbidden` e
-  a tentativa fica na auditoria como `authz.denied`.
-
-### História 2 · Consultar uma obra
-
-**Situação**: Implementada
-**Ator**: qualquer pessoa logada
+- A obra está no acervo, e a auditoria diz quem a catalogou.
 
 **Fluxo principal**
 
-1. A pessoa pede uma obra pelo identificador.
-2. O sistema devolve os dados dela.
+1. O administrador informa o título, os autores, o assunto e, se houver, o ISBN.
+2. O sistema confere os dados (RN-01).
+3. O sistema confere se o ISBN já está no acervo (RN-02).
+4. O sistema grava a obra, registra a catalogação na auditoria e mostra os dados dela.
 
 **Fluxos alternativos**
 
-- **2a.** A obra não existe: o sistema avisa.
+- **1a. Quem tenta não é administrador**
+  - 1a.1. O sistema recusa e registra a tentativa na auditoria.
+- **2a. Dado fora das regras**
+  - 2a.1. O sistema recusa e aponta o campo errado (RN-01).
+  - 2a.2. O administrador corrige, e o fluxo volta ao passo 2.
+- **3a. ISBN já cadastrado**
+  - 3a.1. O sistema recusa e avisa que a obra já está no acervo (RN-02).
 
 **Critérios de aceite**
 
-- **[2.1]** **Dado** uma obra catalogada, **quando** qualquer pessoa logada chama `GET /api/v1/acervo/obras/{obraId}`,
-  **então** recebe `200` com os dados dela, e a consulta não gera evento de auditoria.
-- **[2.2]** **Dado** um identificador que não é de nenhuma obra, **quando** consulta, **então** recebe
-  `404 /problems/not-found`; se não estiver no formato UUID, `400 /problems/validation-error`.
-- **[2.3]** (tela) **Dado** a tela do Acervo, **quando** o administrador cataloga uma obra, **então** vê os dados dela e a
-  encontra pelo identificador; cada recusa da API aparece ao lado do campo ou no alto do formulário.
+- **[1.1]** **Dado** um administrador com os dados de uma obra e o ISBN " 978-0-321-12521-7 ", com hífens e com espaços nas pontas, **quando** ele cataloga a obra, **então** ela fica no acervo com o ISBN 9780321125217 e os textos sem espaços nas pontas, e a auditoria diz quem a catalogou (fluxo principal).
+- **[1.2]** **Dado** um ISBN com o dígito verificador errado ou que não tenha 10 nem 13 dígitos, um título com 201 caracteres ou uma lista de autores vazia, **quando** o administrador tenta catalogar a obra, **então** o sistema recusa, aponta o campo errado e não grava nada (`RN-01`; fluxo 2a).
+- **[1.3]** **Dada** uma obra que já está no acervo com um ISBN, **quando** o administrador cataloga outra com o mesmo ISBN, com ou sem hífens, **então** o sistema recusa e avisa que o ISBN já está cadastrado; duas obras sem ISBN são aceitas (`RN-02`; fluxo 3a).
+- **[1.4]** **Dada** uma pessoa que entrou com o papel Usuário, **quando** ela tenta catalogar uma obra, **então** o sistema recusa, e a tentativa fica na auditoria (fluxo 1a).
+
+### UC02 · Consultar obra
+
+**Situação**: Implementada  
+**Ator**: Usuário (secundário: Administrador)  
+**Requisitos**: RF02
+
+**Resumo**: Quem entrou no sistema vê os dados de uma obra do acervo.
+
+**Pré-condições**
+
+- A pessoa entrou no sistema.
+
+**Pós-condições**
+
+- Nada muda no acervo.
+
+**Fluxo principal**
+
+1. A pessoa informa o identificador da obra.
+2. O sistema mostra o título, os autores, o assunto e o ISBN.
+
+**Fluxos alternativos**
+
+- **2a. A obra não existe**
+  - 2a.1. O sistema avisa que não encontrou a obra.
+
+**Critérios de aceite**
+
+- **[2.1]** **Dada** uma obra que está no acervo, **quando** uma pessoa que entrou no sistema a consulta, **então** ela vê o título, os autores, o assunto e o ISBN, e a consulta não vai para a auditoria (fluxo principal).
+- **[2.2]** **Dado** um identificador que não é de nenhuma obra, **quando** a pessoa consulta, **então** o sistema avisa que não encontrou a obra (fluxo 2a).
 
 ## Regras de negócio
 
 - `RN-01`: o ISBN é opcional; quando informado, tem 10 ou 13 dígitos e o dígito verificador certo.
 - `RN-02`: não há duas obras com o mesmo ISBN.
-
-## Casos de borda
-
-- ISBN-10 terminado em `x`: aceito, e guardado com `X` maiúsculo (`[1.1]`).
-- Título com 200 caracteres: aceito; com 201: recusado. Lista com 20 autores: aceita; com 21: recusada (`[1.2]`).
-- Dois cadastros do mesmo ISBN ao mesmo tempo: um é gravado, o outro recebe `409` (`[1.3]`).
-
-## Contrato
-
-- `contracts/openapi/paths/acervo.yaml`: operações `catalogarObra` e `consultarObra`.
-- `contracts/db/migrations/0002_acervo.sql`: tabela `acervo.obras`.
-
-## Fora do escopo
-
-- Editar, buscar e apagar obras; cadastrar exemplares.

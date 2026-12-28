@@ -1,4 +1,4 @@
-// Caso de uso acervo.catalogar-obra (spec 001, história 1).
+// Caso de uso acervo.catalogar-obra (spec 001, UC01).
 import type { UseCase } from "@projeto/core";
 import { type CatalogarObraInput, Obra, type ObraProps } from "../../dominio/obra.ts";
 import { ACERVO_SCOPE, type ObraRepositoryFactory } from "../compartilhado.ts";

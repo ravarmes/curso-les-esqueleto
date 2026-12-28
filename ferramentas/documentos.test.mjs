@@ -2,7 +2,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { lerCriterios } from "./lib/criterios.mjs";
 import { RAIZ } from "./lib/projeto.mjs";
 
 const ler = (caminho) => readFileSync(join(RAIZ, caminho), "utf8");
@@ -22,10 +21,4 @@ test("todo comando que um documento cita existe no package.json", () => {
       .map(([citado]) => `${documento}: ${citado}`),
   );
   expect(inexistentes).toEqual([]);
-});
-
-test("a spec que nasce do modelo é lida pelo npm run criterios", () => {
-  const { historias, erros } = lerCriterios(ler("ferramentas/preset-les/templates/spec-template.md"));
-  expect(erros).toEqual([]);
-  expect(historias).toMatchObject([{ numero: 1, situacao: "Especificada", criterios: [{ id: "1.1", tela: false }] }]);
 });

@@ -53,9 +53,10 @@ comandos são os mesmos.
 | `npm test` · `npm run test:watch` | roda os testes uma vez · a cada mudança |
 | `npm test -- <parte do nome>` | só os arquivos com esse nome, como `npm test -- migrations` |
 | `npm run verificar` | testes, tipos, fronteiras, contrato e critérios, com uma tabela para colar no pull request |
+| `npm run specs` | escreve em `specs/` os casos de uso do VargasCode CASE, a partir do Backup JSON em `docs/case/` |
 | `npm run typecheck` · `npm run deps:check` · `npm run contract:lint` · `npm run criterios` | uma conferência por vez |
 | `npm run novo:modulo -- <modulo>` | cria o módulo de um contexto, com a role e o schema dele no banco |
-| `npm run novo:fatia -- <modulo>/<caso-de-uso>` | cria a fatia de um caso de uso, com um teste que falha |
+| `npm run novo:fatia -- <modulo>/<caso-de-uso>` | cria a fatia de um caso de uso, com os critérios dele no teste e o primeiro falhando |
 | `npm run remover:exemplo` | apaga o Acervo |
 | `npm run agente -- <agente>` | instala os comandos do Spec Kit para o seu agente de IA |
 | `npm run conta:criar` | cria uma conta no banco que está no ar |
@@ -67,10 +68,11 @@ comandos são os mesmos.
 |---|---|---|
 | `docs/requisitos/` | o Documento de Requisitos | 01 |
 | `docs/dominio.md` | o modelo de domínio | 02 |
-| `docs/analise/` | cronograma, casos de uso e classes | 03 a 05 |
+| `docs/analise/` | cronograma, casos de uso e classes, para ler | 03 a 05 |
+| `docs/case/` | o projeto do VargasCode CASE, de onde saem as specs | 04 |
 | `docs/adr/` | as decisões de arquitetura | 06 |
 | `contracts/` | o contrato da API (OpenAPI) e o do banco (SQL) | 07 |
-| `specs/` | a especificação de cada capacidade | 08 |
+| `specs/` | os casos de uso de cada contexto, com o plano e as tarefas | 04 e 08 |
 | `packages/modules/` | os módulos: domínio, fatias e repositórios | 09 |
 | `packages/contract/` | os esquemas do contrato em Zod, os papéis e os erros | 07 e 09 |
 | `apps/web/` | o front | 10 |
@@ -81,11 +83,13 @@ comandos são os mesmos.
 
 1. **Contrato (07).** Se o contexto ainda não tem módulo, `npm run novo:modulo -- circulacao`. Escreva a operação em
    `contracts/openapi/paths/circulacao.yaml` e as tabelas na migration do módulo.
-2. **Especificação (08).** Com o agente, na ordem: specify, plan e tasks. Leia, corrija e aprove cada arquivo antes do seguinte.
-3. **Código (09).** `npm run novo:fatia -- circulacao/emprestar-exemplar` tira a rota do contrato e cria um teste que falha.
-   Escreva o critério no teste, veja-o falhar, faça-o passar e repita com o próximo.
+2. **Especificação (08).** O caso de uso escrito no VargasCode CASE é a especificação. Com o agente, na ordem:
+   - *specify*: ele lê o caso de uso e pergunta o que falta. Responda no CASE, salve o Backup JSON em `docs/case/` e rode `npm run specs`;
+   - *plan* e *tasks*: ele rascunha, e você lê, corrige e aprova cada arquivo antes do seguinte.
+3. **Código (09).** `npm run novo:fatia -- circulacao/emprestar-exemplar` tira a rota do contrato, os critérios da spec e cria um teste
+   que falha. Complete o primeiro critério, veja-o falhar, faça-o passar e repita com o próximo.
 4. **Tela (10).** Em `apps/web/`, chamando a API por `src/api/`.
-5. **Verificação (11).** Marque a história como `Implementada` na spec e rode `npm run verificar`. Critério sem teste, agora,
+5. **Verificação (11).** Marque o caso de uso como `Implementada` na spec e rode `npm run verificar`. Critério sem teste, agora,
    é falha.
 
 **Que fatia vem primeiro?** A do caso de uso principal. Se ela depende de um cadastro que ainda não existe, como o de salas para
@@ -154,6 +158,8 @@ do front, com o endereço da API. Copie para lá a pasta `apps/web/src/api/` e o
 - **`npm run dev` diz que a porta está em uso.** Há outra API rodando. Feche o outro terminal.
 - **O front abre, mas o login não responde.** A API não está no ar: rode `npm run dev` em outro terminal.
 - **A API não sobe e diz que uma migration mudou.** Migration aplicada não se edita. Desfaça a mudança e escreva uma nova.
+- **Critérios falhou, e a mensagem diz que a spec não é a do CASE.** Ou alguém editou o `spec.md`, ou o Backup JSON é mais novo que ele.
+  Confira se o CASE tem a versão certa, salve o Backup JSON em `docs/case/` e rode `npm run specs`.
 - **Fronteiras falhou.** A mensagem traz a regra e os dois arquivos. A explicação de cada regra está em
   [`docs/nucleo.md`](docs/nucleo.md#as-fronteiras).
 - **Vários arquivos de teste caem ao mesmo tempo.** Quase sempre é uma migration com erro. `npm test -- migrations` diz qual.

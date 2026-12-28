@@ -1,4 +1,4 @@
-// Caso de uso acervo.consultar-obra (spec 001, história 2).
+// Caso de uso acervo.consultar-obra (spec 001, UC02).
 import { ProblemError, type UseCase } from "@projeto/core";
 import type { ObraProps } from "../../dominio/obra.ts";
 import { ACERVO_SCOPE, type ObraRepositoryFactory } from "../compartilhado.ts";

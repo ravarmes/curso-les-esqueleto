@@ -1,0 +1,314 @@
+{
+  "id": "proj-exemplo-acervo",
+  "acronym": "EXEMPLO",
+  "name": "Acervo (exemplo do esqueleto)",
+  "description": "Os dois casos de uso que o módulo de exemplo do esqueleto implementa. Abra no VargasCode CASE para ver como cada parte vira uma parte da spec.",
+  "client": "Biblioteca universitária",
+  "responsible": "Laboratório de Engenharia de Software",
+  "team": [],
+  "resources": [],
+  "startDate": "2026-12-27",
+  "endDate": "2026-12-27",
+  "status": "Completed",
+  "createdAt": "2026-12-27T12:00:00.000Z",
+  "updatedAt": "2026-12-27T12:00:00.000Z",
+  "domainConcepts": [
+    {
+      "id": "conceito-obra",
+      "name": "Obra",
+      "category": "Cadastro",
+      "description": "O livro como título: o que ele é, e não o volume na estante.",
+      "relatedEntities": [
+        "título",
+        "autores",
+        "assunto",
+        "ISBN"
+      ],
+      "notes": ""
+    }
+  ],
+  "requirementsDoc": {
+    "generalVision": "Guardar as obras da biblioteca, para que qualquer pessoa da universidade as consulte.",
+    "clientDescription": "Biblioteca de uma universidade.",
+    "userDescription": "O administrador cataloga as obras. O usuário as consulta.",
+    "functionalCategories": [
+      {
+        "id": "cat-acervo",
+        "name": "Acervo",
+        "description": "As obras que a biblioteca tem.",
+        "requirements": [
+          {
+            "id": "RF01",
+            "name": "Catalogar obra",
+            "actor": "Administrador",
+            "purpose": "Registrar uma obra no acervo, com título, autores, assunto e, se houver, o ISBN.",
+            "subConcept": "Obra",
+            "nonFunctionalNotes": "RN-01 — o ISBN é opcional; quando informado, tem 10 ou 13 dígitos e o dígito verificador certo.\nRN-02 — não há duas obras com o mesmo ISBN.",
+            "linkedUseCaseIds": [
+              "DCU01"
+            ]
+          },
+          {
+            "id": "RF02",
+            "name": "Consultar obra",
+            "actor": "Usuário",
+            "purpose": "Ver os dados de uma obra do acervo.",
+            "subConcept": "Obra",
+            "nonFunctionalNotes": "",
+            "linkedUseCaseIds": [
+              "DCU02"
+            ]
+          }
+        ]
+      }
+    ],
+    "supplementaryRequirements": []
+  },
+  "useCases": [
+    {
+      "id": "DCU01",
+      "code": "UC01",
+      "name": "Catalogar obra",
+      "summary": "O administrador registra uma obra no acervo, para que ela possa ser consultada.",
+      "primaryActor": "Administrador",
+      "actors": [
+        "Administrador"
+      ],
+      "preConditions": [
+        "O administrador entrou no sistema."
+      ],
+      "postConditions": [
+        "A obra está no acervo, e a auditoria diz quem a catalogou."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "O administrador informa o título, os autores, o assunto e, se houver, o ISBN."
+        },
+        {
+          "stepNumber": 2,
+          "action": "O sistema confere os dados (RN-01)."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema confere se o ISBN já está no acervo (RN-02)."
+        },
+        {
+          "stepNumber": 4,
+          "action": "O sistema grava a obra, registra a catalogação na auditoria e mostra os dados dela."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "fa-01-1a",
+          "code": "1a",
+          "refStepNumber": 1,
+          "title": "Quem tenta não é administrador",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa e registra a tentativa na auditoria."
+            }
+          ]
+        },
+        {
+          "id": "fa-01-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Dado fora das regras",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa e aponta o campo errado (RN-01)."
+            },
+            {
+              "stepNumber": 2,
+              "action": "O administrador corrige, e o fluxo volta ao passo 2."
+            }
+          ]
+        },
+        {
+          "id": "fa-01-3a",
+          "code": "3a",
+          "refStepNumber": 3,
+          "title": "ISBN já cadastrado",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa e avisa que a obra já está no acervo (RN-02)."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF01"
+      ],
+      "context": "Acervo",
+      "acceptanceCriteria": [
+        {
+          "number": 1,
+          "origin": "main",
+          "given": "um administrador com os dados de uma obra e o ISBN \" 978-0-321-12521-7 \", com hífens e com espaços nas pontas",
+          "when": "ele cataloga a obra",
+          "then": "ela fica no acervo com o ISBN 9780321125217 e os textos sem espaços nas pontas, e a auditoria diz quem a catalogou",
+          "rules": ""
+        },
+        {
+          "number": 2,
+          "origin": "fa-01-2a",
+          "given": "um ISBN com o dígito verificador errado ou que não tenha 10 nem 13 dígitos, um título com 201 caracteres ou uma lista de autores vazia",
+          "when": "o administrador tenta catalogar a obra",
+          "then": "o sistema recusa, aponta o campo errado e não grava nada",
+          "rules": "RN-01"
+        },
+        {
+          "number": 3,
+          "origin": "fa-01-3a",
+          "given": "uma obra que já está no acervo com um ISBN",
+          "when": "o administrador cataloga outra com o mesmo ISBN, com ou sem hífens",
+          "then": "o sistema recusa e avisa que o ISBN já está cadastrado; duas obras sem ISBN são aceitas",
+          "rules": "RN-02"
+        },
+        {
+          "number": 4,
+          "origin": "fa-01-1a",
+          "given": "uma pessoa que entrou com o papel Usuário",
+          "when": "ela tenta catalogar uma obra",
+          "then": "o sistema recusa, e a tentativa fica na auditoria",
+          "rules": ""
+        }
+      ]
+    },
+    {
+      "id": "DCU02",
+      "code": "UC02",
+      "name": "Consultar obra",
+      "summary": "Quem entrou no sistema vê os dados de uma obra do acervo.",
+      "primaryActor": "Usuário",
+      "secondaryActor": "Administrador",
+      "actors": [
+        "Usuário",
+        "Administrador"
+      ],
+      "preConditions": [
+        "A pessoa entrou no sistema."
+      ],
+      "postConditions": [
+        "Nada muda no acervo."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A pessoa informa o identificador da obra."
+        },
+        {
+          "stepNumber": 2,
+          "action": "O sistema mostra o título, os autores, o assunto e o ISBN."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "fa-02-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "A obra não existe",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema avisa que não encontrou a obra."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF02"
+      ],
+      "context": "Acervo",
+      "acceptanceCriteria": [
+        {
+          "number": 1,
+          "origin": "main",
+          "given": "uma obra que está no acervo",
+          "when": "uma pessoa que entrou no sistema a consulta",
+          "then": "ela vê o título, os autores, o assunto e o ISBN, e a consulta não vai para a auditoria",
+          "rules": ""
+        },
+        {
+          "number": 2,
+          "origin": "fa-02-2a",
+          "given": "um identificador que não é de nenhuma obra",
+          "when": "a pessoa consulta",
+          "then": "o sistema avisa que não encontrou a obra",
+          "rules": ""
+        }
+      ]
+    }
+  ],
+  "useCaseDiagram": {
+    "nodes": [
+      {
+        "id": "ator-administrador",
+        "type": "actor",
+        "x": 80,
+        "y": 80,
+        "width": 80,
+        "height": 100,
+        "label": "Administrador"
+      },
+      {
+        "id": "ator-usuario",
+        "type": "actor",
+        "x": 80,
+        "y": 260,
+        "width": 80,
+        "height": 100,
+        "label": "Usuário"
+      },
+      {
+        "id": "uc-01",
+        "type": "usecase",
+        "x": 340,
+        "y": 95,
+        "width": 180,
+        "height": 70,
+        "label": "Catalogar obra",
+        "linkedEntityId": "DCU01"
+      },
+      {
+        "id": "uc-02",
+        "type": "usecase",
+        "x": 340,
+        "y": 275,
+        "width": 180,
+        "height": 70,
+        "label": "Consultar obra",
+        "linkedEntityId": "DCU02"
+      }
+    ],
+    "edges": [
+      {
+        "id": "a-01",
+        "sourceNodeId": "ator-administrador",
+        "targetNodeId": "uc-01",
+        "type": "association"
+      },
+      {
+        "id": "a-02",
+        "sourceNodeId": "ator-administrador",
+        "targetNodeId": "uc-02",
+        "type": "association"
+      },
+      {
+        "id": "a-03",
+        "sourceNodeId": "ator-usuario",
+        "targetNodeId": "uc-02",
+        "type": "association"
+      }
+    ]
+  },
+  "classDiagram": {
+    "nodes": [],
+    "edges": []
+  },
+  "scheduleTasks": []
+}

@@ -1,5 +1,5 @@
 ---
-description: "Escreve o plan.md da fatia: contratos, fronteiras e o nível de teste de cada critério"
+description: "Escreve o plan.md do caso de uso: contratos, fronteiras, a resposta da API e o nível de teste de cada critério"
 handoffs:
   - label: Criar as tarefas
     agent: speckit.tasks
@@ -21,9 +21,9 @@ Consider the user input before proceeding, if it is not empty. Write all content
 ## Outline
 
 1. **Find the spec.** `.specify/feature.json` says which folder is in use. It is not in Git: if it is missing, or if the user asks
-   for another spec, write the folder of that spec there, as `{ "feature_directory": "specs/NNN-<capacidade>" }`. If more than one
-   story could be meant, ask.
-2. If `plan.md` already exists in the feature folder, read it before anything else: a new story extends the plan, and the
+   for another spec, write the folder of that spec there, as `{ "feature_directory": "specs/NNN-<contexto>" }`. If more than one
+   use case could be meant, ask.
+2. If `plan.md` already exists in the feature folder, read it before anything else: a new use case extends the plan, and the
    decisions already there stay.
 3. Run `{SCRIPT}` from the repository root and parse the JSON for `FEATURE_SPEC`, `IMPL_PLAN` and `FEATURE_DIR`.
 4. Read `FEATURE_SPEC`, `AGENTS.md`, `/memory/constitution.md`, `docs/dominio.md`, every ADR listed in `docs/adr/README.md`,
@@ -33,13 +33,16 @@ Consider the user input before proceeding, if it is not empty. Write all content
      requires here. If the contract lacks something, say exactly what and in which file. The contract changes there first.
    - **Estrutura e fronteiras**: in which aggregate or value object each `RN-nn` lives, the slices, and whether the slice asks
      another module (through its facade, in `prepare`, before the transaction) or notifies it (after the `COMMIT`).
-   - **Estratégia de testes**: one table row for each criterion, at the lowest level that proves it, and the limit values, with
-     one value on each side of every limit.
+   - **Estratégia de testes**: one table row for each criterion of the use case: what the API answers (HTTP status and
+     `/problems/...` type, as declared in the contract), the lowest level that proves it, and the limit values, with one value on
+     each side of every limit. The spec speaks the language of the business; this column is where it becomes HTTP.
 6. Check the plan against the constitution. If something breaks a principle, stop and explain; do not justify the exception.
 
 ## Rules
 
-- Write only `plan.md`. Do not create `research.md`, `data-model.md`, `quickstart.md` or a `contracts/` folder inside the spec:
+- Write only `plan.md`. Never edit `spec.md`: it is generated from VargasCode CASE. If the plan shows that the use case is wrong or
+  incomplete, stop and say what to change there.
+- Do not create `research.md`, `data-model.md`, `quickstart.md` or a `contracts/` folder inside the spec:
   the contract of this project lives only in `contracts/`, at the repository root.
 - Do not write code, migrations or OpenAPI in this command.
 - Do not add dependencies. If one seems necessary, ask, because a new dependency is an architecture decision.
@@ -47,5 +50,5 @@ Consider the user input before proceeding, if it is not empty. Write all content
 
 ## Done When
 
-- [ ] `plan.md` covers every criterion of the story, and the student was told its path, the open questions and what is missing
+- [ ] `plan.md` covers every criterion of the use case, and the student was told its path, the open questions and what is missing
       in the contract, if anything is.

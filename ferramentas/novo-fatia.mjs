@@ -1,19 +1,22 @@
-// npm run novo:fatia -- <modulo>/<caso-de-uso> [--sem-rota]: cria a fatia de um caso de uso com um teste vermelho.
-// O método e a rota vêm do contrato. A regra, os papéis e os critérios são seus (atividade 09).
+// npm run novo:fatia -- <modulo>/<caso-de-uso> [UCnn] [--sem-rota]: cria a fatia de um caso de uso com um teste vermelho.
+// O método e a rota vêm do contrato, e os critérios, da spec. A regra, os papéis e o que cada teste confere são seus (atividade 09).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { inserirAntes, inserirAntesDoMarcador, quebraDe } from "./lib/marcadores.mjs";
 import { formas, validarNome } from "./lib/nomes.mjs";
 import { acharOperacao, encobre, lerContrato, porQueNaoAchou } from "./lib/openapi.mjs";
 import { comando, ErroDeUso, mostrarMudancas, Mudancas, RAIZ, temOpcao } from "./lib/projeto.mjs";
+import { casosDeUso } from "./lib/specs.mjs";
 
 const USO = `Use: npm run novo:fatia -- <modulo>/<caso-de-uso>
 Exemplo: npm run novo:fatia -- circulacao/emprestar-exemplar
+Se a fatia não tem o nome do caso de uso, diga o número dele: npm run novo:fatia -- circulacao/emprestar-exemplar UC03
 Sem rota, para a fatia que reage a um evento de outro módulo: npm run novo:fatia -- <modulo>/<caso-de-uso> --sem-rota`;
 
 await comando(async (args) => {
   const semRota = temOpcao(args, "sem-rota");
-  const alvos = args.filter((arg) => arg !== "--sem-rota");
+  const numero = args.find((arg) => /^UC\d+$/i.test(arg)) ?? null;
+  const alvos = args.filter((arg) => arg !== "--sem-rota" && arg !== numero);
   const partes = alvos[0]?.split("/") ?? [];
   if (alvos.length !== 1 || partes.length !== 2) throw new ErroDeUso(USO);
 
@@ -22,11 +25,11 @@ await comando(async (args) => {
   if (existsSync(join(RAIZ, pasta))) throw new ErroDeUso(`A fatia já existe em ${pasta}. Nada foi alterado.`);
 
   const mudancas = new Mudancas();
-  const spec = specQueCita(fatia) ?? "NNN";
+  const caso = acharCasoDeUso(modulo, fatia, numero, semRota);
   let publica = null;
   if (semRota) {
     mudancas.criar(`${pasta}/handler.ts`, handlerSemRota(modulo, fatia));
-    mudancas.criar(`${pasta}/${fatia.kebab}.test.ts`, testeSemRota(modulo, fatia, spec));
+    mudancas.criar(`${pasta}/${fatia.kebab}.test.ts`, testeSemRota(modulo, fatia, caso));
   } else {
     const operacao = acharOperacao(await lerContrato(), fatia.camel);
     if (!operacao) throw new ErroDeUso(`${porQueNaoAchou(fatia.camel, modulo.kebab)}\nNada foi alterado.`);
@@ -34,7 +37,7 @@ await comando(async (args) => {
     const entrada = descreverEntrada(operacao, fatia);
     mudancas.criar(`${pasta}/handler.ts`, handler(modulo, fatia, operacao, entrada));
     mudancas.criar(`${pasta}/endpoint.ts`, endpoint(fatia, operacao, entrada));
-    mudancas.criar(`${pasta}/${fatia.kebab}.test.ts`, teste(fatia, operacao, spec));
+    mudancas.criar(`${pasta}/${fatia.kebab}.test.ts`, teste(fatia, operacao, caso));
     mudancas.editar(`packages/contract/src/${modulo.kebab}.ts`, (texto) => completarContrato(texto, entrada));
     ligarNoModulo(mudancas, modulo, fatia, operacao);
     console.log(`Contrato: ${fatia.camel} é ${operacao.metodo.toUpperCase()} ${operacao.caminho}\n`);
@@ -42,8 +45,9 @@ await comando(async (args) => {
   mostrarMudancas(mudancas.gravar());
 
   const passos = [`O teste nasceu vermelho. Rode: npm test -- ${fatia.kebab}`];
-  if (spec === "NNN") passos.push("Troque NNN, no describe do teste, pelo número da spec (atividade 08).");
-  passos.push("Escreva os critérios [n.n] da spec no teste, um de cada vez, e só depois o código (atividade 09).");
+  passos.push(
+    `O teste traz os critérios do ${caso.codigo} · ${caso.nome}, da spec ${caso.spec}. Complete o primeiro e faça-o passar; depois troque o próximo test.todo por test (atividade 09).`,
+  );
   passos.push(
     semRota
       ? `Chame o caso de uso pela fachada em packages/modules/${modulo.kebab}/publico/index.ts: é por ela que o outro módulo avisa.`
@@ -62,7 +66,8 @@ function conferirNomes([modulo, fatia], semRota) {
       .map(([qual, conferido]) => `"${qual === "modulo" ? modulo : fatia}" não serve como nome: ${conferido.motivo}.`);
     const sugestoes = Object.values(conferidos).map((c) => (c.ok ? c.nome : c.sugestao));
     const dica = sugestoes.every(Boolean) ? `\nTente: npm run novo:fatia -- ${sugestoes.join("/")}${semRota ? " --sem-rota" : ""}` : "";
-    throw new ErroDeUso(motivos.join("\n") + dica);
+    const curto = conferidos.modulo.ok && fatia.length > 40 ? `\nBasta um nome curto, com o número do caso de uso depois: npm run novo:fatia -- ${modulo}/<nome-curto> UC01` : "";
+    throw new ErroDeUso(motivos.join("\n") + (dica || curto));
   }
   if (!existsSync(join(RAIZ, "packages/modules", modulo, "module.ts"))) {
     const existentes = readdirSync(join(RAIZ, "packages/modules"), { withFileTypes: true }).filter((e) => e.isDirectory());
@@ -74,15 +79,40 @@ function conferirNomes([modulo, fatia], semRota) {
   return [formas(modulo), formas(fatia)];
 }
 
-/** O número da spec que cita a operação ou a fatia, quando só uma cita. */
-function specQueCita(fatia) {
-  const pasta = join(RAIZ, "specs");
-  if (!existsSync(pasta)) return null;
-  const citam = readdirSync(pasta).filter((nome) => {
-    const arquivo = join(pasta, nome, "spec.md");
-    return /^\d{3}-/.test(nome) && existsSync(arquivo) && new RegExp(`\\b(${fatia.camel}|${fatia.kebab})\\b`).test(readFileSync(arquivo, "utf8"));
+/** O caso de uso da fatia: o do número pedido ou, sem número, o que tem o nome dela. É da spec dele que saem os critérios do teste. */
+function acharCasoDeUso(modulo, fatia, numero, semRota) {
+  // O UC01 do exemplo não é o seu UC01.
+  const casos = casosDeUso().filter((caso) => !caso.doExemplo || caso.modulo === modulo.kebab);
+  if (casos.length === 0) throw new ErroDeUso("Ainda não há spec do seu projeto, e é dela que saem os critérios do teste. Rode npm run specs (atividade 08). Nada foi alterado.");
+  const doModulo = casos.filter((caso) => caso.modulo === modulo.kebab);
+  const candidatos = doModulo.length > 0 ? doModulo : casos;
+  const achado = numero
+    ? [...doModulo, ...casos].find(({ codigo }) => Number(codigo.slice(2)) === Number(numero.slice(2)))
+    : candidatos.find((caso) => caso.fatia === fatia.kebab);
+  if (achado) return achado;
+
+  const motivo = numero
+    ? `Nenhuma spec tem o ${numero.toUpperCase()}.`
+    : doModulo.length > 0
+      ? `Nenhum caso de uso do módulo ${modulo.kebab} se chama "${fatia.kebab}".`
+      : `Nenhuma spec é do módulo ${modulo.kebab}. Se falta gerar, rode npm run specs (atividade 08).`;
+  const chamada = `npm run novo:fatia -- ${modulo.kebab}/${fatia.kebab} ${candidatos[0].codigo}${semRota ? " --sem-rota" : ""}`;
+  throw new ErroDeUso(
+    `${motivo}\n${!numero && doModulo.length === 0 ? "Se ela já existe, com outro nome, diga" : "Diga"} de qual caso de uso é a fatia, com o número dele:\n` +
+      `${candidatos.map(({ codigo, nome, contexto }) => `  ${codigo}  ${nome} (${contexto})`).join("\n")}\nExemplo: ${chamada}\nNada foi alterado.`,
+  );
+}
+
+/** Os testes que nascem com a fatia: o primeiro critério, vermelho, e os outros à espera, com a frase da spec. */
+function criteriosNoTeste(caso, corpo) {
+  const [primeiro, ...outros] = caso.criterios.map(({ id, frase }) => JSON.stringify(`[${id}] ${frase}`));
+  return `  // Um critério de cada vez, na ordem: troque test.todo por test, escreva o que ele confere e veja-o falhar antes do código.
+  // O critério que outra fatia prova sai daqui.
+  test(${primeiro}, async () => {
+${corpo}
+    // Falta conferir o resto da frase: o que ficou gravado, o que a pessoa vê e o que a auditoria registrou.
   });
-  return citam.length === 1 ? citam[0].slice(0, 3) : null;
+${outros.map((nome) => `\n  test.todo(${nome});`).join("")}`.trimEnd();
 }
 
 /** Os esquemas Zod da entrada: corpo, parâmetros da rota e parâmetros da consulta. */
@@ -203,7 +233,7 @@ export function criar${fatia.pascal}Handler(): UseCase<${tipo}, ${fatia.pascal}R
   return {
     name: "${modulo.kebab}.${fatia.kebab}",
     scope: ${modulo.constante}_SCOPE,
-${leitura ? "    readOnly: true,\n" : ""}    // Quem pode usar, conforme a spec. Vazio recusa todo mundo.
+${leitura ? "    readOnly: true,\n" : ""}    // Quem pode usar: os atores do caso de uso. Vazio recusa todo mundo.
     allowedRoles: [],
     handle: async () => {
       throw new Error("A fatia ${fatia.kebab} ainda não foi implementada.");
@@ -250,7 +280,7 @@ ${resposta}
 `;
 }
 
-function teste(fatia, { metodo, caminho, status, temCorpo, parametros }, spec) {
+function teste(fatia, { metodo, caminho, status, temCorpo, parametros }, caso) {
   const uuid = "0193b2c0-0000-7000-8000-000000000001";
   const rota = caminho.replace(/\{(\w+)\}/g, (_, nome) => (parametros.find((p) => p.nome === nome)?.uuid ? uuid : nome));
   const pedido =
@@ -271,12 +301,13 @@ function montar(principal: Principal | null = aPrincipal()) {
   return { app, audit };
 }
 
-describe("spec ${spec} · ${fatia.kebab}", () => {
-  test("[n.n] escreva aqui o critério [n.n] da spec", async () => {
-    const { app } = montar();
+describe("spec ${caso.spec} · ${fatia.kebab} (${caso.codigo})", () => {
+${criteriosNoTeste(
+  caso,
+  `    const { app } = montar();
     const res = await app.request("${rota}"${pedido});
-    expect(res.status, "escreva aqui o critério [n.n] da spec").toBe(${status});
-  });
+    expect(res.status).toBe(${status});`,
+)}
 });
 `;
 }
@@ -302,17 +333,18 @@ export function criar${fatia.pascal}Handler(): UseCase<${fatia.pascal}Command, v
 `;
 }
 
-function testeSemRota(modulo, fatia, spec) {
+function testeSemRota(modulo, fatia, caso) {
   return `import { createInMemoryMediator } from "@projeto/core/testing";
 import { describe, expect, test } from "vitest";
 import { criar${fatia.pascal}Handler } from "./handler.ts";
 
-describe("spec ${spec} · ${fatia.kebab}", () => {
-  test("[n.n] escreva aqui o critério [n.n] da spec", async () => {
-    const { mediator } = createInMemoryMediator();
+describe("spec ${caso.spec} · ${fatia.kebab} (${caso.codigo})", () => {
+${criteriosNoTeste(
+  caso,
+  `    const { mediator } = createInMemoryMediator();
     const envio = mediator.send(criar${fatia.pascal}Handler(), {});
-    await expect(envio, "escreva aqui o critério [n.n] da spec").resolves.toBeUndefined();
-  });
+    await expect(envio).resolves.toBeUndefined();`,
+)}
 });
 `;
 }

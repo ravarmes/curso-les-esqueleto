@@ -1,4 +1,4 @@
-// A tela do exemplo (spec 001, critério [2.3]): catalogar e consultar, com cada recusa da API no lugar dela.
+// A tela do exemplo (spec 001): catalogar e consultar, com cada recusa da API no lugar dela.
 import type { ObraDto, Principal } from "@projeto/contract";
 import { type FormEvent, useState } from "react";
 import { catalogarObra, consultarObra } from "../api/acervo.ts";

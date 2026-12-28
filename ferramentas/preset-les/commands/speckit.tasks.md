@@ -17,8 +17,8 @@ Consider the user input before proceeding, if it is not empty. Write all content
 ## Outline
 
 1. **Find the spec.** `.specify/feature.json` says which folder is in use. It is not in Git: if it is missing, or if the user asks
-   for another spec, write the folder of that spec there, as `{ "feature_directory": "specs/NNN-<capacidade>" }`. If more than one
-   story could be meant, ask.
+   for another spec, write the folder of that spec there, as `{ "feature_directory": "specs/NNN-<contexto>" }`. If more than one
+   use case could be meant, ask.
 2. Run `{SCRIPT}` from the repository root and parse the JSON for `FEATURE_DIR` and `TASKS_TEMPLATE_CONTENT`.
 3. Read `spec.md` and `plan.md` in `FEATURE_DIR`, `AGENTS.md`, and the code of the module, if it exists.
 4. Write `FEATURE_DIR/tasks.md` following the structure of the template: contract and database, domain, slice, screen and
@@ -29,12 +29,12 @@ Consider the user input before proceeding, if it is not empty. Write all content
 
 - **The test comes first**: each behavior task names the test that must fail before the code that makes it pass.
 - **Format**: `- [ ] T001 Descrição com o caminho do arquivo (`[1.1]`)`. Every task cites the criteria it closes, and every criterion
-  of the story appears in at least one task.
+  of the use case appears in at least one task.
 - **Small tasks**: each one ends in a commit with the tests green.
 - **Use the project commands** instead of creating files by hand: `npm run novo:modulo -- <modulo>` and
   `npm run novo:fatia -- <modulo>/<caso-de-uso>`.
-- Write only `tasks.md`. Do not write code in this command.
+- Write only `tasks.md`. Do not write code, and do not edit `spec.md`, in this command.
 
 ## Done When
 
-- [ ] `tasks.md` covers every criterion of the story, and the student was told its path and the first task to do.
+- [ ] `tasks.md` covers every criterion of the use case, and the student was told its path and the first task to do.

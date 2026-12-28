@@ -1,21 +1,21 @@
 // Lê os critérios [n.n] das specs e os que os testes citam. Quem compara os dois é ferramentas/criterios.mjs.
 import ts from "typescript";
 
-const HISTORIA = /^###\s+Hist[óo]ria\s+(\d+)\s*[·—–:.-]*\s*(.*)$/i;
+const CASO_DE_USO = /^###\s+UC\s*0*(\d+)\s*[·—–:.-]*\s*(.*)$/i;
 const SPEC_CITADA = /\bspec[\s-]*(\d{3})\b/i;
 const SITUACAO = /^\*\*Situa[çc][ãa]o\*\*\s*:\s*(.*?)\s*$/i;
-const CRITERIO = /^\s*[-*]\s+(?:\*\*)?\[(\d+)\.(\d+)\](?:\*\*)?\s*(\(tela\))?/;
+const CRITERIO = /^\s*[-*]\s+(?:\*\*)?\[(\d+)\.(\d+)\](?:\*\*)?/;
 // Uma linha que começa com o número, mas de outro jeito: lista numerada, tabela, caixa de marcar. Ignorada, sumiria da conta.
 const QUASE_CRITERIO = /^\s*(?:(?:[-*+]|\d+[.)]|\|)\s*)?(?:\[[ xX]\]\s*)?[*_`]*\[(\d+)\.(\d+)\]/;
 const SITUACOES = ["Especificada", "Implementada"];
 
 /**
- * As histórias de uma spec, com a situação e os critérios. `erros` traz o que impede a conferência, com a linha.
- * @returns {{ historias: { numero: number, titulo: string, situacao: string | null, linha: number,
- *   criterios: { id: string, tela: boolean, linha: number }[] }[], erros: string[] }}
+ * Os casos de uso de uma spec, com a situação e os critérios. `erros` traz o que impede a conferência, com a linha.
+ * @returns {{ casos: { numero: number, titulo: string, situacao: string | null, linha: number,
+ *   criterios: { id: string, linha: number }[] }[], erros: string[] }}
  */
 export function lerCriterios(textoDaSpec) {
-  const historias = [];
+  const casos = [];
   const erros = [];
   const vistos = new Map();
   let atual = null;
@@ -26,11 +26,11 @@ export function lerCriterios(textoDaSpec) {
     if (/^\s*(```|~~~)/.test(texto)) emCodigo = emCodigo ? 0 : linha;
     if (emCodigo) return;
 
-    const historia = HISTORIA.exec(texto);
-    if (historia) {
-      atual = { numero: Number(historia[1]), titulo: historia[2].trim(), situacao: null, linha, criterios: [] };
-      if (historias.some((h) => h.numero === atual.numero)) erros.push(`linha ${linha}: a história ${atual.numero} aparece duas vezes`);
-      historias.push(atual);
+    const caso = CASO_DE_USO.exec(texto);
+    if (caso) {
+      atual = { numero: Number(caso[1]), titulo: caso[2].trim(), situacao: null, linha, criterios: [] };
+      if (casos.some((c) => c.numero === atual.numero)) erros.push(`linha ${linha}: o ${codigoDe(atual)} aparece duas vezes`);
+      casos.push(atual);
       return;
     }
     if (/^#{1,3}\s/.test(texto)) atual = null;
@@ -51,26 +51,31 @@ export function lerCriterios(textoDaSpec) {
     }
     const id = `${criterio[1]}.${criterio[2]}`;
     if (!atual) {
-      erros.push(`linha ${linha}: o critério [${id}] está fora de uma história ("### História ${criterio[1]} · …")`);
+      erros.push(`linha ${linha}: o critério [${id}] está fora de um caso de uso ("### UC${criterio[1].padStart(2, "0")} · …")`);
     } else if (Number(criterio[1]) !== atual.numero) {
-      erros.push(`linha ${linha}: o critério [${id}] está na história ${atual.numero}; o primeiro número é o da história`);
+      erros.push(`linha ${linha}: o critério [${id}] está no ${codigoDe(atual)}; o primeiro número é o do caso de uso`);
     } else if (vistos.has(id)) {
       erros.push(`linha ${linha}: o critério [${id}] já aparece na linha ${vistos.get(id)}`);
     } else {
       vistos.set(id, linha);
-      atual.criterios.push({ id, tela: Boolean(criterio[3]), linha });
+      atual.criterios.push({ id, linha });
     }
   });
 
   if (emCodigo) erros.push(`linha ${emCodigo}: o bloco de código aberto aqui não fecha, e o resto do arquivo não é lido`);
-  if (historias.length === 0) erros.push('nenhuma história encontrada; cada uma começa com "### História 1 · …"');
-  for (const h of historias) {
-    if (h.situacao === null) {
-      erros.push(`linha ${h.linha}: falta a situação da história ${h.numero} ("**Situação**: Especificada")`);
+  if (casos.length === 0) erros.push('nenhum caso de uso encontrado; cada um começa com "### UC01 · …"');
+  for (const caso of casos) {
+    if (caso.situacao === null) {
+      erros.push(`linha ${caso.linha}: falta a situação do ${codigoDe(caso)} ("**Situação**: Especificada")`);
     }
-    if (h.criterios.length === 0) erros.push(`linha ${h.linha}: a história ${h.numero} não tem critério "- **[${h.numero}.1]** …"`);
+    if (caso.criterios.length === 0) erros.push(`linha ${caso.linha}: o ${codigoDe(caso)} não tem critério "- **[${caso.numero}.1]** …"`);
   }
-  return { historias, erros };
+  return { casos, erros };
+}
+
+/** UC03, como no VargasCode CASE. */
+export function codigoDe({ numero }) {
+  return `UC${String(numero).padStart(2, "0")}`;
 }
 
 /**
@@ -163,7 +168,7 @@ function expandir(nome) {
     ids.add(`${h1}.${c1}`);
     if (h2 === undefined) continue;
     ids.add(`${h2}.${c2}`);
-    // O intervalo só faz sentido dentro de uma história: [1.2]-[1.5].
+    // O intervalo só faz sentido dentro de um caso de uso: [1.2]-[1.5].
     if (h1 === h2) for (let c = Number(c1); c < Number(c2); c++) ids.add(`${h1}.${c}`);
   }
   return [...ids];

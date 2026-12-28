@@ -10,6 +10,7 @@ const DO_EXEMPLO = [
   "packages/contract/src/acervo.ts",
   "contracts/openapi/paths/acervo.yaml",
   "contracts/db/migrations/0002_acervo.sql",
+  "docs/case/exemplo-acervo.json",
   "specs/001-exemplo-acervo",
   "apps/api-node/src/acervo.e2e.test.ts",
   "apps/web/src/api/acervo.ts",

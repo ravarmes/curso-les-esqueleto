@@ -7,15 +7,15 @@ import { criteriosNosTestes, criteriosQuePassaram, lerCriterios } from "./lib/cr
 
 const SPEC = `# Especificação
 
-### História 1 · Emprestar exemplar
+### UC01 · Emprestar exemplar
 
 **Situação**: Implementada
 
 - **[1.1]** **Dado** …
 - **[1.2]** **Dado** …
-- **[1.3]** (tela) **Dado** …
+- **[1.3]** **Dado** …
 
-### História 2 · Devolver exemplar
+### UC02 · Devolver exemplar
 
 **Situação**: Especificada
 
@@ -29,15 +29,15 @@ const SPEC = `# Especificação
 const citados = (codigo) => Object.fromEntries([...criteriosNosTestes(codigo).porSpec].map(([s, ids]) => [s, [...ids].sort()]));
 
 describe("os critérios da spec", () => {
-  test("lê as histórias, a situação, os critérios e a marca (tela), também com CRLF", () => {
+  test("lê os casos de uso, a situação e os critérios, também com CRLF", () => {
     for (const texto of [SPEC, SPEC.replaceAll("\n", "\r\n")]) {
-      const { historias, erros } = lerCriterios(texto);
+      const { casos, erros } = lerCriterios(texto);
       expect(erros).toEqual([]);
-      expect(historias.map((h) => [h.numero, h.titulo, h.situacao])).toEqual([
+      expect(casos.map((c) => [c.numero, c.titulo, c.situacao])).toEqual([
         [1, "Emprestar exemplar", "Implementada"],
         [2, "Devolver exemplar", "Especificada"],
       ]);
-      expect(historias[0].criterios.map((c) => [c.id, c.tela])).toEqual([["1.1", false], ["1.2", false], ["1.3", true]]);
+      expect(casos[0].criterios.map((c) => c.id)).toEqual(["1.1", "1.2", "1.3"]);
     }
   });
 
@@ -46,17 +46,17 @@ describe("os critérios da spec", () => {
     expect(lerCriterios(SPEC.replace("Implementada", "implementado")).erros).toEqual([expect.stringMatching(/linha 5.*"implementado"/)]);
   });
 
-  test("critério repetido, na história errada ou fora de uma história é erro", () => {
+  test("critério repetido, no caso de uso errado ou fora de um caso de uso é erro", () => {
     expect(lerCriterios(SPEC.replace("[1.2]** ", "[1.1]** ")).erros).toEqual([expect.stringMatching(/linha 8.*já aparece na linha 7/)]);
-    expect(lerCriterios(SPEC.replace("[2.1]", "[1.4]")).erros[0]).toMatch(/linha 15.*história 2/);
-    expect(lerCriterios("## Critérios\n- **[1.1]** x").erros[0]).toMatch(/fora de uma história/);
+    expect(lerCriterios(SPEC.replace("[2.1]", "[1.4]")).erros[0]).toMatch(/linha 15.*UC02/);
+    expect(lerCriterios("## Critérios\n- **[1.1]** x").erros[0]).toMatch(/fora de um caso de uso/);
   });
 
   test("critério escrito de outro jeito e bloco de código sem fechar são erro, em vez de sumir da conta", () => {
     for (const outro of ["2. **[1.2]**", "- [ ] **[1.2]**", "- __[1.2]__", "| [1.2] |", "**[1.2]**"]) {
       expect(lerCriterios(SPEC.replace("- **[1.2]**", outro)).erros, outro).toEqual([expect.stringMatching(/linha 8.*"- \*\*\[1\.2\]\*\*/)]);
     }
-    expect(lerCriterios(SPEC.replace("### História 2", "```\n### História 2")).erros).toEqual([expect.stringMatching(/linha 11.*não fecha/)]);
+    expect(lerCriterios(SPEC.replace("### UC02", "```\n### UC02")).erros).toEqual([expect.stringMatching(/linha 11.*não fecha/)]);
     expect(lerCriterios(SPEC.replace("**Dado** …", "**Dado** o mesmo de [1.1]")).erros).toEqual([]);
   });
 });
@@ -109,40 +109,40 @@ describe("a conferência", () => {
   }
   const TESTE = "packages/modules/circulacao/a.test.ts";
 
-  test("história Implementada com critério sem teste falha e diz qual; a Especificada e a de tela não são cobradas", () => {
+  test("caso de uso Implementada com critério sem teste falha e diz qual; o Especificada não é cobrado", () => {
     const { falhas, total, cobertos } = conferirCriterios(
-      projeto({ "specs/002-circulacao/spec.md": SPEC, [TESTE]: `describe("spec 002", () => { test("[1.1] a", () => {}); });` }),
+      projeto({ "specs/002-circulacao/spec.md": SPEC, [TESTE]: `describe("spec 002", () => { test("[1.1] [1.3] a", () => {}); });` }),
     );
     expect(falhas).toEqual([expect.stringMatching(/spec 002.*\[1\.2\].*linha 8/)]);
-    expect([cobertos, total]).toEqual([1, 2]);
+    expect([cobertos, total]).toEqual([2, 3]);
   });
 
-  test("com todos os testes passa, e avisa do critério que não existe e da história que já pode ser marcada", () => {
+  test("com todos os testes passa, e avisa do critério que não existe e do caso de uso que já pode ser marcado", () => {
     const { falhas, avisos } = conferirCriterios(
       projeto({
         "specs/002-circulacao/spec.md": SPEC,
-        [TESTE]: `describe("spec 002", () => { test("[1.1]-[1.2] a", () => {}); test("[2.1] [9.9] b", () => {}); });`,
+        [TESTE]: `describe("spec 002", () => { test("[1.1]-[1.3] a", () => {}); test("[2.1] [9.9] b", () => {}); });`,
       }),
     );
     expect(falhas).toEqual([]);
-    expect(avisos).toEqual([expect.stringMatching(/\[9\.9\]/), expect.stringMatching(/história 2.*Implementada/)]);
+    expect(avisos).toEqual([expect.stringMatching(/\[9\.9\]/), expect.stringMatching(/UC02.*Implementada/)]);
   });
 
   test("no verificar, só conta o teste que rodou e passou", () => {
     const raiz = projeto({
       "specs/002-circulacao/spec.md": SPEC,
-      [TESTE]: `describe("spec 002", () => { test("[1.1] a", () => {}); test.skipIf(true)("[1.2] b", () => {}); });`,
+      [TESTE]: `describe("spec 002", () => { test("[1.1] [1.3] a", () => {}); test.skipIf(true)("[1.2] b", () => {}); });`,
     });
     const caso = (title, status) => ({ title, status, ancestorTitles: ["spec 002 · emprestar"] });
-    const passaram = criteriosQuePassaram({ testResults: [{ assertionResults: [caso("[1.1] a", "passed"), caso("[1.2] b", "skipped")] }] });
+    const passaram = criteriosQuePassaram({ testResults: [{ assertionResults: [caso("[1.1] [1.3] a", "passed"), caso("[1.2] b", "skipped")] }] });
     expect(conferirCriterios(raiz).falhas).toEqual([]);
     expect(conferirCriterios(raiz, passaram).falhas).toEqual([expect.stringMatching(/\[1\.2\] não rodou ou não passou/)]);
   });
 
-  test("a história Especificada mostra quantos critérios já têm teste", () => {
+  test("o caso de uso Especificada mostra quantos critérios já têm teste", () => {
     const especificada = SPEC.replace("Implementada", "Especificada");
     const { linhas } = conferirCriterios(projeto({ "specs/002-circulacao/spec.md": especificada, [TESTE]: `describe("spec 002", () => { test("[1.1] a", () => {}); });` }));
-    expect(linhas).toEqual(["spec 002: 0 de 2 histórias implementadas; 1 de 3 critérios com teste nas que ainda estão como Especificada"]);
+    expect(linhas).toEqual(["spec 002: 0 de 2 casos de uso implementados; 1 de 4 critérios com teste nos que ainda estão como Especificada"]);
   });
 
   test("sem specs nem testes não falha; pasta sem número falha", () => {

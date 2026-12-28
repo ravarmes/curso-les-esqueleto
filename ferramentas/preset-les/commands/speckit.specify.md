@@ -1,9 +1,9 @@
 ---
-description: "Especifica um caso de uso em specs/NNN-<capacidade>/spec.md, com critérios [n.n]"
+description: "Lê um caso de uso do VargasCode CASE e pergunta o que falta nele antes do plano"
 handoffs:
   - label: Fazer o plano
     agent: speckit.plan
-    prompt: Faça o plano desta história
+    prompt: Faça o plano deste caso de uso
 ---
 
 ## User Input
@@ -12,40 +12,50 @@ handoffs:
 $ARGUMENTS
 ```
 
-The user input names the use case to specify. If it is empty, ask which one. Write all content in Brazilian Portuguese.
+The user input names one use case, by number (`UC03`) or by name. If it is empty, ask which one. Answer in Brazilian Portuguese.
+
+**You do not write the spec.** The use case, with its flows and acceptance criteria, is written by the student in VargasCode CASE.
+`npm run specs` copies it from the JSON in `docs/case/` to `specs/NNN-<contexto>/spec.md`. Your job is to find what is missing or
+ambiguous in it and ask.
 
 ## Outline
 
-1. **Read first**: `AGENTS.md`, `/memory/constitution.md`, the requirements document in `docs/requisitos/`, the domain model in
-   `docs/dominio.md`, the use cases in `docs/analise/`, every ADR listed in `docs/adr/README.md` and the operations of the module
-   in `contracts/openapi/`. If the requirements document or the use case cannot be found or read, stop and say which file is
-   missing.
-2. **Choose the folder**, one per capability. If a spec of the same capability already exists in `specs/`, the use case enters it
-   as a new story, with the next story number. Create a new `specs/NNN-<capacidade>/` only for a new capability, with the next
-   three-digit number and the words of the domain model, in Portuguese without accents.
+1. **Run `npm run criterios`.** If it says that a spec differs from the CASE or was not generated yet, stop and tell the student to
+   save the Backup JSON in `docs/case/` and run `npm run specs`.
+2. **Find the use case**: the heading `### UCnn · <nome>` in one of the `specs/*/spec.md`. If it is in none of them, stop: run
+   `npm run specs` and show the student the warning that says why it was left out.
 3. **Save the folder** in `.specify/feature.json`, because the plan and the tasks look for it there:
 
    ```json
-   { "feature_directory": "specs/NNN-<capacidade>" }
+   { "feature_directory": "specs/NNN-<contexto>" }
    ```
 
-4. **Write `spec.md`** following the structure of `.specify/templates/overrides/spec-template.md` exactly: one
-   `### História N · <caso de uso>` per use case, with `**Situação**: Especificada`, and the criteria as
-   `- **[N.M]** **Dado** … **quando** … **então** …`.
-5. **Run `npm run criterios`**. It must list the new story and all of its criteria, without errors.
+4. **Read**: the whole `spec.md`, `AGENTS.md`, `/memory/constitution.md`, the requirements document in `docs/requisitos/`,
+   `docs/dominio.md`, every ADR listed in `docs/adr/README.md` and the operations of the module in `contracts/openapi/`.
+5. **Look for problems** in this use case, in this order:
+   - a step that can fail and has no alternative flow, or a flow with no criterion;
+   - a criterion without concrete values, or whose result nobody could observe;
+   - a rule `RN-nn` with a limit that no criterion checks on both sides, two rules that disagree, or a rule that is missing in the
+     requirements document;
+   - who may not do it, and what the system does then;
+   - a word that is not in the glossary, or two words for the same thing;
+   - an HTTP code, a route, a table or a class in the text of the use case: that belongs to the plan;
+   - an operation, a field or an error that the contract lacks.
+6. **Ask.** A numbered list, the most important first, at most seven items. For each one: the criterion or step, the question, the
+   answer you suggest, and where the answer goes:
+   - **CASE**, when it changes what a person notices in the system. Say which field to change: a flow, a criterion or a rule;
+   - **contrato**, when a file in `contracts/` lacks something. Say the file;
+   - **plano**, when it only changes how the system is built. The student repeats the answer when asking for the plan.
+
+   End with the next step. If any answer goes to the CASE: change it there, save the Backup JSON over the file in `docs/case/`, run
+   `npm run specs` and call this command again. If there is nothing to ask, say that the use case is ready for the plan.
 
 ## Rules
 
-- Never invent a business rule: every `RN-nn` in the spec exists in the requirements document. If a rule is missing or two of them
-  disagree, ask.
-- Criteria are concrete: real values and an observable result. HTTP status codes and `/problems/...` types belong in the criteria,
-  because the contract already declares them. Every alternative flow of the use case has at least one criterion, and each criterion
-  cites its `RN-nn` when there is one.
-- If the contract lacks an operation, a field or an error that a criterion needs, list what is missing instead of inventing it.
-- Never change a criterion of a story whose situation is `Implementada`.
-- Write only `spec.md` and `.specify/feature.json`. Do not write code, contracts, plans or checklists in this command.
+- Write only `.specify/feature.json`. Never create or edit a `spec.md`, the JSON of the CASE, a contract, a plan or code.
+- Never decide for the student. A suggested answer is a suggestion, and an invented rule is a defect.
+- Do not ask what the documents already answer.
 
 ## Done When
 
-- [ ] The story is in `spec.md`, `npm run criterios` reads it, and the student was told its path, the open questions and what is
-      missing in the contract, if anything is.
+- [ ] The student has the list of questions, each one with where the answer goes, or was told that the use case is ready for the plan.
