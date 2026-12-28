@@ -163,3 +163,8 @@ do front, com o endereço da API. Copie para lá a pasta `apps/web/src/api/` e o
 - **Fronteiras falhou.** A mensagem traz a regra e os dois arquivos. A explicação de cada regra está em
   [`docs/nucleo.md`](docs/nucleo.md#as-fronteiras).
 - **Vários arquivos de teste caem ao mesmo tempo.** Quase sempre é uma migration com erro. `npm test -- migrations` diz qual.
+
+## Licença
+
+O esqueleto tem a licença MIT, que está no arquivo [`LICENSE`](LICENSE). Você pode usar, mudar e publicar o seu projeto a partir
+dele; só mantenha esse arquivo no repositório.
