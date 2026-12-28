@@ -27,11 +27,14 @@ Consider the user input before proceeding, if it is not empty. Write all content
    decisions already there stay.
 3. Run `{SCRIPT}` from the repository root and parse the JSON for `FEATURE_SPEC`, `IMPL_PLAN` and `FEATURE_DIR`.
 4. Read `FEATURE_SPEC`, `AGENTS.md`, `/memory/constitution.md`, `docs/dominio.md`, every ADR listed in `docs/adr/README.md`,
-   and the files of the module in `contracts/openapi/` and `contracts/db/migrations/`. Read the module code, if it exists.
+   the non-functional requirements of the document in `docs/requisitos/`, and the files of the module in `contracts/openapi/` and
+   `contracts/db/migrations/`. Read the module code, if it exists.
 5. Write `IMPL_PLAN` following the structure of its template:
    - **Contratos e decisões**: the operations, errors and tables the slice uses, and the ADRs that apply, with what each one
      requires here. If the contract lacks something, say exactly what and in which file. The contract changes there first.
-   - **Estrutura e fronteiras**: in which aggregate or value object each `RN-nn` lives, the slices, and whether the slice asks
+   - **Requisitos não funcionais**: for each `RNFnn` in the spec, how the slice meets it and what proves it: a test, a measurement
+     with its command, or an automatic check. If meeting it takes an architecture decision that no ADR records, ask for the ADR.
+   - **Estrutura e fronteiras**: in which aggregate or value object each `RN-nn` of the spec lives, the slices, and whether the slice asks
      another module (through its facade, in `prepare`, before the transaction) or notifies it (after the `COMMIT`).
    - **Estratégia de testes**: one table row for each criterion of the use case: what the API answers (HTTP status and
      `/problems/...` type, as declared in the contract), the lowest level that proves it, and the limit values, with one value on

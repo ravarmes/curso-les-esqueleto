@@ -133,7 +133,7 @@ function planejar(raiz, arquivos, avisos) {
   const porSlug = new Map();
   let deFora = 0;
   for (const arquivo of arquivos) {
-    const { casos, regras, ficaram } = lerProjeto(raiz, arquivo, anterioresDe(specs, arquivo, arquivos), avisos);
+    const { casos, regras, naoFuncionais, ficaram } = lerProjeto(raiz, arquivo, anterioresDe(specs, arquivo, arquivos), avisos);
     deFora += ficaram;
     for (const caso of casos) {
       const slug = emKebab(caso.contexto);
@@ -151,7 +151,7 @@ function planejar(raiz, arquivos, avisos) {
         throw new ErroDeUso(`No CASE, o mesmo contexto está escrito de dois jeitos: "${existente.nome}" e "${caso.contexto}". Escolha um. Nada foi alterado.`);
       }
       if (existente) existente.casos.push(caso);
-      else porSlug.set(slug, { nome: caso.contexto, slug, arquivo, regras, casos: [caso] });
+      else porSlug.set(slug, { nome: caso.contexto, slug, arquivo, regras, naoFuncionais, casos: [caso] });
     }
   }
 
@@ -297,7 +297,7 @@ function lerProjeto(raiz, arquivo, anterioresDoCaso, avisos) {
   if (semEnunciado.length > 0) avisos.push(`${lista(semEnunciado)}: citada num critério, mas sem enunciado no Documento de Requisitos.`);
   const semCriterio = [...regras.keys()].filter((id) => !citadas.has(id)).sort();
   if (casos.length > 0 && semCriterio.length > 0) avisos.push(`${lista(semCriterio)}: está no Documento de Requisitos, mas nenhum critério cita.`);
-  return { casos: casos.sort((a, b) => a.numero - b.numero), regras, ficaram };
+  return { casos: casos.sort((a, b) => a.numero - b.numero), regras, naoFuncionais: naoFuncionaisDoDocumento(projeto), ficaram };
 }
 
 function oQueFalta(useCase, caso) {
@@ -358,22 +358,40 @@ function regrasCitadas(texto) {
   return [...ids];
 }
 
-/** Os enunciados "RN-01 — …" que a atividade 01 põe no campo de regra de cada requisito. */
+/** A lista Regras de Negócio do CASE. Num projeto de antes dela, os enunciados "RN-01 — …" digitados nos requisitos. */
 function regrasDoDocumento(projeto) {
+  const regras = new Map();
+  for (const { id, statement, type } of projeto.requirementsDoc.businessRules ?? []) {
+    if (/\d/.test(id) && limpo(statement)) regras.set(idDaRegra(id), { enunciado: limpo(statement), tipo: limpo(type).toLowerCase() });
+  }
   const textos = [
     ...(projeto.requirementsDoc.functionalCategories ?? []).flatMap((c) => c.requirements ?? []).map((r) => r.nonFunctionalNotes),
     ...(projeto.domainConcepts ?? []).map((c) => c.notes),
   ];
-  const regras = new Map();
   for (const linha of textos.flatMap((texto) => String(texto ?? "").split(/\r?\n/))) {
     const [, id, enunciado] = /^[\s•*·-]*(RN\s*[-–—]?\s*\d+)\s*[—–:.-]\s*(\S.*)$/i.exec(linha) ?? [];
-    if (id && !regras.has(idDaRegra(id))) regras.set(idDaRegra(id), limpo(enunciado));
+    if (id && !regras.has(idDaRegra(id))) regras.set(idDaRegra(id), { enunciado: limpo(enunciado), tipo: "" });
   }
   return regras;
 }
 
-function escreverSpec({ nome, modulo, arquivo, casos, regras }, situacoes) {
+/** Os requisitos não funcionais que o CASE liga a um requisito, com os requisitos em que cada um pesa. */
+function naoFuncionaisDoDocumento(projeto) {
+  const requisitos = (projeto.requirementsDoc.functionalCategories ?? []).flatMap((c) => c.requirements ?? []);
+  return (projeto.requirementsDoc.supplementaryRequirements ?? [])
+    .map((rnf) => ({
+      id: limpo(rnf.id),
+      categoria: limpo(rnf.category).toLowerCase(),
+      texto: semPonto(rnf.description) || semPonto(rnf.name),
+      medida: semPonto(rnf.measure),
+      requisitos: requisitos.filter((r) => r.supplementaryIds?.includes(rnf.id)).map((r) => r.id),
+    }))
+    .filter(({ texto, requisitos: ligados }) => texto && ligados.length > 0);
+}
+
+function escreverSpec({ nome, modulo, arquivo, casos, regras, naoFuncionais }, situacoes) {
   const citadas = [...new Set(casos.flatMap((caso) => caso.criterios.flatMap((c) => c.regras)))].filter((id) => regras.has(id)).sort();
+  const pesam = naoFuncionais.filter((rnf) => rnf.requisitos.some((id) => casos.some((caso) => caso.requisitos.includes(id))));
   return `# Especificação: ${nome}
 
 ${MARCA}, a partir de ${arquivo}.
@@ -385,8 +403,13 @@ ${MARCA}, a partir de ${arquivo}.
 ## Casos de uso
 
 ${casos.map((caso) => escreverCaso(caso, situacoes.get(caso.numero) ?? "Especificada")).join("\n\n")}
-${citadas.length > 0 ? `\n## Regras de negócio\n\n${citadas.map((id) => `- \`${id}\`: ${regras.get(id)}`).join("\n")}\n` : ""}`;
+${secao("Regras de negócio", citadas.map((id) => escreverRegra(id, regras.get(id))))}${secao("Requisitos não funcionais", pesam.map(escreverNaoFuncional))}`;
 }
+
+const secao = (titulo, itens) => (itens.length > 0 ? `\n## ${titulo}\n\n${itens.join("\n")}\n` : "");
+const entreParenteses = (texto) => (texto ? ` (${texto})` : "");
+const escreverRegra = (id, { enunciado, tipo }) => `- \`${id}\`${entreParenteses(tipo)}: ${enunciado}`;
+const escreverNaoFuncional = ({ id, categoria, texto, medida }) => `- \`${id}\`${entreParenteses(categoria)}: ${texto}.${medida ? ` Como se confere: ${medida}.` : ""}`;
 
 function escreverCaso(caso, situacao) {
   const cabecalho = [

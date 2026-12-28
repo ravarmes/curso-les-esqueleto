@@ -400,6 +400,29 @@ test("o contexto que mudou de nome continua no módulo que já existe", () => {
   expect(casosDeUso(raiz).map(({ codigo, modulo }) => [codigo, modulo])).toEqual([["UC03", "emprestimos"], ["UC04", "circulacao"]]);
 });
 
+test("a regra vem da lista do CASE, com o tipo, e o requisito não funcional entra na spec do requisito em que pesa", () => {
+  const requirementsDoc = {
+    functionalCategories: [
+      { requirements: [{ id: "RF13", businessRuleIds: ["RN-01"], supplementaryIds: ["RNF02"], nonFunctionalNotes: "RN-01 — texto antigo.\nRN-03 — só no campo antigo." }, { id: "RF20", supplementaryIds: ["RNF01"] }] },
+    ],
+    businessRules: [
+      { id: "RN-01", statement: "Aluno com multa não retira exemplar.", type: "Restrição" },
+      { id: "RN-02", statement: "O prazo é de 14 dias." },
+    ],
+    supplementaryRequirements: [
+      { id: "RNF01", category: "Segurança", name: "Senha", description: "A senha expira." },
+      { id: "RNF02", category: "Desempenho", name: "Balcão", description: "O empréstimo não segura a fila.", measure: "95% em até 1 segundo." },
+      { id: "RNF03", category: "Implementação", name: "Fronteiras", description: "Vale para o sistema todo." },
+    ],
+  };
+  const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03", { acceptanceCriteria: [criterio(1, "main", { rules: "RN-01, RN-02, RN-03" }), criterio(2, "FA1")] })], { requirementsDoc }) });
+  expect(gerarSpecs(raiz).avisos).toEqual([]);
+  expect(ler(raiz)).toMatch(
+    /## Regras de negócio\n\n- `RN-01` \(restrição\): Aluno com multa não retira exemplar\.\n- `RN-02`: O prazo é de 14 dias\.\n- `RN-03`: só no campo antigo\.\n\n## Requisitos não funcionais\n\n- `RNF02` \(desempenho\): O empréstimo não segura a fila\. Como se confere: 95% em até 1 segundo\.\n$/,
+  );
+  expect(conferirSpecs(raiz)).toEqual([]);
+});
+
 test("número solto no campo Regra só é regra logo depois de outra", () => {
   const citadas = (rules) => {
     const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03", { alternativeFlows: [], acceptanceCriteria: [criterio(1, "main", { rules })] })]) });

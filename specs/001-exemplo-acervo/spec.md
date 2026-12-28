@@ -81,5 +81,9 @@
 
 ## Regras de negócio
 
-- `RN-01`: o ISBN é opcional; quando informado, tem 10 ou 13 dígitos e o dígito verificador certo.
-- `RN-02`: não há duas obras com o mesmo ISBN.
+- `RN-01` (restrição): O ISBN é opcional; quando informado, tem 10 ou 13 dígitos e o dígito verificador certo.
+- `RN-02` (restrição): Não há duas obras com o mesmo ISBN.
+
+## Requisitos não funcionais
+
+- `RNF01` (segurança): Toda mudança no acervo e toda tentativa negada ficam registradas, com quem fez, quando e o quê. Como se confere: O teste de cada fatia que muda o acervo confere o registro.

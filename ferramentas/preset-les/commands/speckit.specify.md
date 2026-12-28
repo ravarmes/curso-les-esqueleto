@@ -38,14 +38,16 @@ ambiguous in it and ask.
    - a step that can fail and has no alternative flow, or a flow with no criterion;
    - a criterion without concrete values, or whose result nobody could observe;
    - a rule `RN-nn` with a limit that no criterion checks on both sides, two rules that disagree, or a rule that is missing in the
-     requirements document;
+     list of business rules of the CASE;
+   - a non-functional requirement `RNFnn` without a measure that someone could check;
    - who may not do it, and what the system does then;
    - a word that is not in the glossary, or two words for the same thing;
    - an HTTP code, a route, a table or a class in the text of the use case: that belongs to the plan;
    - an operation, a field or an error that the contract lacks.
 6. **Ask.** A numbered list, the most important first, at most seven items. For each one: the criterion or step, the question, the
    answer you suggest, and where the answer goes:
-   - **CASE**, when it changes what a person notices in the system. Say which field to change: a flow, a criterion or a rule;
+   - **CASE**, when it changes what a person notices in the system. Say which field to change: a flow, a criterion, a
+     rule or a non-functional requirement;
    - **contrato**, when a file in `contracts/` lacks something. Say the file;
    - **plano**, when it only changes how the system is built. The student repeats the answer when asking for the plan.
 

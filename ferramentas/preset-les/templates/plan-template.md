@@ -7,6 +7,8 @@
 - **Contratos**: [operações em `contracts/openapi/` e migrations em `contracts/db/migrations/` que a fatia usa; o que
   falta neles muda lá, antes do código]
 - **ADRs aplicadas**: [número e título de cada ADR de `docs/adr/` que a fatia segue, e o que ela obriga aqui]
+- **Requisitos não funcionais**: [nenhum; ou cada `RNFnn` da spec, como a fatia o atende e o que o prova: um teste, uma medição
+  ou uma verificação automática]
 
 ## 2. Estrutura e fronteiras
 
