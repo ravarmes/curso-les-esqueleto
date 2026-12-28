@@ -281,6 +281,7 @@ function lerProjeto(raiz, arquivo, anterioresDoCaso, avisos) {
       avisos.push(`o ${codigo} (${caso.nome}) ficou de fora: ${falta}`);
       continue;
     }
+    if (!caso.principal.some(({ acao }) => acao)) avisos.push(`no ${codigo} (${caso.nome}), o fluxo principal ainda não tem passos.`);
     const semOrigem = caso.criterios.filter((c) => c.origem === null).map(({ id }) => `[${id}]`);
     // Pelo fluxo, e não pelo código dele: num projeto antigo, dois fluxos podem ter o mesmo código.
     const cobertos = new Set(caso.criterios.map((c) => c.fluxo));

@@ -306,6 +306,12 @@ test("dois fluxos com o mesmo código não se cobrem um ao outro", () => {
   expect(avisos.filter((aviso) => aviso.includes("ainda não tem critério"))).toEqual(["no UC03 (Emprestar exemplar), o fluxo 2a (Limite atingido) ainda não tem critério."]);
 });
 
+test("caso de uso sem passos no fluxo principal ganha um aviso", () => {
+  const { avisos, escritas } = gerarSpecs(projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03", { mainFlow: [{ stepNumber: 1, action: " " }] })]) }));
+  expect(escritas).toEqual([SPEC]);
+  expect(avisos).toContain("no UC03 (Emprestar exemplar), o fluxo principal ainda não tem passos.");
+});
+
 test("o Dado concorda com o que vem depois e não se repete", () => {
   const dados = ["Dadas várias obras", "alguns alunos", "Dados vários alunos", "dados inválidos", "Dada uma obra"];
   const caso = casoDeUso("03", { acceptanceCriteria: dados.map((given, i) => criterio(i + 1, i === 0 ? "main" : "FA1", { given })) });

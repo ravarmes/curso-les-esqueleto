@@ -26,11 +26,11 @@ Se um critério de um caso de uso `Implementada` mudar no CASE, o `npm run specs
 `[3.2]` é o critério 2 do UC03: no CASE, na spec, no plano, na tarefa e no nome do teste.
 
 ```text
-CASE        UC03 Emprestar exemplar, critério [3.2], do fluxo alternativo 4a
-spec.md     - **[3.2]** **Dado** um aluno com 3 empréstimos, **quando** a bibliotecária registra o 4º, **então** o sistema recusa …
-plan.md     | `[3.2]` | `409 /problems/limite-de-emprestimos` | …
-teste       describe("spec 002 · emprestar-exemplar (UC03)", …)
-              test("[3.2] o 4º empréstimo é recusado e nada muda", …)
+CASE        UC03 Devolver exemplar, critério [3.2], do fluxo alternativo 2a
+spec.md     - **[3.2]** **Dado** um exemplar com 3 dias de atraso, **quando** ele é devolvido, **então** nasce uma multa de R$ 3,00 …
+plan.md     | `[3.2]` | `200`, com a multa | …
+teste       describe("spec 002 · devolver-exemplar (UC03)", …)
+              test("[3.2] três dias de atraso geram multa de R$ 3,00", …)
 ```
 
 É por ele que o `npm run criterios` sabe o que falta.

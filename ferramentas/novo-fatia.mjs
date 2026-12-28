@@ -10,7 +10,7 @@ import { casosDeUso } from "./lib/specs.mjs";
 
 const USO = `Use: npm run novo:fatia -- <modulo>/<caso-de-uso>
 Exemplo: npm run novo:fatia -- circulacao/emprestar-exemplar
-Se a fatia não tem o nome do caso de uso, diga o número dele: npm run novo:fatia -- circulacao/emprestar-exemplar UC03
+Se a fatia não tem o nome do caso de uso, diga o número dele: npm run novo:fatia -- circulacao/emprestar UC01
 Sem rota, para a fatia que reage a um evento de outro módulo: npm run novo:fatia -- <modulo>/<caso-de-uso> --sem-rota`;
 
 await comando(async (args) => {

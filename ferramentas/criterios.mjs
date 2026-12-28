@@ -60,6 +60,7 @@ export function conferirCriterios(raiz = RAIZ, passaram = null) {
     let comTeste = 0;
     let faltam = 0;
     let especificados = 0;
+    const emAndamento = [];
     for (const caso of casos) {
       const semTeste = caso.criterios.filter((c) => !provado(c.id));
       if (caso.situacao === "Implementada") {
@@ -72,6 +73,10 @@ export function conferirCriterios(raiz = RAIZ, passaram = null) {
       } else {
         especificados += caso.criterios.length;
         faltam += semTeste.length;
+        // Só o caso de uso que já tem algum teste: os que ninguém começou encheriam a tela.
+        if (semTeste.length > 0 && semTeste.length < caso.criterios.length) {
+          emAndamento.push(`  ${codigoDe(caso)}: ainda sem teste ${semTeste.map(({ id }) => `[${id}]`).join(", ")}`);
+        }
       }
       if (caso.situacao === "Especificada" && caso.criterios.length > 0 && semTeste.length === 0) {
         avisos.push(`spec ${numero}: o ${codigoDe(caso)} já tem todos os testes; se estiver pronto, marque como Implementada`);
@@ -83,7 +88,7 @@ export function conferirCriterios(raiz = RAIZ, passaram = null) {
     const partes = [`${implementados} de ${casos.length} ${casos.length === 1 ? "caso de uso implementado" : "casos de uso implementados"}`];
     if (implementados > 0) partes.push(`${comTeste} de ${daSpec} critérios com teste`);
     if (especificados > 0) partes.push(`${especificados - faltam} de ${especificados} critérios com teste nos que ainda estão como Especificada`);
-    linhas.push(`spec ${numero}: ${partes.join("; ")}`);
+    linhas.push(`spec ${numero}: ${partes.join("; ")}`, ...emAndamento);
   }
   for (const numero of citados.keys()) {
     if (!numeros.has(numero)) avisos.push(`os testes citam a spec ${numero}, que não existe em specs/`);

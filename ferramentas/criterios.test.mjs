@@ -139,10 +139,13 @@ describe("a conferência", () => {
     expect(conferirCriterios(raiz, passaram).falhas).toEqual([expect.stringMatching(/\[1\.2\] não rodou ou não passou/)]);
   });
 
-  test("o caso de uso Especificada mostra quantos critérios já têm teste", () => {
+  test("o caso de uso Especificada mostra quantos critérios já têm teste e, se já começou, quais faltam", () => {
     const especificada = SPEC.replace("Implementada", "Especificada");
     const { linhas } = conferirCriterios(projeto({ "specs/002-circulacao/spec.md": especificada, [TESTE]: `describe("spec 002", () => { test("[1.1] a", () => {}); });` }));
-    expect(linhas).toEqual(["spec 002: 0 de 2 casos de uso implementados; 1 de 4 critérios com teste nos que ainda estão como Especificada"]);
+    expect(linhas).toEqual([
+      "spec 002: 0 de 2 casos de uso implementados; 1 de 4 critérios com teste nos que ainda estão como Especificada",
+      "  UC01: ainda sem teste [1.2], [1.3]",
+    ]);
   });
 
   test("sem specs nem testes não falha; pasta sem número falha", () => {

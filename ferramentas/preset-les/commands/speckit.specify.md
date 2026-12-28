@@ -22,8 +22,10 @@ ambiguous in it and ask.
 
 1. **Run `npm run criterios`.** If it says that a spec differs from the CASE or was not generated yet, stop and tell the student to
    save the Backup JSON in `docs/case/` and run `npm run specs`.
-2. **Find the use case**: the heading `### UCnn · <nome>` in one of the `specs/*/spec.md`. If it is in none of them, stop: run
-   `npm run specs` and show the student the warning that says why it was left out.
+2. **Find the use case**: the heading `### UCnn · <nome>` in one of the `specs/*/spec.md`. The spec generated from
+   `docs/case/exemplo-acervo.json` is the example of the skeleton, with numbers of its own: skip it, unless the student asks for it by
+   name. If the use case is in none of the others, stop: run `npm run specs` and show the student the warning that says why it was
+   left out.
 3. **Save the folder** in `.specify/feature.json`, because the plan and the tasks look for it there:
 
    ```json
