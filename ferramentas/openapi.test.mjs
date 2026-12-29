@@ -18,7 +18,7 @@ describe("o esquema Zod que o novo:fatia escreve para cada parâmetro da rota", 
     expect(naConsulta({ type: "string", format: "date-time" }).zod).toBe("TimestampSchema");
     expect(naConsulta({ type: "string", minLength: 2, maxLength: 60 }).zod).toBe("z.string().trim().min(2).max(60)");
     expect(naConsulta({ type: "string", enum: ["aberta", "encerrada"] }).zod).toBe('z.enum(["aberta", "encerrada"])');
-    expect(naConsulta({ type: "integer", minimum: 1, maximum: 12 }).zod).toBe("z.string().trim().min(1).pipe(z.coerce.number().int().min(1).max(12))");
+    expect(naConsulta({ type: "integer", minimum: 1, maximum: 12 }).zod).toBe("z.string().trim().min(1).transform(Number).pipe(z.number().int().min(1).max(12))");
   });
 
   test("não inventa limite que o contrato não tem, e nem o texto vazio passa pela rota", () => {

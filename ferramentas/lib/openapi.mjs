@@ -105,8 +105,8 @@ function numero(tipo, { minimum, maximum, exclusiveMinimum, exclusiveMaximum, mu
     !(n <= exclusiveMinimum) && !(n >= exclusiveMaximum) && (multipleOf === undefined || Number.isInteger(n / multipleOf));
   const exemplo = palpites.find(serve);
   return {
-    // O texto vazio pararia aqui: z.coerce.number() sozinho o leria como zero.
-    zod: `z.string().trim().min(1).pipe(z.coerce.number()${tipo === "integer" ? ".int()" : ""}${regras})`,
+    // O texto vazio para no min(1): Number("") é zero.
+    zod: `z.string().trim().min(1).transform(Number).pipe(z.number()${tipo === "integer" ? ".int()" : ""}${regras})`,
     exemplo: exemplo === undefined ? null : String(exemplo),
   };
 }
