@@ -8,7 +8,7 @@ O que falta é o seu sistema.
 
 ## Primeiros passos
 
-Você precisa do [Node.js 22](https://nodejs.org) e do Git. Não precisa instalar banco: na sua máquina, a API usa um
+Você precisa do [Node.js 22](https://nodejs.org) (22.13 ou mais novo) e do Git. Não precisa instalar banco: na sua máquina, a API usa um
 PostgreSQL em memória.
 
 ```bash
@@ -175,7 +175,7 @@ do front, com o endereço da API. Copie para lá a pasta `apps/web/src/api/` e o
 - **`npm run dev` diz que a porta está em uso.** Há outra API rodando: feche o outro terminal. Se a porta é de outro programa, defina `PORT`
   com outro número antes do `npm run dev` e `API_LOCAL` com o endereço novo, como `http://127.0.0.1:3001`, antes do `npm run dev:web`. No
   PowerShell, `$env:PORT=3001`.
-- **O `npm install` termina com avisos de vulnerabilidade.** Siga em frente, e não rode `npm audit fix --force`: ele troca a versão principal
+- **O `npm install` terminou com avisos de vulnerabilidade.** Siga em frente, e não rode `npm audit fix --force`: ele troca a versão principal
   de bibliotecas do esqueleto, e o que ele traz pronto pode parar de funcionar.
 - **O front abre, mas o login não responde.** A API não está no ar: rode `npm run dev` em outro terminal.
 - **A API não sobe e diz que uma migration mudou.** Migration aplicada não se edita. Desfaça a mudança e escreva uma nova.

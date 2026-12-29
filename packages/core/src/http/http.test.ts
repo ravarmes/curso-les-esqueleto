@@ -54,6 +54,11 @@ describe("erros no formato RFC 9457", () => {
     ]);
   });
 
+  test("o campo que falta, sem mensagem escrita no contrato, é explicado em português", async () => {
+    const { errors } = (await (await post(JSON.stringify({ cliente: {} }))).json()) as { errors: { field: string; message: string }[] };
+    expect(errors).toEqual([{ field: "cliente.nome", message: expect.stringContaining("Entrada inválida") }]);
+  });
+
   test("rota que não existe é 404, e o conflito leva a versão atual", async () => {
     expect((await app().request("/nada")).status).toBe(404);
     expect(await (await app().request("/conflito")).json()).toMatchObject({ status: 409, currentVersion: 3 });

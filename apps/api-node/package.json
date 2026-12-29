@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@hono/node-server": "^1.13.8",
+    "@hono/node-server": "^2.2.0",
     "@projeto/contract": "*",
     "@projeto/core": "*",
     "@projeto/module-acervo": "*",

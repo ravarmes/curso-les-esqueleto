@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "workspaces": [
     "packages/*",
@@ -30,12 +30,13 @@
     "start": "node apps/api-node/dist/main.mjs"
   },
   "devDependencies": {
-    "@redocly/cli": "^1.34.5",
+    "@redocly/cli": "^2.99.0",
     "@types/node": "^22.14.0",
     "dependency-cruiser": "^16.10.2",
     "esbuild": "^0.25.1",
     "tsx": "^4.19.3",
     "typescript": "^5.8.3",
-    "vitest": "^3.1.1"
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2"
   }
 }

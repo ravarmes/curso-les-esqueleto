@@ -62,8 +62,7 @@ export function lerParametro({ name: nome, in: onde, required, schema = {}, exam
   const obrigatorio = required === true;
   const { zod, exemplo } = traduzir(nome, onde, schema);
   const declarado = example ?? schema.example ?? schema.examples?.[0];
-  // Na rota e na consulta todo valor chega como texto, e o default entra como se tivesse chegado também.
-  const ausente = obrigatorio ? "" : schema.default === undefined ? ".optional()" : `.default(${JSON.stringify(String(schema.default))})`;
+  const ausente = obrigatorio ? "" : schema.default === undefined ? ".optional()" : `.default(${JSON.stringify(schema.default)})`;
   return {
     nome,
     onde,
@@ -107,7 +106,7 @@ function numero(tipo, { minimum, maximum, exclusiveMinimum, exclusiveMaximum, mu
   const exemplo = palpites.find(serve);
   return {
     // O texto vazio pararia aqui: z.coerce.number() sozinho o leria como zero.
-    zod: `z.string().trim().min(1).pipe(z.coerce.number()${tipo === "integer" ? ".int()" : ".finite()"}${regras})`,
+    zod: `z.string().trim().min(1).pipe(z.coerce.number()${tipo === "integer" ? ".int()" : ""}${regras})`,
     exemplo: exemplo === undefined ? null : String(exemplo),
   };
 }

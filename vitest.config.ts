@@ -10,6 +10,5 @@ export default defineConfig({
     hookTimeout: 60_000,
     // Cada arquivo de banco sobe um PostgreSQL em memória: poucos por vez, para não faltar memória no notebook.
     maxWorkers: 4,
-    minWorkers: 1,
   },
 });
