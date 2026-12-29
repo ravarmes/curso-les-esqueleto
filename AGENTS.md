@@ -86,6 +86,8 @@ Os três primeiros dizem tudo o que você precisa do CASE. Os PDF, PNG e HTML da
   `/problems/multa-pendente`.
 - **Padrão e infraestrutura técnica em inglês**: `ExemplarRepository`, `CirculacaoFacade`, `EmprestimoDto`, `Mediator`.
 - Pasta, arquivo e caso de uso em kebab-case (`emprestar-exemplar`); tabela e coluna em snake_case.
+- Estado em kebab-case, igual no código, no contrato e no banco: "Recebido em parte", no modelo, é `recebido-em-parte`.
+- Coluna que só serve ao banco, como `criado_em` ou a `versao` que detecta duas gravações ao mesmo tempo, não entra no diagrama de classes.
 - Textos da tela, mensagens de erro, nomes de teste e comentários em português, com a ortografia normal.
 - Nenhum sinônimo: se o termo não está no glossário, pergunte.
 

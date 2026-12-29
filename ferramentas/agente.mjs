@@ -47,7 +47,8 @@ Pronto para o ${agente.nome}. Abra o agente na raiz do projeto e use, nesta orde
   speckit specify   o agente lê o caso de uso e pergunta o que falta; você responde no VargasCode CASE e roda npm run specs
   speckit plan      o plano
   speckit tasks     as tarefas
-Depois das tarefas vem o código, um critério de cada vez (atividade 09).
+Depois das tarefas vem o código (atividade 09):
+  speckit implement um critério por vez: o agente escreve o teste, mostra a falha e espera você aprovar antes do código
 Digite / no chat do agente para ver o nome exato de cada comando. Leia e aprove cada arquivo antes do comando seguinte.
 Faça o commit do que foi criado: os comandos passam a valer para quem clonar o projeto.`);
 });

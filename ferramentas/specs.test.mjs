@@ -97,14 +97,66 @@ test("mudou um critério de um caso de uso Implementada: ele volta a Especificad
   expect(avisos.join()).not.toContain("[3.1]");
 });
 
-test("mudou só o fluxo, a regra citada ou a letra do desvio: a situação fica", () => {
+test("o critério que saiu do CASE devolve o caso de uso a Especificada, e o comando manda conferir o teste dele", () => {
+  const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03")]) });
+  gerarSpecs(raiz);
+  escrever(raiz, SPEC, implementada(ler(raiz)));
+  escrever(raiz, JSON_DO_CASE, projetoDoCase([casoDeUso("03", { alternativeFlows: [], acceptanceCriteria: [criterio(1, "main")] })]));
+  const { avisos } = gerarSpecs(raiz);
+  expect(ler(raiz)).toContain("**Situação**: Especificada");
+  expect(avisos).toContainEqual(expect.stringMatching(/UC03 voltou a Especificada.*\[3\.2\] saiu do CASE/));
+});
+
+test("a regra que mudou de enunciado devolve o caso de uso que a cita a Especificada, e só ele", () => {
+  const comRegra = (statement) => projetoDoCase(
+    [casoDeUso("03"), casoDeUso("04", { name: "Consultar exemplar", alternativeFlows: [], acceptanceCriteria: [criterio(1, "main", { rules: "RN-02" })] })],
+    { requirementsDoc: { functionalCategories: [], businessRules: [{ id: "RN-01", statement, type: "Restrição" }, { id: "RN-02", statement: "Fica." }] } },
+  );
+  const raiz = projeto({ [JSON_DO_CASE]: comRegra("No máximo 3 empréstimos.") });
+  gerarSpecs(raiz);
+  escrever(raiz, SPEC, ler(raiz).replaceAll("**Situação**: Especificada", "**Situação**: Implementada").replaceAll("\n", "\r\n"));
+  escrever(raiz, JSON_DO_CASE, comRegra("No máximo 5 empréstimos."));
+  const { avisos } = gerarSpecs(raiz);
+  expect([...ler(raiz).matchAll(/\*\*Situação\*\*: (\S+)/g)].map(([, situacao]) => situacao)).toEqual(["Especificada", "Implementada"]);
+  expect(avisos).toEqual([expect.stringMatching(/UC03 voltou a Especificada.*RN-01 mudou.*\[3\.1\] e \[3\.2\]/)]);
+});
+
+test("mudou o passo de um fluxo: a situação fica, e o comando pede para conferir o código", () => {
+  const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03")]) });
+  gerarSpecs(raiz);
+  escrever(raiz, SPEC, implementada(ler(raiz)));
+  const caso = casoDeUso("03");
+  caso.alternativeFlows[0].steps[0].action = "O sistema recusa e avisa a bibliotecária (RN-01).";
+  escrever(raiz, JSON_DO_CASE, projetoDoCase([caso]));
+  const { avisos } = gerarSpecs(raiz);
+  expect(ler(raiz)).toContain("**Situação**: Implementada");
+  expect(avisos).toContainEqual(expect.stringMatching(/UC03 continua Implementada.*fluxo/));
+});
+
+test("mudou uma condição ou a regra que um critério cita: a situação fica, e o comando pede para conferir o código", () => {
+  const gerarDepoisDe = (mudanca) => {
+    const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03")]) });
+    gerarSpecs(raiz);
+    escrever(raiz, SPEC, implementada(ler(raiz)).replaceAll("\n", "\r\n"));
+    escrever(raiz, JSON_DO_CASE, projetoDoCase([casoDeUso("03", mudanca)]));
+    const { avisos } = gerarSpecs(raiz);
+    expect(ler(raiz)).toContain("**Situação**: Implementada");
+    return avisos.filter((aviso) => aviso.includes("UC03 continua Implementada"));
+  };
+  expect(gerarDepoisDe({ postConditions: ["O exemplar fica com o aluno."] })).toEqual([expect.stringContaining("mudou no CASE uma pré ou pós-condição.")]);
+  expect(gerarDepoisDe({ preConditions: ["O aluno não tem multa."] })).toEqual([expect.stringContaining("mudou no CASE uma pré ou pós-condição.")]);
+  expect(gerarDepoisDe({ acceptanceCriteria: casoDeUso("03").acceptanceCriteria.map((c) => ({ ...c, rules: "RN-02" })) })).toEqual([expect.stringContaining("mudou no CASE a regra que um critério cita.")]);
+  expect(gerarDepoisDe({})).toEqual([]);
+});
+
+test("mudou só o resumo ou a letra do desvio: a situação fica, e não há o que conferir", () => {
   const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03")]) });
   gerarSpecs(raiz);
   escrever(raiz, SPEC, implementada(ler(raiz)));
   const caso = casoDeUso("03", { summary: "Outro texto." });
   caso.alternativeFlows[0].code = "2b";
   escrever(raiz, JSON_DO_CASE, projetoDoCase([caso]));
-  gerarSpecs(raiz);
+  expect(gerarSpecs(raiz).avisos.join()).not.toContain("UC03");
   expect(ler(raiz)).toContain("**Situação**: Implementada");
   expect(ler(raiz)).toContain("fluxo 2b");
 });
@@ -418,7 +470,7 @@ test("a regra vem da lista do CASE, com o tipo, e o requisito não funcional ent
   const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03", { acceptanceCriteria: [criterio(1, "main", { rules: "RN-01, RN-02, RN-03" }), criterio(2, "FA1")] })], { requirementsDoc }) });
   expect(gerarSpecs(raiz).avisos).toEqual([]);
   expect(ler(raiz)).toMatch(
-    /## Regras de negócio\n\n- `RN-01` \(restrição\): Aluno com multa não retira exemplar\.\n- `RN-02`: O prazo é de 14 dias\.\n- `RN-03`: só no campo antigo\.\n\n## Requisitos não funcionais\n\n- `RNF02` \(desempenho\): O empréstimo não segura a fila\. Como se confere: 95% em até 1 segundo\.\n$/,
+    /## Regras de negócio\n\n- `RN-01` \(restrição\): Aluno com multa não retira exemplar\.\n- `RN-02`: O prazo é de 14 dias\.\n- `RN-03`: só no campo antigo\.\n\n## Requisitos não funcionais\n\n- `RNF02` \(desempenho; pesa no UC03\): O empréstimo não segura a fila\. Como se confere: 95% em até 1 segundo\.\n$/,
   );
   expect(conferirSpecs(raiz)).toEqual([]);
 });
@@ -435,7 +487,7 @@ test("o requisito não funcional que vale para o sistema todo entra em toda spec
   const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03"), casoDeUso("07", { context: "Acervo", linkedRequirementIds: ["RF14"] })], { requirementsDoc }) });
   gerarSpecs(raiz);
   const doSistema = "- `RNF01` (segurança; vale para o sistema todo): Toda mudança fica registrada.";
-  expect(ler(raiz)).toMatch(new RegExp(`## Requisitos não funcionais\n\n${doSistema.replace(/[()]/g, "\\$&")}\n- \`RNF02\`: Não segura a fila\\.\n$`));
+  expect(ler(raiz)).toMatch(new RegExp(`## Requisitos não funcionais\n\n${doSistema.replace(/[()]/g, "\\$&")}\n- \`RNF02\` \\(pesa no UC03\\): Não segura a fila\\.\n$`));
   expect(ler(raiz, "specs/002-acervo/spec.md")).toMatch(/## Requisitos não funcionais\n\n- `RNF01` .*\n$/);
   expect(lerCriterios(ler(raiz))).toMatchObject({ erros: [], casos: [{ numero: 3 }] });
   expect(casosDeUso(raiz).map(({ codigo, criterios }) => [codigo, criterios.length])).toEqual([["UC03", 2], ["UC07", 2]]);

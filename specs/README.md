@@ -22,7 +22,9 @@ O `spec.md` não se edita à mão: o `npm run verificar` recusa a spec que não 
 - `Especificada`: aprovado, ainda sem código. Critério sem teste é só informação.
 - `Implementada`: todo critério tem teste. A partir daqui, critério sem teste é falha.
 
-Se um critério de um caso de uso `Implementada` mudar no CASE, o `npm run specs` o devolve para `Especificada` e diz quais testes conferir.
+Se mudar no CASE um critério de um caso de uso `Implementada`, se um critério sair ou se uma regra que ele cita ganhar outro enunciado, o
+`npm run specs` o devolve para `Especificada` e diz quais testes conferir. Se mudar só um fluxo, uma condição ou a regra citada, ele
+continua `Implementada`, e o comando avisa para você conferir o código.
 
 ## O mesmo número em todo lugar
 

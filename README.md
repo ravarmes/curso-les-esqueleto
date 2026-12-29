@@ -85,8 +85,8 @@ e o `npm run verificar` passa a avisar.
 | `docs/case/` | o projeto do VargasCode CASE, de onde saem as specs e os três documentos seguintes | 01 |
 | `docs/requisitos/` | o Documento de Requisitos; o `requisitos.md` é gerado | 01 |
 | `docs/dominio.md` | o modelo de domínio, gerado | 02 |
-| `docs/analise/` | cronograma, casos de uso e classes, para ler; o `classes.md` é gerado | 03 a 05 |
-| `docs/adr/` | as decisões de arquitetura | 06 |
+| `docs/analise/` | o `classes.md`, gerado, e os PDF e PNG que você quiser entregar | 03 a 05 |
+| `docs/adr/` | as decisões de arquitetura; as quatro da disciplina já estão lá | 06 |
 | `contracts/` | o contrato da API (OpenAPI) e o do banco (SQL) | 07 |
 | `specs/` | os casos de uso de cada contexto, com o plano e as tarefas | 04 e 08 |
 | `packages/modules/` | os módulos: domínio, fatias e repositórios | 09 |
@@ -103,10 +103,11 @@ e o `npm run verificar` passa a avisar.
    - *specify*: ele lê o caso de uso e pergunta o que falta. Responda no CASE, salve o Backup JSON em `docs/case/` e rode `npm run specs`;
    - *plan* e *tasks*: ele rascunha, e você lê, corrige e aprova cada arquivo antes do seguinte.
 3. **Código (09).** `npm run novo:fatia -- circulacao/emprestar-exemplar` tira a rota do contrato, os critérios da spec e cria um teste
-   que falha. Complete o primeiro critério, veja-o falhar, faça-o passar e repita com o próximo.
+   que falha. Complete o primeiro critério, veja-o falhar, faça-o passar e repita com o próximo. Com o agente, o comando é o
+   *implement*: ele para depois de cada teste, para você ler antes do código.
 4. **Tela (10).** Em `apps/web/`, chamando a API por `src/api/`.
 5. **Verificação (11).** Marque o caso de uso como `Implementada` na spec e rode `npm run verificar`. Critério sem teste, agora,
-   é falha.
+   é falha. Abra o pull request: o modelo dele já traz o que o colega confere.
 
 **Que fatia vem primeiro?** A do caso de uso principal. Se ela depende de um cadastro que ainda não existe, como o de salas para
 quem vai reservar uma, ponha os registros na migration ou em `dados-de-teste.ts` e deixe a tela do cadastro para depois.

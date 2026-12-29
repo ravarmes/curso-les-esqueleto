@@ -86,5 +86,5 @@
 
 ## Requisitos não funcionais
 
-- `RNF01` (segurança): Toda mudança no acervo e toda tentativa negada ficam registradas, com quem fez, quando e o quê. Como se confere: O teste de cada fatia que muda o acervo confere o registro.
+- `RNF01` (segurança; pesa no UC01): Toda mudança no acervo e toda tentativa negada ficam registradas, com quem fez, quando e o quê. Como se confere: O teste de cada fatia que muda o acervo confere o registro.
 - `RNF02` (segurança; vale para o sistema todo): Só quem entrou no sistema consulta ou muda alguma coisa nele. Como se confere: Um teste chama cada operação sem ter entrado e confere a recusa.

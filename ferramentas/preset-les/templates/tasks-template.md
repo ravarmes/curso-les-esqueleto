@@ -18,8 +18,9 @@
 <!-- A recusa que o domínio já faz nasce verde na fatia. Para ver que o teste prova algo, desfaça a regra por um instante e veja-o falhar. -->
 
 - [ ] T005 Repositório em Kysely, com o teste no banco (`[1.1]`)
+- [ ] T006 [só se o plano pedir: a prova de um `RNFnn`, como a medição da busca com mil obras]
 
 ## Fase 4: tela e verificação
 
-- [ ] T006 Tela em apps/web/src/paginas/ ([os passos do fluxo principal e cada recusa])
-- [ ] T007 Caso de uso marcado como Implementada na spec, a única linha dela que muda aqui, e `npm run verificar` verde
+- [ ] T007 Tela em apps/web/src/paginas/ ([os passos do fluxo principal e cada recusa])
+- [ ] T008 Caso de uso marcado como Implementada na spec, a única linha dela que muda aqui, e `npm run verificar` verde

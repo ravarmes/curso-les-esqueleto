@@ -53,6 +53,11 @@ provides:
       file: "commands/speckit.tasks.md"
       description: "Tarefas com o teste sempre antes do código"
       replaces: "speckit.tasks"
+    - type: "command"
+      name: "speckit.implement"
+      file: "commands/speckit.implement.md"
+      description: "Um critério por vez, com o teste aprovado antes do código"
+      replaces: "speckit.implement"
 
 tags:
   - "tdd"

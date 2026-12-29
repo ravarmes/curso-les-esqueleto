@@ -31,6 +31,8 @@ Consider the user input before proceeding, if it is not empty. Write all content
 - **The test comes first**: each behavior task names the test that must fail before the code that makes it pass.
 - **Format**: `- [ ] T001 Descrição com o caminho do arquivo (`[1.1]`)`. Every task cites the criteria it closes, and every criterion
   of the use case appears in at least one task.
+- **Non-functional requirements**: each `RNFnn` that the plan says needs a proof, and that no test or automatic check covers yet, gets a
+  task of its own that writes that proof. The ones the project already proves need no task.
 - **Small tasks**: each one ends in a commit with the tests green.
 - **Use the project commands** instead of creating files by hand: `npm run novo:modulo -- <modulo>` and
   `npm run novo:fatia -- <modulo>/<caso-de-uso>`.

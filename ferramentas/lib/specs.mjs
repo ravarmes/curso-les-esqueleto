@@ -43,11 +43,22 @@ export function gerarSpecs(raiz = RAIZ) {
             `"spec ${numeroDa(contexto.pasta)}", e leve o que é dele no plan.md e no tasks.md.`,
         );
       }
-      const antes = new Map(anterior.criterios);
-      const mudaram = criteriosDe(escreverCaso(caso, "")).filter(([id, frase]) => antes.get(id) !== frase).map(([id]) => `[${id}]`);
-      if (anterior.situacao !== "Implementada" || mudaram.length === 0) continue;
-      situacoes.set(caso.numero, "Especificada");
-      avisos.push(`o ${caso.codigo} voltou a Especificada, porque o critério mudou no CASE. Confira o teste e o código de ${mudaram.join(", ")}.`);
+      if (anterior.situacao !== "Implementada") continue;
+      const motivos = oQueMudou(caso, contexto.regras);
+      if (motivos.length > 0) {
+        situacoes.set(caso.numero, "Especificada");
+        avisos.push(`o ${caso.codigo} voltou a Especificada: ${motivos.join(" ")}`);
+        continue;
+      }
+      const texto = escreverCaso(caso, "");
+      const outros = [
+        fluxosDe(texto) !== anterior.fluxos && "um fluxo",
+        condicoesDe(texto) !== anterior.condicoes && "uma pré ou pós-condição",
+        citacoesDe(texto) !== anterior.citacoes && "a regra que um critério cita",
+      ].filter(Boolean);
+      if (outros.length > 0) {
+        avisos.push(`o ${caso.codigo} continua Implementada, porque nenhum critério mudou, mas mudou no CASE ${lista(outros)}. Confira se o código ainda faz o que está escrito.`);
+      }
     }
     const novo = escreverSpec(contexto, situacoes);
     if (contexto.atual === null) mudancas.criar(contexto.caminho, novo);
@@ -254,7 +265,7 @@ function specsDoProjeto(raiz) {
         modulo: /^\*\*Módulo\*\*: `packages\/modules\/([a-z0-9-]+)`/m.exec(texto ?? "")?.[1] ?? null,
         arquivo: doCase,
         doExemplo: gerada && doCase === EXEMPLO,
-        casos: gerada ? casosDaSpec(texto).map((caso, _, { length }) => ({ ...caso, pasta: `specs/${name}`, contexto, naSpec: length })) : [],
+        casos: gerada ? casosDaSpec(texto).map((caso, _, { length }) => ({ ...caso, regras: regrasDaSpec(texto), pasta: `specs/${name}`, contexto, naSpec: length })) : [],
       };
     });
 }
@@ -267,7 +278,31 @@ function casosDaSpec(texto) {
     nome,
     situacao: /^\*\*Situação\*\*: (.*?)\s*$/m.exec(corpo)?.[1] || "Especificada",
     criterios: criteriosDe(corpo),
+    fluxos: fluxosDe(corpo),
+    condicoes: condicoesDe(corpo),
+    citacoes: citacoesDe(corpo),
   }));
+}
+
+/** O texto dos passos, sem a numeração: mudar a letra de um desvio não muda o que o código faz. */
+function fluxosDe(texto) {
+  const trecho = /^\*\*Fluxo principal\*\*([\s\S]*?)^\*\*Critérios de aceite\*\*/m.exec(texto)?.[1] ?? "";
+  return trecho.split(/\r?\n/).map((linha) => linha.replace(/^\s*(- )?(\*\*)?[\d.]+[a-z]?[\d.]*\s/, "").trim()).filter(Boolean).join("\n");
+}
+
+/** As pré e as pós-condições, com o rótulo de cada bloco. */
+function condicoesDe(texto) {
+  return [...texto.matchAll(/^\*\*(Pré|Pós)-condições\*\*\r?\n\r?\n((?:- .*(?:\r?\n|$))+)/gm)].map(([, qual, itens]) => `${qual}\n${itens.replaceAll("\r", "").trim()}`).join("\n");
+}
+
+/** As regras que cada critério cita. */
+function citacoesDe(texto) {
+  return [...texto.matchAll(/^- \*\*\[(\d+\.\d+)\]\*\* (.*?)\r?$/gm)].map(([, id, frase]) => `${id} ${(REFERENCIA.exec(frase)?.[0].match(/RN-\d+/g) ?? []).join(" ")}`).join("\n");
+}
+
+/** O enunciado de cada regra, como a spec gerada o escreveu. */
+function regrasDaSpec(texto) {
+  return new Map([...(texto ?? "").matchAll(/^- `(RN-\d+)`(?: \([^()]*\))?: (.*?)\r?$/gm)].map(([, id, enunciado]) => [id, enunciado]));
 }
 
 /** Os casos de uso prontos para virar spec. Os que ainda não estão ficam de fora, com o motivo num aviso. */
@@ -362,9 +397,30 @@ function lerCaso(useCase, numero, codigo) {
   };
 }
 
+/** O que deixou de valer no código de um caso de uso pronto: um critério que mudou ou saiu, ou uma regra que ele cita e que hoje diz outra coisa. */
+function oQueMudou(caso, regras) {
+  const { anterior } = caso;
+  const antes = new Map(anterior.criterios);
+  const agora = criteriosDe(escreverCaso(caso, ""));
+  const mudaram = agora.filter(([id, frase]) => antes.get(id) !== frase).map(([id]) => `[${id}]`);
+  const sairam = anterior.criterios.filter(([id]) => !agora.some(([outro]) => outro === id)).map(([id]) => `[${id}]`);
+  const motivos = [];
+  if (mudaram.length > 0) motivos.push(`o critério mudou no CASE. Confira o teste e o código de ${lista(mudaram)}.`);
+  if (sairam.length > 0) motivos.push(`${lista(sairam)} ${sairam.length > 1 ? "saíram" : "saiu"} do CASE. Tire o teste e o que o código fazia só por isso.`);
+  for (const id of [...new Set(caso.criterios.flatMap((c) => c.regras))]) {
+    const enunciado = regras.get(id)?.enunciado;
+    if (!enunciado || !anterior.regras.has(id) || anterior.regras.get(id) === enunciado) continue;
+    const citam = caso.criterios.filter((c) => c.regras.includes(id)).map((c) => `[${c.id}]`);
+    motivos.push(`a ${id} mudou no CASE. Confira o teste e o código de ${lista(citam)}.`);
+  }
+  return motivos;
+}
+
 function escreverSpec({ nome, modulo, arquivo, casos, regras, naoFuncionais }, situacoes) {
   const citadas = [...new Set(casos.flatMap((caso) => caso.criterios.flatMap((c) => c.regras)))].filter((id) => regras.has(id)).sort();
-  const pesam = naoFuncionais.filter((rnf) => rnf.paraTodos || rnf.requisitos.some((id) => casos.some((caso) => caso.requisitos.includes(id))));
+  const pesam = naoFuncionais
+    .map((rnf) => ({ ...rnf, em: casos.filter((caso) => rnf.requisitos.some((id) => caso.requisitos.includes(id))).map(({ codigo }) => codigo) }))
+    .filter(({ paraTodos, em }) => paraTodos || em.length > 0);
   return `# Especificação: ${nome}
 
 ${MARCA}, a partir de ${arquivo}.
@@ -382,8 +438,8 @@ ${secao("Regras de negócio", citadas.map((id) => escreverRegra(id, regras.get(i
 const secao = (titulo, itens) => (itens.length > 0 ? `\n## ${titulo}\n\n${itens.join("\n")}\n` : "");
 const entreParenteses = (texto) => (texto ? ` (${texto})` : "");
 const escreverRegra = (id, { enunciado, tipo }) => `- \`${id}\`${entreParenteses(tipo)}: ${enunciado}`;
-const escreverNaoFuncional = ({ id, categoria, texto, medida, paraTodos }) =>
-  `- \`${id}\`${entreParenteses([categoria, paraTodos && "vale para o sistema todo"].filter(Boolean).join("; "))}: ${texto}.${medida ? ` Como se confere: ${medida}.` : ""}`;
+const escreverNaoFuncional = ({ id, categoria, texto, medida, paraTodos, em }) =>
+  `- \`${id}\`${entreParenteses([categoria, paraTodos ? "vale para o sistema todo" : `pesa no ${lista(em)}`].filter(Boolean).join("; "))}: ${texto}.${medida ? ` Como se confere: ${medida}.` : ""}`;
 
 function escreverCaso(caso, situacao) {
   const cabecalho = [
