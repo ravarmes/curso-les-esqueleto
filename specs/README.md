@@ -14,6 +14,9 @@ Uma pasta por **contexto delimitado**, como "Circulação", numerada em sequênc
   JSON em `docs/case/` e rode `npm run specs`.
 - **Mudou só a construção**: uma rota, uma tabela, uma classe. Mude o `plan.md`, e o contrato, se for o caso.
 
+No fim de cada `spec.md` estão as regras de negócio que os critérios citam e os requisitos não funcionais que pesam nela, inclusive os
+que valem para o sistema todo. As classes e os estados ficam em `docs/analise/classes.md` e `docs/dominio.md`.
+
 O `spec.md` não se edita à mão: o `npm run verificar` recusa a spec que não é igual ao CASE. A exceção é a linha **Situação**:
 
 - `Especificada`: aprovado, ainda sem código. Critério sem teste é só informação.

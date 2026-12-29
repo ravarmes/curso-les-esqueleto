@@ -1,20 +1,22 @@
 // Do projeto do VargasCode CASE (docs/case/*.json) para um spec.md por contexto delimitado. O caso de uso escrito no CASE é a
-// especificação: aqui ele só muda de formato. Quem usa: npm run specs, npm run criterios, npm run verificar e npm run novo:fatia.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+// especificação: aqui ele só muda de formato. Os documentos que saem do mesmo projeto estão em documentos.mjs.
+// Quem usa: npm run specs, npm run criterios, npm run verificar, npm run novo:fatia e npm run remover:exemplo.
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import {
+  abrirProjeto, EXEMPLO, jsonsDoCase, lerTexto, limpo, linhaQueDifere, lista, MARCA, MODULOS, naoFuncionaisDoDocumento, PASTA_DO_CASE,
+  regrasCitadas, regrasDoDocumento, semCr, semPonto,
+} from "./case.mjs";
+import { escreverDocumentos, falhasDosDocumentos, planejarDocumentos } from "./documentos.mjs";
 import { quebraDe } from "./marcadores.mjs";
 import { emKebab } from "./nomes.mjs";
 import { ErroDeUso, Mudancas, RAIZ } from "./projeto.mjs";
 
-const PASTA_DO_CASE = "docs/case";
-const EXEMPLO = `${PASTA_DO_CASE}/exemplo-acervo.json`;
-const MARCA = "<!-- Gerado pelo comando npm run specs";
-const MODULOS = "packages/modules";
 const REFERENCIA = / \((?:`RN[^()]*|fluxo [^()]*|regra ou limite)\)\.$/;
 
 /**
- * Escreve o spec.md de cada contexto. Só grava depois de conferir tudo: ou sai inteiro, ou nada muda.
- * @returns {{ escritas: string[], avisos: string[], deFora: number }}
+ * Escreve o spec.md de cada contexto e os documentos. Só grava depois de conferir tudo: ou sai inteiro, ou nada muda.
+ * @returns {{ escritas: string[], documentos: string[], avisos: string[], deFora: number }}
  */
 export function gerarSpecs(raiz = RAIZ) {
   const arquivos = jsonsDoCase(raiz);
@@ -57,9 +59,39 @@ export function gerarSpecs(raiz = RAIZ) {
     else if (foiPara.length > 0) avisos.push(`${pasta} não é mais de nenhum contexto do CASE. Leve o que ainda serve do plan.md e do tasks.md para ${lista(foiPara)} e apague esta.`);
     else avisos.push(`${pasta} não é mais de nenhum contexto do CASE. Se o que ela dizia saiu mesmo do projeto, apague esta pasta.`);
   }
+  const documentos = planejarDocumentos(raiz, arquivos, modulosDe(contextos));
+  escreverDocumentos(mudancas, documentos);
+  avisos.push(...documentos.avisos);
   const { criados, editados } = mudancas.gravar();
-  return { escritas: [...criados, ...editados].sort(), avisos, deFora };
+  const gravados = [...criados, ...editados].sort();
+  const ehSpec = (caminho) => contextos.some((contexto) => contexto.caminho === caminho);
+  return { escritas: gravados.filter(ehSpec), documentos: gravados.filter((caminho) => !ehSpec(caminho)), avisos, deFora };
 }
+
+/** Só os documentos, com o projeto que restou, para o npm run remover:exemplo. Sem nenhum, eles voltam a dizer o que falta fazer. */
+export function gerarDocumentos(raiz = RAIZ) {
+  const arquivos = jsonsDoCase(raiz);
+  const documentos = planejarDocumentos(raiz, arquivos, modulosDe(planejar(raiz, arquivos, []).contextos));
+  const mudancas = new Mudancas(raiz);
+  escreverDocumentos(mudancas, documentos);
+  return { ...mudancas.gravar(), avisos: documentos.avisos };
+}
+
+/** O que impede os documentos gerados de dizer o mesmo que o CASE. O que não impede, mas alguém precisa olhar, entra em `avisos`. */
+export function conferirDocumentos(raiz = RAIZ, avisos = []) {
+  const arquivos = jsonsDoCase(raiz);
+  try {
+    const documentos = planejarDocumentos(raiz, arquivos, modulosDe(planejar(raiz, arquivos, []).contextos));
+    if (documentos.arquivo) avisos.push(...documentos.avisos.filter((aviso) => !documentos.falhas.includes(aviso)));
+    return falhasDosDocumentos(documentos);
+  } catch (error) {
+    // O erro do JSON já está entre as falhas das specs.
+    if (error instanceof ErroDeUso) return [];
+    throw error;
+  }
+}
+
+const modulosDe = (contextos) => new Map(contextos.map(({ slug, modulo }) => [slug, modulo]));
 
 /** Os casos de uso das specs geradas, com o que o npm run novo:fatia precisa para escrever o teste. */
 export function casosDeUso(raiz = RAIZ) {
@@ -103,12 +135,11 @@ export function conferirSpecs(raiz = RAIZ) {
       falhas.push(`o contexto ${contexto.nome} está no CASE e ainda não tem spec. Rode npm run specs.`);
       continue;
     }
-    const certo = linhasDe(escreverSpec(contexto, new Map(casosDaSpec(contexto.atual).map((c) => [c.numero, c.situacao]))));
-    const atual = linhasDe(contexto.atual);
-    const onde = Array.from({ length: Math.max(certo.length, atual.length) }, (_, i) => i).find((i) => certo[i] !== atual[i]);
-    if (onde === undefined) continue;
+    const certo = escreverSpec(contexto, new Map(casosDaSpec(contexto.atual).map((c) => [c.numero, c.situacao])));
+    const onde = linhaQueDifere(certo, contexto.atual);
+    if (onde === null) continue;
     falhas.push(
-      `${contexto.caminho}, linha ${onde + 1}: não é o que está em ${contexto.arquivo}. ` +
+      `${contexto.caminho}, linha ${onde}: não é o que está em ${contexto.arquivo}. ` +
         "A spec não se edita: mude no VargasCode CASE, salve o Backup JSON e rode npm run specs.",
     );
   }
@@ -117,11 +148,6 @@ export function conferirSpecs(raiz = RAIZ) {
 
 function sobrouDoExemplo(pasta) {
   return `${pasta} é do exemplo, e ${EXEMPLO} não está mais lá. Traga o arquivo de volta ou, se já não precisa do exemplo, rode npm run remover:exemplo.`;
-}
-
-function jsonsDoCase(raiz) {
-  const pasta = join(raiz, PASTA_DO_CASE);
-  return existsSync(pasta) ? readdirSync(pasta).filter((nome) => nome.toLowerCase().endsWith(".json")).sort().map((nome) => `${PASTA_DO_CASE}/${nome}`) : [];
 }
 
 /**
@@ -246,16 +272,7 @@ function casosDaSpec(texto) {
 
 /** Os casos de uso prontos para virar spec. Os que ainda não estão ficam de fora, com o motivo num aviso. */
 function lerProjeto(raiz, arquivo, anterioresDoCaso, avisos) {
-  let projeto;
-  try {
-    projeto = JSON.parse(lerTexto(join(raiz, arquivo)));
-  } catch {
-    throw new ErroDeUso(`Não consegui ler ${arquivo}: o arquivo não é um JSON válido. Baixe de novo o Backup JSON do CASE. Nada foi alterado.`);
-  }
-  if (!Array.isArray(projeto?.useCases) || !projeto.requirementsDoc) {
-    throw new ErroDeUso(`${arquivo} não é um projeto do VargasCode CASE. Use o arquivo do botão Backup JSON. Nada foi alterado.`);
-  }
-
+  const projeto = abrirProjeto(raiz, arquivo);
   const regras = regrasDoDocumento(projeto);
   const casos = [];
   let ficaram = 0;
@@ -345,53 +362,9 @@ function lerCaso(useCase, numero, codigo) {
   };
 }
 
-/** "RN-01, 02 e 03" são três regras. Já em "RN-05, 14 dias" e "RN-02 (3 exemplares)" o segundo número não é regra, nem "RNF-05". */
-function regrasCitadas(texto) {
-  const ids = new Set();
-  let depoisDeRegra = true;
-  for (const parte of semPonto(texto).split(/\s*[,;/]\s*|\s+e\s+/i)) {
-    const comSigla = [...parte.matchAll(/\bRN\s*[-–—]?\s*(\d+)/gi)].map(([, numero]) => numero);
-    const citadas = comSigla.length === 0 && depoisDeRegra && /^\d+$/.test(parte) ? [parte] : comSigla;
-    for (const numero of citadas) ids.add(idDaRegra(numero));
-    depoisDeRegra = citadas.length > 0;
-  }
-  return [...ids];
-}
-
-/** A lista Regras de Negócio do CASE. Num projeto de antes dela, os enunciados "RN-01 — …" digitados nos requisitos. */
-function regrasDoDocumento(projeto) {
-  const regras = new Map();
-  for (const { id, statement, type } of projeto.requirementsDoc.businessRules ?? []) {
-    if (/\d/.test(id) && limpo(statement)) regras.set(idDaRegra(id), { enunciado: limpo(statement), tipo: limpo(type).toLowerCase() });
-  }
-  const textos = [
-    ...(projeto.requirementsDoc.functionalCategories ?? []).flatMap((c) => c.requirements ?? []).map((r) => r.nonFunctionalNotes),
-    ...(projeto.domainConcepts ?? []).map((c) => c.notes),
-  ];
-  for (const linha of textos.flatMap((texto) => String(texto ?? "").split(/\r?\n/))) {
-    const [, id, enunciado] = /^[\s•*·-]*(RN\s*[-–—]?\s*\d+)\s*[—–:.-]\s*(\S.*)$/i.exec(linha) ?? [];
-    if (id && !regras.has(idDaRegra(id))) regras.set(idDaRegra(id), { enunciado: limpo(enunciado), tipo: "" });
-  }
-  return regras;
-}
-
-/** Os requisitos não funcionais que o CASE liga a um requisito, com os requisitos em que cada um pesa. */
-function naoFuncionaisDoDocumento(projeto) {
-  const requisitos = (projeto.requirementsDoc.functionalCategories ?? []).flatMap((c) => c.requirements ?? []);
-  return (projeto.requirementsDoc.supplementaryRequirements ?? [])
-    .map((rnf) => ({
-      id: limpo(rnf.id),
-      categoria: limpo(rnf.category).toLowerCase(),
-      texto: semPonto(rnf.description) || semPonto(rnf.name),
-      medida: semPonto(rnf.measure),
-      requisitos: requisitos.filter((r) => r.supplementaryIds?.includes(rnf.id)).map((r) => r.id),
-    }))
-    .filter(({ texto, requisitos: ligados }) => texto && ligados.length > 0);
-}
-
 function escreverSpec({ nome, modulo, arquivo, casos, regras, naoFuncionais }, situacoes) {
   const citadas = [...new Set(casos.flatMap((caso) => caso.criterios.flatMap((c) => c.regras)))].filter((id) => regras.has(id)).sort();
-  const pesam = naoFuncionais.filter((rnf) => rnf.requisitos.some((id) => casos.some((caso) => caso.requisitos.includes(id))));
+  const pesam = naoFuncionais.filter((rnf) => rnf.paraTodos || rnf.requisitos.some((id) => casos.some((caso) => caso.requisitos.includes(id))));
   return `# Especificação: ${nome}
 
 ${MARCA}, a partir de ${arquivo}.
@@ -409,7 +382,8 @@ ${secao("Regras de negócio", citadas.map((id) => escreverRegra(id, regras.get(i
 const secao = (titulo, itens) => (itens.length > 0 ? `\n## ${titulo}\n\n${itens.join("\n")}\n` : "");
 const entreParenteses = (texto) => (texto ? ` (${texto})` : "");
 const escreverRegra = (id, { enunciado, tipo }) => `- \`${id}\`${entreParenteses(tipo)}: ${enunciado}`;
-const escreverNaoFuncional = ({ id, categoria, texto, medida }) => `- \`${id}\`${entreParenteses(categoria)}: ${texto}.${medida ? ` Como se confere: ${medida}.` : ""}`;
+const escreverNaoFuncional = ({ id, categoria, texto, medida, paraTodos }) =>
+  `- \`${id}\`${entreParenteses([categoria, paraTodos && "vale para o sistema todo"].filter(Boolean).join("; "))}: ${texto}.${medida ? ` Como se confere: ${medida}.` : ""}`;
 
 function escreverCaso(caso, situacao) {
   const cabecalho = [
@@ -463,13 +437,5 @@ function criteriosDe(texto) {
   return [...texto.matchAll(/^- \*\*\[(\d+\.\d+)\]\*\* (.*?)\r?$/gm)].map(([, id, frase]) => [id, frase.replace(REFERENCIA, ".")]);
 }
 
-const limpo = (texto) => String(texto ?? "").replace(/\s+/g, " ").trim();
-const semPonto = (texto) => limpo(texto).replace(/[\s.,;:]+$/, "");
 const linhas = (valores) => (valores ?? []).map(limpo).filter(Boolean);
-/** O Bloco de Notas e o PowerShell podem pôr uma marca invisível (BOM) no começo do arquivo. */
-const lerTexto = (caminho) => readFileSync(caminho, "utf8").replace(/^\uFEFF/, "");
-const semCr = (texto) => texto.replaceAll("\r\n", "\n");
-const linhasDe = (texto) => texto.split("\n").map((linha) => linha.trimEnd());
 const numeroDa = (pasta) => pasta.slice(6, 9);
-const idDaRegra = (texto) => `RN-${/\d+/.exec(texto)[0].padStart(2, "0")}`;
-const lista = (ids) => (ids.length > 1 ? `${ids.slice(0, -1).join(", ")} e ${ids.at(-1)}` : ids[0]);

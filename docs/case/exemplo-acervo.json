@@ -24,9 +24,52 @@
         "assunto",
         "ISBN"
       ],
-      "notes": ""
+      "notes": "",
+      "context": "Acervo"
     }
   ],
+  "domainModel": {
+    "subdomains": [
+      {
+        "id": "subdominio-acervo",
+        "name": "Acervo",
+        "responsibility": "Guardar o que a biblioteca tem e deixar que as pessoas consultem.",
+        "type": "De suporte",
+        "justification": "É cadastro e consulta, sem regra que diferencie esta biblioteca de outra."
+      }
+    ],
+    "contexts": [
+      {
+        "id": "contexto-acervo",
+        "name": "Acervo",
+        "subdomainId": "subdominio-acervo",
+        "owns": "As obras, com título, autores, assunto e ISBN.",
+        "doesNotOwn": "Os volumes na estante e os empréstimos, que este exemplo não tem.",
+        "color": "#bbf7d0"
+      }
+    ],
+    "externalSystems": [],
+    "relations": [],
+    "glossary": [
+      {
+        "id": "termo-obra",
+        "term": "Obra",
+        "context": "Acervo",
+        "meaning": "O livro como título: o que ele é, e não o volume na estante.",
+        "codeName": "Obra",
+        "forbidden": "livro, volume"
+      },
+      {
+        "id": "termo-isbn",
+        "term": "ISBN",
+        "context": "Acervo",
+        "meaning": "O número que identifica a edição de um livro, com 10 ou 13 dígitos.",
+        "codeName": "Isbn",
+        "forbidden": ""
+      }
+    ],
+    "stateMachines": []
+  },
   "requirementsDoc": {
     "generalVision": "Guardar as obras da biblioteca, para que qualquer pessoa da universidade as consulte.",
     "clientDescription": "Biblioteca de uma universidade.",
@@ -36,6 +79,42 @@
         "id": "cat-acervo",
         "name": "Acervo",
         "description": "As obras que a biblioteca tem.",
+        "conceptFields": {
+          "Obra": [
+            {
+              "id": "campo-titulo",
+              "name": "Título",
+              "type": "text",
+              "required": true,
+              "readOnly": false,
+              "description": "Até 200 caracteres."
+            },
+            {
+              "id": "campo-autores",
+              "name": "Autores",
+              "type": "textarea",
+              "required": true,
+              "readOnly": false,
+              "description": "Um por linha, de 1 a 20."
+            },
+            {
+              "id": "campo-assunto",
+              "name": "Assunto",
+              "type": "text",
+              "required": true,
+              "readOnly": false,
+              "description": "Até 120 caracteres."
+            },
+            {
+              "id": "campo-isbn",
+              "name": "ISBN",
+              "type": "text",
+              "required": false,
+              "readOnly": false,
+              "description": "Com ou sem hífens."
+            }
+          ]
+        },
         "requirements": [
           {
             "id": "RF01",
@@ -74,6 +153,14 @@
         "name": "Registro das mudanças",
         "description": "Toda mudança no acervo e toda tentativa negada ficam registradas, com quem fez, quando e o quê.",
         "measure": "O teste de cada fatia que muda o acervo confere o registro."
+      },
+      {
+        "id": "RNF02",
+        "category": "Segurança",
+        "name": "Entrada no sistema",
+        "description": "Só quem entrou no sistema consulta ou muda alguma coisa nele.",
+        "measure": "Um teste chama cada operação sem ter entrado e confere a recusa.",
+        "appliesToAll": true
       }
     ],
     "businessRules": [
@@ -332,7 +419,131 @@
     ]
   },
   "classDiagram": {
-    "nodes": [],
+    "nodes": [
+      {
+        "id": "classe-obra",
+        "type": "uml_class",
+        "x": 80,
+        "y": 80,
+        "width": 260,
+        "height": 190,
+        "label": "Obra",
+        "context": "Acervo",
+        "category": "aggregate root",
+        "attributes": [
+          {
+            "id": "classe-obra-a1",
+            "visibility": "+",
+            "name": "id",
+            "type": "String"
+          },
+          {
+            "id": "classe-obra-a2",
+            "visibility": "+",
+            "name": "titulo",
+            "type": "TituloDaObra"
+          },
+          {
+            "id": "classe-obra-a3",
+            "visibility": "+",
+            "name": "autores",
+            "type": "String[]"
+          },
+          {
+            "id": "classe-obra-a4",
+            "visibility": "+",
+            "name": "assunto",
+            "type": "String"
+          },
+          {
+            "id": "classe-obra-a5",
+            "visibility": "+",
+            "name": "isbn",
+            "type": "Isbn"
+          },
+          {
+            "id": "classe-obra-a6",
+            "visibility": "+",
+            "name": "criadoEm",
+            "type": "String"
+          }
+        ],
+        "methods": [
+          {
+            "id": "classe-obra-m1",
+            "visibility": "+",
+            "name": "catalogar",
+            "parameters": "input: CatalogarObraInput",
+            "returnType": "Obra"
+          }
+        ]
+      },
+      {
+        "id": "classe-titulo-da-obra",
+        "type": "uml_class",
+        "x": 420,
+        "y": 80,
+        "width": 260,
+        "height": 100,
+        "label": "TituloDaObra",
+        "context": "Acervo",
+        "category": "value object",
+        "aggregateId": "classe-obra",
+        "attributes": [
+          {
+            "id": "classe-titulo-da-obra-a1",
+            "visibility": "+",
+            "name": "valor",
+            "type": "String"
+          }
+        ],
+        "methods": [
+          {
+            "id": "classe-titulo-da-obra-m1",
+            "visibility": "+",
+            "name": "de",
+            "parameters": "bruto: String",
+            "returnType": "TituloDaObra"
+          }
+        ]
+      },
+      {
+        "id": "classe-isbn",
+        "type": "uml_class",
+        "x": 420,
+        "y": 240,
+        "width": 260,
+        "height": 120,
+        "label": "Isbn",
+        "context": "Acervo",
+        "category": "value object",
+        "aggregateId": "classe-obra",
+        "attributes": [
+          {
+            "id": "classe-isbn-a1",
+            "visibility": "+",
+            "name": "valor",
+            "type": "String"
+          }
+        ],
+        "methods": [
+          {
+            "id": "classe-isbn-m1",
+            "visibility": "+",
+            "name": "de",
+            "parameters": "bruto: String",
+            "returnType": "Isbn"
+          },
+          {
+            "id": "classe-isbn-m2",
+            "visibility": "+",
+            "name": "ehIgualA",
+            "parameters": "outro: Isbn",
+            "returnType": "boolean"
+          }
+        ]
+      }
+    ],
     "edges": []
   },
   "scheduleTasks": []

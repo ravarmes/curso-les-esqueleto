@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { cortarExemplo, quebraDe } from "./lib/marcadores.mjs";
 import { comando, ErroDeUso, mostrarMudancas, Mudancas, RAIZ, relativo, rodar, rodarNpm } from "./lib/projeto.mjs";
+import { gerarDocumentos } from "./lib/specs.mjs";
 
 const DO_EXEMPLO = [
   "packages/modules/acervo",
@@ -45,6 +46,7 @@ await comando(async () => {
     rmSync(join(RAIZ, caminho), { recursive: true });
     console.log(`  apagado  ${caminho}`);
   }
+  atualizarDocumentos();
 
   console.log("\nAtualizando os pacotes (npm install)...");
   const { codigo, saida } = await rodarNpm(["install", "--no-audit", "--no-fund"]);
@@ -56,6 +58,18 @@ Se o sistema já foi implantado com o exemplo, a migration 0002 já rodou no ban
 nesse caso, crie um banco vazio e implante de novo.`);
   return verificacao.codigo;
 });
+
+/** Os requisitos, o domínio, as classes e o AGENTS.md falavam do exemplo. Passam a falar do projeto do aluno ou a dizer o que falta. */
+function atualizarDocumentos() {
+  try {
+    const { avisos, ...mudancas } = gerarDocumentos();
+    mostrarMudancas(mudancas);
+    for (const aviso of avisos) console.log(`aviso: ${aviso}`);
+  } catch (error) {
+    if (!(error instanceof ErroDeUso)) throw error;
+    console.log(`\naviso: os documentos gerados ficaram como estavam. Resolva isto e rode npm run specs:\n${error.message}`);
+  }
+}
 
 /** O comando apaga pastas inteiras, e nelas pode haver algo seu: com tudo num commit, dá para voltar atrás. */
 function exigirGitLimpo() {

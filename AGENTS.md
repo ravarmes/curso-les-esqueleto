@@ -5,25 +5,37 @@ arquivo.
 
 ## Visão do sistema
 
-[completar: em três ou quatro frases, o que o sistema faz, para quem, e quais papéis o usam. Atividade 01.]
+<!-- [specs:visao:inicio] Gerado pelo comando npm run specs, a partir de docs/case/exemplo-acervo.json. Não edite até a marca do fim: mude no VargasCode CASE. -->
+
+- **Sistema**: Acervo (exemplo do esqueleto)
+- **Para que serve**: Guardar as obras da biblioteca, para que qualquer pessoa da universidade as consulte.
+- **Cliente**: Biblioteca universitária
+- **Quem usa**: O administrador cataloga as obras. O usuário as consulta.
+
+<!-- [specs:visao:fim] -->
 
 ## Módulos
 
 Um por contexto delimitado de `docs/dominio.md`.
 
-[completar: uma linha por módulo, com o nome da pasta, o que ele possui e com quem ele fala. Atividades 02 e 07.]
+<!-- [specs:modulos:inicio] Gerado pelo comando npm run specs, a partir de docs/case/exemplo-acervo.json. Não edite até a marca do fim: mude no VargasCode CASE. -->
 
 | Módulo | O que possui | Pergunta a (fachada) | Avisa (evento) |
 |---|---|---|---|
-| `nome-do-modulo` | | | |
+| `acervo` (Acervo) | As obras, com título, autores, assunto e ISBN. | — | — |
+
+<!-- [specs:modulos:fim] -->
 
 ## Glossário
 
-[completar: os termos da linguagem ubíqua que o código usa, copiados da seção 4 de `docs/dominio.md`. Atividade 02.]
+<!-- [specs:glossario:inicio] Gerado pelo comando npm run specs, a partir de docs/case/exemplo-acervo.json. Não edite até a marca do fim: mude no VargasCode CASE. -->
 
-| Termo | Módulo | Nome no código |
-|---|---|---|
-| | | |
+| Termo | Módulo | Nome no código | Não use |
+|---|---|---|---|
+| Obra | `acervo` | `Obra` | livro, volume |
+| ISBN | `acervo` | `Isbn` | — |
+
+<!-- [specs:glossario:fim] -->
 
 ## Stack
 
@@ -32,17 +44,23 @@ Dependência nova é decisão de arquitetura: pergunte antes e registre em `docs
 
 ## Onde ler antes de escrever código
 
-1. `docs/requisitos/`: o Documento de Requisitos, com as regras `RN-nn`.
-2. `docs/dominio.md`: os contextos e os nomes.
-3. `docs/adr/README.md`: as decisões que valem.
-4. `contracts/openapi/` e `contracts/db/migrations/`: o contrato.
-5. `specs/NNN-<contexto>/`: os casos de uso do contexto (`spec.md`), o plano e as tarefas.
-6. `docs/nucleo.md`: o que o núcleo já faz.
+1. `docs/requisitos/requisitos.md`: os requisitos `RFnn` com os campos de cada tela, as regras `RN-nn` e os requisitos não funcionais
+   `RNFnn`. Os que valem para o sistema todo valem para toda fatia.
+2. `docs/dominio.md`: os contextos, o que passa de um para outro, os nomes e os estados.
+3. `docs/analise/classes.md`: as classes de cada contexto, com a categoria, o agregado, os atributos e os métodos.
+4. `docs/adr/README.md`: as decisões que valem.
+5. `contracts/openapi/` e `contracts/db/migrations/`: o contrato.
+6. `specs/NNN-<contexto>/`: os casos de uso do contexto (`spec.md`), o plano e as tarefas.
+7. `docs/nucleo.md`: o que o núcleo já faz.
+
+Os três primeiros dizem tudo o que você precisa do CASE. Os PDF, PNG e HTML das mesmas pastas são para as pessoas, e o JSON de
+`docs/case/` é a origem: não precisa abri-los.
 
 ## Regras
 
-1. **O que o sistema faz está no caso de uso.** O `spec.md` é gerado do projeto do VargasCode CASE, em `docs/case/`, pelo
-   `npm run specs`. Não edite o JSON nem a spec: nela, só a linha **Situação** muda aqui. Se falta algo ou algo está errado, pare e
+1. **O que o sistema faz está no VargasCode CASE.** Do projeto em `docs/case/`, o `npm run specs` gera os `spec.md`,
+   `docs/requisitos/requisitos.md`, `docs/dominio.md`, `docs/analise/classes.md` e os trechos deste arquivo entre marcas
+   `[specs:…]`. Não edite nenhum deles, nem o JSON: só a linha **Situação** da spec muda aqui. Se falta algo ou algo está errado, pare e
    diga o que mudar no CASE. Como construir fica no `plan.md`.
 2. **O contrato vem antes do código.** Rota, campo, erro (`/problems/...`) e tabela mudam primeiro em `contracts/`. Os
    esquemas Zod de `packages/contract` seguem o OpenAPI, e um teste compara os papéis e os códigos de erro.
@@ -73,10 +91,10 @@ Dependência nova é decisão de arquitetura: pergunte antes e registre em `docs
 
 ## Comandos
 
-- `npm run specs`: escreve as specs a partir do Backup JSON que está em `docs/case/`.
+- `npm run specs`: escreve as specs e os documentos da regra 1 a partir do Backup JSON que está em `docs/case/`.
 - `npm run novo:modulo -- <modulo>` e `npm run novo:fatia -- <modulo>/<caso-de-uso>`: use-os em vez de criar as pastas à mão. O
   teste da fatia nasce com os critérios da spec.
-- As linhas com `[novo:modulo]` e `[novo:fatia]` são marcadores desses comandos. Não as apague nem as mova.
+- As linhas com `[novo:modulo]`, `[novo:fatia]` e `[specs:…]` são marcadores desses comandos. Não as apague nem as mova.
 - `npm test -- <parte do caminho>`: só os testes daquele arquivo.
 - `npm run verificar`: antes de dizer que terminou.
 

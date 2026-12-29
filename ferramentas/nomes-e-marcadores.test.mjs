@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
-import { cortarExemplo, inserirAntesDoMarcador } from "./lib/marcadores.mjs";
+import { cortarExemplo, inserirAntesDoMarcador, trocarTrecho } from "./lib/marcadores.mjs";
 import { formas, validarNome } from "./lib/nomes.mjs";
 import { Mudancas } from "./lib/projeto.mjs";
 
@@ -59,6 +59,16 @@ describe("marcadores", () => {
 
   test("sem o marcador, para e diz o arquivo e o que falta", () => {
     expect(() => inserirAntesDoMarcador("vazio", "[novo:fatia] registros", ["x"], "module.ts")).toThrow(/novo:fatia\] registros.*module\.ts/s);
+  });
+
+  test("troca só o trecho entre as marcas, em LF e CRLF, e devolve null quando falta uma", () => {
+    const texto = "a\n<!-- [specs:visao:inicio] velho -->\nb\n<!-- [specs:visao:fim] -->\nc\n";
+    const novo = "<!-- [specs:visao:inicio] novo -->\nd\n";
+    const esperado = "a\n<!-- [specs:visao:inicio] novo -->\nd\n<!-- [specs:visao:fim] -->\nc\n";
+    expect(trocarTrecho(texto, "specs:visao", novo)).toBe(esperado);
+    expect(trocarTrecho(texto.replaceAll("\n", "\r\n"), "specs:visao", novo)).toBe(esperado.replaceAll("\n", "\r\n"));
+    for (const sem of ["inicio", "fim"]) expect(trocarTrecho(texto.replace(`[specs:visao:${sem}]`, ""), "specs:visao", novo)).toBeNull();
+    expect(trocarTrecho("[specs:visao:fim]\n[specs:visao:inicio]\n", "specs:visao", novo)).toBeNull();
   });
 
   test("corta o exemplo inteiro, em LF e CRLF, e recusa marcador sem par", () => {

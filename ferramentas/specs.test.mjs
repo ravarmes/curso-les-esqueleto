@@ -423,6 +423,24 @@ test("a regra vem da lista do CASE, com o tipo, e o requisito não funcional ent
   expect(conferirSpecs(raiz)).toEqual([]);
 });
 
+test("o requisito não funcional que vale para o sistema todo entra em toda spec, com essa marca", () => {
+  const requirementsDoc = {
+    functionalCategories: [{ requirements: [{ id: "RF13", supplementaryIds: ["RNF02"] }, { id: "RF14" }] }],
+    supplementaryRequirements: [
+      { id: "RNF01", category: "Segurança", name: "Registro", description: "Toda mudança fica registrada.", appliesToAll: true },
+      { id: "RNF02", category: "", name: "Balcão", description: "Não segura a fila." },
+      { id: "RNF03", category: "Legal", name: "LGPD", description: "Ninguém disse onde pesa.", appliesToAll: false },
+    ],
+  };
+  const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03"), casoDeUso("07", { context: "Acervo", linkedRequirementIds: ["RF14"] })], { requirementsDoc }) });
+  gerarSpecs(raiz);
+  const doSistema = "- `RNF01` (segurança; vale para o sistema todo): Toda mudança fica registrada.";
+  expect(ler(raiz)).toMatch(new RegExp(`## Requisitos não funcionais\n\n${doSistema.replace(/[()]/g, "\\$&")}\n- \`RNF02\`: Não segura a fila\\.\n$`));
+  expect(ler(raiz, "specs/002-acervo/spec.md")).toMatch(/## Requisitos não funcionais\n\n- `RNF01` .*\n$/);
+  expect(lerCriterios(ler(raiz))).toMatchObject({ erros: [], casos: [{ numero: 3 }] });
+  expect(casosDeUso(raiz).map(({ codigo, criterios }) => [codigo, criterios.length])).toEqual([["UC03", 2], ["UC07", 2]]);
+});
+
 test("número solto no campo Regra só é regra logo depois de outra", () => {
   const citadas = (rules) => {
     const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03", { alternativeFlows: [], acceptanceCriteria: [criterio(1, "main", { rules })] })]) });

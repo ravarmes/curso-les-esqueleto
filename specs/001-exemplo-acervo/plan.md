@@ -10,8 +10,11 @@
 - **Contratos**: `contracts/openapi/paths/acervo.yaml` e `contracts/db/migrations/0002_acervo.sql`.
 - **ADRs aplicadas**: no seu projeto, liste aqui as ADRs de `docs/adr/` que a fatia segue. O exemplo segue as que a
   disciplina fixa: a stack, o monólito modular e um schema com role própria para o módulo.
-- **Requisitos não funcionais**: `RNF01`. O `handle` declara o que aconteceu com `emit`, e o mediador grava a auditoria na mesma
-  transação. O teste da fatia confere o registro do cadastro e o da tentativa negada.
+- **Requisitos não funcionais**:
+  - `RNF01`: o `handle` declara o que aconteceu com `emit`, e o mediador grava a auditoria na mesma transação. O teste da fatia confere
+    o registro do cadastro e o da tentativa negada.
+  - `RNF02`, do sistema todo: as duas rotas ficam fora da lista de rotas públicas. O teste de `apps/api-node/src/app.e2e.test.ts` chama
+    cada rota sem login e espera `401`.
 
 ## 2. Estrutura e fronteiras
 
@@ -27,6 +30,9 @@ packages/modules/acervo/
 └─ module.ts         liga as fatias às rotas e escolhe o repositório
 ```
 
+- **Domínio**: as classes de `docs/analise/classes.md`. A `RN-01` mora em `Isbn.de`. A `RN-02` depende das outras obras, que o
+  agregado não vê: a fatia a confere pelo repositório, e o `UNIQUE` da tabela a garante.
+- **Estados**: nenhum. A obra não muda de situação.
 - O domínio não importa SQL nem HTTP, e a fatia não importa `infraestrutura/`.
 - O Acervo não pergunta nada a outro módulo. Quem precisar do título de uma obra usa `AcervoFacade.buscarObra`, no preparo
   do caso de uso.

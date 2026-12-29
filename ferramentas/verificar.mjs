@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { conferirCriterios } from "./criterios.mjs";
 import { criteriosQuePassaram } from "./lib/criterios.mjs";
+import { oQueFaltaNoAgentsMd } from "./lib/documentos.mjs";
 import { comando, programa, RAIZ, rodar } from "./lib/projeto.mjs";
 
 await comando(async () => {
@@ -29,7 +30,8 @@ await comando(async () => {
 
   const falhas = resultados.filter((r) => !r.ok).map((r) => r.nome.toLowerCase());
   console.log(falhas.length === 0 ? "\nTudo verde." : `\nFalhou: ${falhas.join(", ")}.`);
-  avisarDoQueFaltaCompletar();
+  const aviso = oQueFaltaNoAgentsMd(RAIZ);
+  if (aviso) console.log(`\n${aviso}`);
   return falhas.length === 0 ? 0 : 1;
 });
 
@@ -70,13 +72,4 @@ function criterios(passaram) {
     resumo: `${cobertos} de ${total} com teste`,
     saida: falhas.join("\n"),
   };
-}
-
-function avisarDoQueFaltaCompletar() {
-  const arquivo = join(RAIZ, "AGENTS.md");
-  if (!existsSync(arquivo)) return;
-  const marcas = readFileSync(arquivo, "utf8").split("[completar").length - 1;
-  if (marcas > 0) {
-    console.log(`\nAviso: o AGENTS.md ainda tem ${marcas} ${marcas === 1 ? "parte" : "partes"} por completar (procure por "[completar").`);
-  }
 }

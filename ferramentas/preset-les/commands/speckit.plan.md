@@ -26,8 +26,8 @@ Consider the user input before proceeding, if it is not empty. Write all content
 2. If `plan.md` already exists in the feature folder, read it before anything else: a new use case extends the plan, and the
    decisions already there stay.
 3. Run `{SCRIPT}` from the repository root and parse the JSON for `FEATURE_SPEC`, `IMPL_PLAN` and `FEATURE_DIR`.
-4. Read `FEATURE_SPEC`, `AGENTS.md`, `/memory/constitution.md`, `docs/dominio.md`, every ADR listed in `docs/adr/README.md`,
-   the non-functional requirements of the document in `docs/requisitos/`, and the files of the module in `contracts/openapi/` and
+4. Read `FEATURE_SPEC`, `AGENTS.md`, `/memory/constitution.md`, `docs/requisitos/requisitos.md`, `docs/dominio.md`,
+   `docs/analise/classes.md`, every ADR listed in `docs/adr/README.md`, and the files of the module in `contracts/openapi/` and
    `contracts/db/migrations/`. Read the module code, if it exists.
 5. Write `IMPL_PLAN` following the structure of its template:
    - **Contratos e decisões**: the operations, errors and tables the slice uses, and the ADRs that apply, with what each one
@@ -36,6 +36,12 @@ Consider the user input before proceeding, if it is not empty. Write all content
      with its command, or an automatic check. If meeting it takes an architecture decision that no ADR records, ask for the ADR.
    - **Estrutura e fronteiras**: in which aggregate or value object each `RN-nn` of the spec lives, the slices, and whether the slice asks
      another module (through its facade, in `prepare`, before the transaction) or notifies it (after the `COMMIT`).
+     - The classes, their categories and their aggregates are the ones in `docs/analise/classes.md`, for the context of the spec. Put each
+       rule in one of them, and name the method. A rule that one object cannot check alone, such as a code that never repeats, lives in
+       the slice and in a constraint of the table: say so. If the slice needs a class or an attribute that is not there, stop and say
+       what to change in the class diagram of the CASE.
+     - If the slice changes the state of an entity, cite the transition of `docs/dominio.md`, section 5: from, to, event and condition.
+     - The context map, in section 3, says which modules talk to each other, what passes and whether it is a question or a notice.
    - **Estratégia de testes**: one table row for each criterion of the use case: what the API answers (HTTP status and
      `/problems/...` type, as declared in the contract), the lowest level that proves it, and the limit values, with one value on
      each side of every limit. The spec speaks the language of the business; this column is where it becomes HTTP.
@@ -43,8 +49,8 @@ Consider the user input before proceeding, if it is not empty. Write all content
 
 ## Rules
 
-- Write only `plan.md`. Never edit `spec.md`: it is generated from VargasCode CASE. If the plan shows that the use case is wrong or
-  incomplete, stop and say what to change there.
+- Write only `plan.md`. Never edit `spec.md` or the other files generated from VargasCode CASE. If the plan shows that the use case is
+  wrong or incomplete, stop and say what to change there.
 - Do not create `research.md`, `data-model.md`, `quickstart.md` or a `contracts/` folder inside the spec:
   the contract of this project lives only in `contracts/`, at the repository root.
 - Do not write code, migrations or OpenAPI in this command.

@@ -1,10 +1,10 @@
 // npm run criterios: todo critério [n.n] dos casos de uso implementados aparece no nome de um teste que roda?
-// Confere também se cada spec é a que sai do VargasCode CASE.
+// Confere também se cada spec e cada documento gerado é o que sai do VargasCode CASE.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { codigoDe, criteriosNosTestes, lerCriterios } from "./lib/criterios.mjs";
 import { comando, ehOComando, RAIZ, relativo } from "./lib/projeto.mjs";
-import { conferirSpecs } from "./lib/specs.mjs";
+import { conferirDocumentos, conferirSpecs } from "./lib/specs.mjs";
 
 /**
  * `passaram`, de `criteriosQuePassaram`, vem do `npm run verificar`, que acabou de rodar os testes. Sem ele, vale o que o
@@ -12,8 +12,8 @@ import { conferirSpecs } from "./lib/specs.mjs";
  * @returns {{ linhas: string[], falhas: string[], avisos: string[], total: number, cobertos: number }}
  */
 export function conferirCriterios(raiz = RAIZ, passaram = null) {
-  const falhas = conferirSpecs(raiz);
   const avisos = [];
+  const falhas = [...conferirSpecs(raiz), ...conferirDocumentos(raiz, avisos)];
   const linhas = [];
   const citados = new Map();
   let total = 0;

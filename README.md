@@ -38,11 +38,27 @@ Confira se está tudo certo:
 npm run verificar
 ```
 
-A tabela do fim precisa sair toda `ok`. O aviso de que o `AGENTS.md` tem partes por completar é esperado: você as
-preenche nas atividades 01, 02 e 07.
+A tabela do fim precisa sair toda `ok`. O aviso sobre o `AGENTS.md` é esperado: ele passa a descrever o seu sistema quando você salvar
+o projeto do VargasCode CASE em `docs/case/` e rodar `npm run specs`, nas atividades 01 e 02.
 
 Sem Node na máquina? No GitHub, use **Code › Codespaces › Create codespace**. O ambiente abre no navegador já pronto, e os
 comandos são os mesmos.
+
+## Os documentos que saem do CASE
+
+Você escreve uma vez, no VargasCode CASE, e o `npm run specs` leva para cá o que as pessoas e o agente de IA leem:
+
+| No CASE | Aqui |
+|---|---|
+| Documento de Requisitos | `docs/requisitos/requisitos.md` |
+| Modelo de Domínio | `docs/dominio.md` |
+| Diagrama de Classes | `docs/analise/classes.md` |
+| Casos de Uso | um `spec.md` por contexto, em `specs/` |
+| Visão geral, contextos e linguagem ubíqua | a visão, os módulos e o glossário do `AGENTS.md` |
+
+Nenhum deles se edita à mão: o `npm run verificar` recusa o que estiver diferente do CASE. O que ainda falta no CASE aparece neles
+como falta, com o número da atividade. Se a marca do topo de um deles sumir, o comando entende que o arquivo é seu: não escreve por cima,
+e o `npm run verificar` passa a avisar.
 
 ## Os comandos
 
@@ -53,7 +69,7 @@ comandos são os mesmos.
 | `npm test` · `npm run test:watch` | roda os testes uma vez · a cada mudança |
 | `npm test -- <parte do nome>` | só os arquivos com esse nome, como `npm test -- migrations` |
 | `npm run verificar` | testes, tipos, fronteiras, contrato e critérios, com uma tabela para colar no pull request |
-| `npm run specs` | escreve em `specs/` os casos de uso do VargasCode CASE, a partir do Backup JSON em `docs/case/` |
+| `npm run specs` | do Backup JSON do VargasCode CASE, em `docs/case/`, escreve as specs, os requisitos, o domínio, as classes e a parte do `AGENTS.md` que descreve o sistema |
 | `npm run typecheck` · `npm run deps:check` · `npm run contract:lint` · `npm run criterios` | uma conferência por vez |
 | `npm run novo:modulo -- <modulo>` | cria o módulo de um contexto, com a role e o schema dele no banco |
 | `npm run novo:fatia -- <modulo>/<caso-de-uso>` | cria a fatia de um caso de uso, com os critérios dele no teste e o primeiro falhando |
@@ -66,10 +82,10 @@ comandos são os mesmos.
 
 | Pasta | O que tem | Atividade |
 |---|---|---|
-| `docs/requisitos/` | o Documento de Requisitos | 01 |
-| `docs/dominio.md` | o modelo de domínio | 02 |
-| `docs/analise/` | cronograma, casos de uso e classes, para ler | 03 a 05 |
-| `docs/case/` | o projeto do VargasCode CASE, de onde saem as specs | 04 |
+| `docs/case/` | o projeto do VargasCode CASE, de onde saem as specs e os três documentos seguintes | 01 |
+| `docs/requisitos/` | o Documento de Requisitos; o `requisitos.md` é gerado | 01 |
+| `docs/dominio.md` | o modelo de domínio, gerado | 02 |
+| `docs/analise/` | cronograma, casos de uso e classes, para ler; o `classes.md` é gerado | 03 a 05 |
 | `docs/adr/` | as decisões de arquitetura | 06 |
 | `contracts/` | o contrato da API (OpenAPI) e o do banco (SQL) | 07 |
 | `specs/` | os casos de uso de cada contexto, com o plano e as tarefas | 04 e 08 |
@@ -158,7 +174,7 @@ do front, com o endereço da API. Copie para lá a pasta `apps/web/src/api/` e o
 - **`npm run dev` diz que a porta está em uso.** Há outra API rodando. Feche o outro terminal.
 - **O front abre, mas o login não responde.** A API não está no ar: rode `npm run dev` em outro terminal.
 - **A API não sobe e diz que uma migration mudou.** Migration aplicada não se edita. Desfaça a mudança e escreva uma nova.
-- **Critérios falhou, e a mensagem diz que a spec não é a do CASE.** Ou alguém editou o `spec.md`, ou o Backup JSON é mais novo que ele.
+- **Critérios falhou, e a mensagem diz que um arquivo não é o que está no CASE.** Ou alguém o editou, ou o Backup JSON é mais novo que ele.
   Confira se o CASE tem a versão certa, salve o Backup JSON em `docs/case/` e rode `npm run specs`.
 - **Fronteiras falhou.** A mensagem traz a regra e os dois arquivos. A explicação de cada regra está em
   [`docs/nucleo.md`](docs/nucleo.md#as-fronteiras).

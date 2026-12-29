@@ -1,5 +1,5 @@
-// Os comandos sabem onde escrever por linhas de comentário com um marcador: [novo:modulo], [novo:fatia] e
-// [exemplo:inicio] … [exemplo:fim].
+// Os comandos sabem onde escrever por linhas de comentário com um marcador: [novo:modulo], [novo:fatia],
+// [exemplo:inicio] … [exemplo:fim] e, no AGENTS.md, [specs:visao:inicio] … [specs:visao:fim].
 import { ErroDeUso } from "./projeto.mjs";
 
 /** A quebra de linha que o arquivo mais usa. */
@@ -31,6 +31,19 @@ export function inserirAntes(texto, achar, linhas, seNaoAchar) {
   const recuo = /^[ \t]*/.exec(todas[onde])[0];
   const quebra = quebraDe(texto);
   todas.splice(onde, 0, ...linhas.map((linha) => (linha === "" ? "" : recuo + linha) + quebra));
+  return todas.join("");
+}
+
+/**
+ * Troca o que vai da linha de [marcador:inicio], ela inclusive, até a de [marcador:fim], que fica. O resto do arquivo não muda, nem a
+ * quebra de linha. Devolve null se falta uma das duas.
+ */
+export function trocarTrecho(texto, marcador, novo) {
+  const todas = linhasDe(texto);
+  const inicio = todas.findIndex((linha) => linha.includes(`[${marcador}:inicio]`));
+  const fim = todas.findIndex((linha, i) => i > inicio && linha.includes(`[${marcador}:fim]`));
+  if (inicio === -1 || fim === -1) return null;
+  todas.splice(inicio, fim - inicio, novo.replaceAll("\n", quebraDe(texto)));
   return todas.join("");
 }
 

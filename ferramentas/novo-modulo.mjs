@@ -34,7 +34,7 @@ await comando(async (args) => {
 O módulo ${nome.kebab} está criado. Agora:
   1. Escreva as tabelas em ${migration} (atividade 07) e confira o SQL com: npm test -- migrations
   2. Declare as operações em contracts/openapi/paths/${nome.kebab}.yaml e ligue as rotas em contracts/openapi/openapi.yaml.
-  3. Acrescente o módulo à tabela do AGENTS.md.
+  3. Confira a linha dele na tabela Módulos do AGENTS.md. Ela sai do contexto no VargasCode CASE, com npm run specs.
   4. Crie a primeira fatia: npm run novo:fatia -- ${nome.kebab}/<caso-de-uso>`);
   return verificacao.codigo;
 });
