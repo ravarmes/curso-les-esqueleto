@@ -1,12 +1,11 @@
 # O núcleo
 
 `packages/core` é o que todo módulo usa e ninguém reescreve: transação, permissão, auditoria, login e erros. Você não edita essa
-pasta, mas precisa saber explicar o que ela faz. As perguntas deste guia são do tipo que aparece na entrevista sobre o projeto.
-As seções citadas são as do curso.
+pasta, mas precisa saber explicar o que ela faz, e as perguntas deste guia ajudam a conferir isso. As seções citadas são as do curso.
 
-**Achou um defeito no núcleo?** Avise o professor. A correção troca a pasta `packages/core` inteira, e por isso uma mudança
-sua ali se perderia. O que você estende mora fora: os papéis em `packages/contract/src/papeis.ts` e os erros em
-`packages/contract/src/problemas.ts`.
+**Achou um defeito no núcleo?** Abra uma *issue* em [curso-les-esqueleto](https://github.com/ravarmes/curso-les-esqueleto/issues).
+A correção troca a pasta `packages/core` inteira, e por isso uma mudança sua ali se perderia. O que você estende mora fora: os papéis em
+`packages/contract/src/papeis.ts` e os erros em `packages/contract/src/problemas.ts`.
 
 O núcleo saiu do projeto da [biblioteca](https://github.com/ravarmes/biblioteca-les). Um comentário como "ADR-0013 da biblioteca" se
 refere às decisões de lá, em `docs/adr/`.
@@ -169,11 +168,12 @@ pessoa no `handle` e chame `removerConta` no `compensate`, que só roda se o res
 
 ## O que o núcleo não faz
 
-Saber o limite também é pergunta de entrevista.
+Saber o limite também faz parte de conhecer o núcleo.
 
 - **A fronteira do banco protege de erro de código, e não de quem tem a senha.** A conexão entra como dona das tabelas e só então assume a
   role `app`. Quem tiver a string de conexão pode tudo.
 - **O login não limita tentativas.** Um sistema de verdade bloquearia, ou atrasaria, quem erra a senha muitas vezes.
 - **O aviso do `afterCommit` pode se perder.** Se o processo cair logo depois do `COMMIT`, o outro módulo não fica sabendo. A solução usual é
-  gravar o aviso numa tabela, na mesma transação, e enviá-lo depois (o padrão *outbox*).
+  gravar o aviso numa tabela, na mesma transação, e enviá-lo depois (o padrão *outbox*). No seu projeto, se a perda faz diferença para quem usa,
+  tenha um caso de uso que refaça o aviso, como o "separar de novo as peças da ordem".
 - **Não há recuperação de senha nem confirmação de e-mail.**

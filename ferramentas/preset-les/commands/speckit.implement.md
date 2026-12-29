@@ -26,7 +26,7 @@ task by yourself, even if the user asks for the whole list. Explain why and do t
    - It fails for a typo or a missing import: fix it. It must fail because the behavior does not exist.
    - It already passes because the domain refuses the case: undo the rule for a moment, show it failing, and put the rule back.
 4. **Stop.** Show the criterion and the test side by side, say in one sentence what the test proves and ask the student to approve it.
-   Do not write the code in the same answer.
+   Do not write the code in the same answer. If the task has several criteria, steps 3 to 5 run once for each one, in order.
 5. **After the approval, write the least code that passes**, from the domain outwards: aggregate, handler, endpoint, repository. Run the
    tests of the module. Then clean up names and duplication, and run them again.
 6. **Finish.** Mark the task in `tasks.md`, list the files you changed, suggest a commit message that cites the criterion, and say which

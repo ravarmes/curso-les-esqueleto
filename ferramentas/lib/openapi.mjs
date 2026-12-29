@@ -25,7 +25,7 @@ export async function lerContrato(raiz = RAIZ) {
 
 /**
  * @returns {{ metodo: string, caminho: string, status: number, temCorpo: boolean, temResposta: boolean,
- *   publica: boolean, parametros: { nome: string, onde: "path" | "query", uuid: boolean, obrigatorio: boolean }[] } | null}
+ *   publica: boolean, parametros: ReturnType<typeof lerParametro>[] } | null}
  */
 export function acharOperacao(contrato, operationId) {
   for (const [caminho, item] of Object.entries(contrato.paths ?? {})) {
@@ -35,7 +35,7 @@ export function acharOperacao(contrato, operationId) {
       const status = Object.keys(operacao.responses ?? {}).find((codigo) => /^2\d\d$/.test(codigo));
       const parametros = [...(item.parameters ?? []), ...(operacao.parameters ?? [])]
         .filter((p) => p.in === "path" || p.in === "query")
-        .map((p) => ({ nome: p.name, onde: p.in, uuid: p.schema?.format === "uuid", obrigatorio: p.required === true }));
+        .map(lerParametro);
       return {
         metodo,
         caminho,
@@ -48,6 +48,88 @@ export function acharOperacao(contrato, operationId) {
     }
   }
   return null;
+}
+
+const FORMATOS = {
+  uuid: { zod: "IdSchema", exemplo: "0193b2c0-0000-7000-8000-000000000001" },
+  date: { zod: "DateOnlySchema", exemplo: "2027-03-01" },
+  "date-time": { zod: "TimestampSchema", exemplo: "2027-03-01T12:00:00Z" },
+};
+const SEM_TRADUCAO = ["allOf", "anyOf", "oneOf", "not", "const"];
+
+/** O que o contrato diz de um parâmetro: o esquema Zod, um valor que ele aceita e os limites que ficaram sem tradução. */
+export function lerParametro({ name: nome, in: onde, required, schema = {}, example }) {
+  const obrigatorio = required === true;
+  const { zod, exemplo } = traduzir(nome, onde, schema);
+  const declarado = example ?? schema.example ?? schema.examples?.[0];
+  // Na rota e na consulta todo valor chega como texto, e o default entra como se tivesse chegado também.
+  const ausente = obrigatorio ? "" : schema.default === undefined ? ".optional()" : `.default(${JSON.stringify(String(schema.default))})`;
+  return {
+    nome,
+    onde,
+    obrigatorio,
+    zod: `${zod}${ausente}`,
+    exemplo: declarado === undefined ? exemplo : String(declarado),
+    semTraducao: [
+      ...SEM_TRADUCAO.filter((chave) => schema[chave] !== undefined),
+      ...(schema.type === "array" ? ["type: array"] : []),
+      ...(schema.format && tipoDe(schema) === "string" && !FORMATOS[schema.format] ? [`format: ${schema.format}`] : []),
+    ],
+  };
+}
+
+const tipoDe = (schema) => [schema.type].flat().find((tipo) => tipo !== "null");
+const limites = (pares) => pares.filter(([, valor]) => valor !== undefined).map(([nome, valor]) => `.${nome}(${valor})`).join("");
+
+function traduzir(nome, onde, schema) {
+  const tipo = tipoDe(schema);
+  const opcoes = schema.enum?.filter((valor) => valor !== null).map(String);
+  if (opcoes?.length > 0) {
+    const numeros = tipo === "integer" || tipo === "number";
+    return { zod: `z.enum([${opcoes.map((valor) => JSON.stringify(valor)).join(", ")}])${numeros ? ".transform(Number)" : ""}`, exemplo: opcoes[0] };
+  }
+  if (FORMATOS[schema.format]) return FORMATOS[schema.format];
+  // z.coerce.boolean() leria "false" como verdadeiro.
+  if (tipo === "boolean") return { zod: 'z.enum(["true", "false"]).transform((valor) => valor === "true")', exemplo: "true" };
+  if (tipo === "integer" || tipo === "number") return numero(tipo, schema);
+  return texto(nome, onde, schema);
+}
+
+function numero(tipo, { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf }) {
+  const regras = limites([["min", minimum], ["max", maximum], ["gt", exclusiveMinimum], ["lt", exclusiveMaximum], ["multipleOf", multipleOf]]);
+  const passo = multipleOf ?? 1;
+  const menor = minimum ?? exclusiveMinimum;
+  const maior = maximum ?? exclusiveMaximum;
+  const palpites = [1, minimum, maximum, passo, Math.ceil(menor / passo) * passo, menor + passo, maior - passo, (menor + maior) / 2];
+  const serve = (n) =>
+    Number.isFinite(n) && (tipo === "number" || Number.isInteger(n)) && !(n < minimum) && !(n > maximum) &&
+    !(n <= exclusiveMinimum) && !(n >= exclusiveMaximum) && (multipleOf === undefined || Number.isInteger(n / multipleOf));
+  const exemplo = palpites.find(serve);
+  return {
+    // O texto vazio pararia aqui: z.coerce.number() sozinho o leria como zero.
+    zod: `z.string().trim().min(1).pipe(z.coerce.number()${tipo === "integer" ? ".int()" : ".finite()"}${regras})`,
+    exemplo: exemplo === undefined ? null : String(exemplo),
+  };
+}
+
+function texto(nome, onde, { minLength, maxLength, pattern }) {
+  const minimo = minLength ?? (onde === "path" ? 1 : undefined);
+  return {
+    zod: `z.string().trim()${limites([["min", minimo], ["max", maxLength], ["regex", pattern === undefined ? undefined : expressao(nome, pattern)]])}`,
+    exemplo: pattern === undefined ? nome.padEnd(minimo ?? 0, "a").slice(0, maxLength) : null,
+  };
+}
+
+/** Com a marca `u`, que o \p{L} dos acentos exige. Uma expressão mais antiga, que só vale sem ela, fica sem. */
+function expressao(nome, pattern) {
+  for (const marca of ["u", ""]) {
+    try {
+      return String(new RegExp(pattern, marca));
+    } catch {
+      // Tenta a próxima.
+    }
+  }
+  throw new ErroDeUso(`O pattern do parâmetro ${nome}, no contrato, não é uma expressão regular válida: ${pattern}`);
 }
 
 /** Os pedidos da segunda rota iriam todos para a primeira? As duas no formato do Hono, com `:id`. */

@@ -9,6 +9,11 @@ export function paraUtc(valorDoCampo: string): string {
   return Number.isNaN(data.getTime()) ? "" : data.toISOString();
 }
 
+/** Um dia do contrato (`format: date`) para ler na tela: "01/03/2027". Com `new Date`, que lê meia-noite em UTC, apareceria a véspera. */
+export function dia(data: string): string {
+  return data.split("-").reverse().join("/");
+}
+
 /** Uma data do contrato para ler na tela: "01/03/2027, 09:00". */
 export function dataEHora(utc: string): string {
   return new Date(utc).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });

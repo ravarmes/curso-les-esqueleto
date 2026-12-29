@@ -27,6 +27,7 @@ await comando(async (args) => {
   const mudancas = new Mudancas();
   const caso = acharCasoDeUso(modulo, fatia, numero, semRota);
   let publica = null;
+  let avisos = [];
   if (semRota) {
     mudancas.criar(`${pasta}/handler.ts`, handlerSemRota(modulo, fatia));
     mudancas.criar(`${pasta}/${fatia.kebab}.test.ts`, testeSemRota(modulo, fatia, caso));
@@ -35,6 +36,7 @@ await comando(async (args) => {
     if (!operacao) throw new ErroDeUso(`${porQueNaoAchou(fatia.camel, modulo.kebab)}\nNada foi alterado.`);
     if (operacao.publica) publica = `{ metodo: "${operacao.metodo.toUpperCase()}", caminho: "${rotaDoHono(operacao)}" }`;
     const entrada = descreverEntrada(operacao, fatia);
+    avisos = avisosDosParametros(operacao, modulo);
     mudancas.criar(`${pasta}/handler.ts`, handler(modulo, fatia, operacao, entrada));
     mudancas.criar(`${pasta}/endpoint.ts`, endpoint(fatia, operacao, entrada));
     mudancas.criar(`${pasta}/${fatia.kebab}.test.ts`, teste(fatia, operacao, caso));
@@ -44,7 +46,7 @@ await comando(async (args) => {
   }
   mostrarMudancas(mudancas.gravar());
 
-  const passos = [`O teste nasceu vermelho. Rode: npm test -- ${fatia.kebab}`];
+  const passos = [`O teste nasceu vermelho. Rode: npm test -- ${fatia.kebab}`, ...avisos];
   passos.push(
     `O teste traz os critérios do ${caso.codigo} · ${caso.nome}, da spec ${caso.spec}. Complete o primeiro e faça-o passar; depois troque o próximo test.todo por test (atividade 09).`,
   );
@@ -115,17 +117,25 @@ ${corpo}
 ${outros.map((nome) => `\n  test.todo(${nome});`).join("")}`.trimEnd();
 }
 
+/** O que o gerador não soube tirar do contrato, para o aluno completar. */
+function avisosDosParametros({ parametros }, modulo) {
+  return parametros.flatMap(({ nome, onde, obrigatorio, exemplo, semTraducao }) => [
+    ...(semTraducao.length > 0 ? [`O contrato limita ${nome} com ${semTraducao.join(" e ")}: escreva esse limite em packages/contract/src/${modulo.kebab}.ts.`] : []),
+    ...(exemplo === null && (onde === "path" || obrigatorio) ? [`No endereço do teste, troque TROQUE-${nome} por um valor que o contrato aceite.`] : []),
+  ]);
+}
+
 /** Os esquemas Zod da entrada: corpo, parâmetros da rota e parâmetros da consulta. */
 function descreverEntrada({ temCorpo, parametros }, fatia) {
   const daRota = parametros.filter((p) => p.onde === "path");
   const daConsulta = parametros.filter((p) => p.onde === "query");
   const esquemas = [];
   if (daRota.length > 0) {
-    esquemas.push({ nome: `${fatia.pascal}Params`, leitura: "c.req.param()", campos: daRota.map((p) => [p.nome, p.uuid ? "IdSchema" : "z.string().min(1)"]) });
+    esquemas.push({ nome: `${fatia.pascal}Params`, leitura: "c.req.param()", campos: daRota.map((p) => [p.nome, p.zod]) });
   }
   if (daConsulta.length > 0) {
     const conhecidos = { limit: "LimitQuerySchema", cursor: "CursorQuerySchema" };
-    const campo = (p) => conhecidos[p.nome] ?? `${p.uuid ? "IdSchema" : "z.string().trim().max(120)"}${p.obrigatorio ? "" : ".optional()"}`;
+    const campo = (p) => conhecidos[p.nome] ?? p.zod;
     esquemas.push({ nome: `${fatia.pascal}Query`, leitura: "c.req.query()", campos: daConsulta.map((p) => [p.nome, campo(p)]) });
   }
   if (temCorpo) esquemas.push({ nome: `${fatia.pascal}Request`, leitura: "await readJsonBody(c)", campos: null });
@@ -147,7 +157,7 @@ function completarContrato(texto, entrada) {
           : `z\n  .object({\n${campos.map((campo) => `    ${campo.join(": ")},\n`).join("")}  })\n  .strict()`;
     return `export const ${nome}Schema = ${corpo};\nexport type ${nome} = z.infer<typeof ${nome}Schema>;`;
   });
-  const usados = ["CursorQuerySchema", "IdSchema", "LimitQuerySchema"].filter((nome) => blocos.some((b) => b.includes(nome)));
+  const usados = ["CursorQuerySchema", "DateOnlySchema", "IdSchema", "LimitQuerySchema", "TimestampSchema"].filter((nome) => blocos.some((b) => b.includes(nome)));
   let novo = texto.replaceAll("\r\n", "\n").replace(/^export \{\};\n?/m, "");
   novo = garantirImportacao(novo, ["z"], "zod");
   if (usados.length > 0) novo = garantirImportacao(novo, usados, "./comum.ts");
@@ -281,8 +291,11 @@ ${resposta}
 }
 
 function teste(fatia, { metodo, caminho, status, temCorpo, parametros }, caso) {
-  const uuid = "0193b2c0-0000-7000-8000-000000000001";
-  const rota = caminho.replace(/\{(\w+)\}/g, (_, nome) => (parametros.find((p) => p.nome === nome)?.uuid ? uuid : nome));
+  const valor = ({ nome, exemplo }) => encodeURIComponent(exemplo ?? `TROQUE-${nome}`);
+  const consulta = parametros.filter((p) => p.onde === "query" && p.obrigatorio).map((p) => `${p.nome}=${valor(p)}`);
+  const rota =
+    caminho.replace(/\{(\w+)\}/g, (_, nome) => valor(parametros.find((p) => p.onde === "path" && p.nome === nome) ?? { nome })) +
+    (consulta.length > 0 ? `?${consulta.join("&")}` : "");
   const pedido =
     metodo === "get" ? "" : `, { method: "${metodo.toUpperCase()}"${temCorpo ? ", body: JSON.stringify({})" : ""} }`;
   return `import type { Principal } from "@projeto/contract";

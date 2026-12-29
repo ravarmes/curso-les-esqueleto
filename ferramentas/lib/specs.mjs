@@ -16,7 +16,7 @@ const REFERENCIA = / \((?:`RN[^()]*|fluxo [^()]*|regra ou limite)\)\.$/;
 
 /**
  * Escreve o spec.md de cada contexto e os documentos. Só grava depois de conferir tudo: ou sai inteiro, ou nada muda.
- * @returns {{ escritas: string[], documentos: string[], avisos: string[], deFora: number }}
+ * @returns {{ lidos: string[], escritas: string[], documentos: string[], avisos: string[], deFora: number }}
  */
 export function gerarSpecs(raiz = RAIZ) {
   const arquivos = jsonsDoCase(raiz);
@@ -26,6 +26,9 @@ export function gerarSpecs(raiz = RAIZ) {
     );
   }
   const avisos = [];
+  if (arquivos.every((arquivo) => arquivo === EXEMPLO)) {
+    avisos.push(`em ${PASTA_DO_CASE}/ só há o projeto do exemplo. No CASE, clique em Backup JSON do seu projeto, salve o arquivo nessa pasta e rode de novo.`);
+  }
   const { contextos, sobras, sairam, deFora } = planejar(raiz, arquivos, avisos);
   const mudancas = new Mudancas(raiz);
   for (const contexto of contextos) {
@@ -76,7 +79,7 @@ export function gerarSpecs(raiz = RAIZ) {
   const { criados, editados } = mudancas.gravar();
   const gravados = [...criados, ...editados].sort();
   const ehSpec = (caminho) => contextos.some((contexto) => contexto.caminho === caminho);
-  return { escritas: gravados.filter(ehSpec), documentos: gravados.filter((caminho) => !ehSpec(caminho)), avisos, deFora };
+  return { lidos: arquivos, escritas: gravados.filter(ehSpec), documentos: gravados.filter((caminho) => !ehSpec(caminho)), avisos, deFora };
 }
 
 /** Só os documentos, com o projeto que restou, para o npm run remover:exemplo. Sem nenhum, eles voltam a dizer o que falta fazer. */

@@ -50,6 +50,8 @@ export function App() {
         </button>
       </header>
       <main>
+        {/* Com a segunda tela, guarde qual está aberta num useState, ponha um botão para cada uma no <header> e mostre aqui só a escolhida:
+            {tela === "ordens" && <Ordens principal={principal} />} */}
         {/* [exemplo:inicio] */}
         <Acervo principal={principal} />
         {/* [exemplo:fim] */}

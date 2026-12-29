@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { dataEHora, paraUtc } from "./datas.ts";
+import { dataEHora, dia, paraUtc } from "./datas.ts";
 
 describe("datas", () => {
   test("a hora do campo vira UTC e volta para a tela na mesma hora local", () => {
@@ -12,5 +12,12 @@ describe("datas", () => {
     expect(paraUtc("")).toBe("");
     expect(paraUtc("2027-03")).not.toBe("Invalid Date");
     expect(paraUtc("amanhã")).toBe("");
+  });
+});
+
+describe("dia sem hora", () => {
+  test("aparece o mesmo dia que está no contrato, em qualquer fuso", () => {
+    expect(dia("2027-03-01")).toBe("01/03/2027");
+    expect(dia("2027-12-31")).toBe("31/12/2027");
   });
 });

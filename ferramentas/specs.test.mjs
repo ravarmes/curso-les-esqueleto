@@ -514,3 +514,14 @@ test("a marca invisível que o Windows põe no começo do arquivo não atrapalha
   expect(casosDeUso(raiz)).toMatchObject([{ codigo: "UC03", contexto: "Circulação" }]);
   expect(conferirSpecs(raiz)).toEqual([]);
 });
+
+test("diz que arquivo leu e avisa quando só há o do exemplo", () => {
+  const exemplo = projeto({ [EXEMPLO]: doExemplo() });
+  const soExemplo = gerarSpecs(exemplo);
+  expect(soExemplo.lidos).toEqual([EXEMPLO]);
+  expect(soExemplo.avisos).toContainEqual(expect.stringMatching(/só há o projeto do exemplo.*Backup JSON do seu projeto/));
+  escrever(exemplo, JSON_DO_CASE, projetoDoCase([casoDeUso("03")]));
+  const comOSeu = gerarSpecs(exemplo);
+  expect(comOSeu.lidos).toEqual([JSON_DO_CASE, EXEMPLO].sort());
+  expect(comOSeu.avisos).not.toContainEqual(expect.stringMatching(/só há o projeto do exemplo/));
+});

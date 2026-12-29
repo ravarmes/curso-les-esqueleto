@@ -25,7 +25,9 @@ export function lerConfiguracao(env: Readonly<Record<string, string | undefined>
     throw new Error(
       "DATABASE_URL não está configurada. No ar, a API precisa de um PostgreSQL de verdade: o banco em memória some " +
         "quando o processo para, e as contas de teste têm senha conhecida. Crie o banco e configure a variável no painel " +
-        "da hospedagem (atividade 12). Para rodar na sua máquina, use `npm run dev`.",
+        "da hospedagem (atividade 12). Para rodar na sua máquina, use `npm run dev`. O `.env` não é lido aqui, de propósito: " +
+        "nele fica a conexão do banco que está no ar, e só o `npm run conta:criar` a usa. Para testar com outro PostgreSQL, " +
+        "defina DATABASE_URL no terminal antes do `npm start`.",
     );
   }
   const porta = Number(env["PORT"] ?? "3000");

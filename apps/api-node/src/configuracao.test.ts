@@ -16,6 +16,8 @@ describe("configuração da API", () => {
     expect(() => lerConfiguracao({}, true)).toThrow(/DATABASE_URL/);
     expect(() => lerConfiguracao({ DATABASE_URL: "  " }, true)).toThrow(/DATABASE_URL/);
     expect(() => lerConfiguracao({ DATABASE_URL: "pglite://memory" }, true)).toThrow(/DATABASE_URL/);
+    // Quem preencheu o .env e rodou npm start precisa saber por que ele não foi lido.
+    expect(() => lerConfiguracao({}, true)).toThrow(/\.env.*npm run conta:criar/s);
   });
 
   test("em produção, escuta todos os endereços, na porta que a hospedagem mandar", () => {

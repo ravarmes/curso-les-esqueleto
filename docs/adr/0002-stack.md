@@ -5,8 +5,8 @@
 
 ## Contexto
 
-O laboratório ensina processo e arquitetura. Com uma stack por projeto, o tempo da disciplina iria para a instalação, e as verificações
-automáticas não serviriam a todos.
+O processo pede atenção ao negócio, aos contratos e aos testes. Montar a stack do zero em cada projeto tiraria tempo disso, e as
+verificações automáticas teriam de ser refeitas a cada vez.
 
 ## Decisão
 

@@ -33,7 +33,8 @@ Consider the user input before proceeding, if it is not empty. Write all content
   of the use case appears in at least one task.
 - **Non-functional requirements**: each `RNFnn` that the plan says needs a proof, and that no test or automatic check covers yet, gets a
   task of its own that writes that proof. The ones the project already proves need no task.
-- **Small tasks**: each one ends in a commit with the tests green.
+- **Small tasks, but not tiny**: each one ends in a commit with the tests green. Join in one task what is born from the same code, such as
+  the criteria that one method closes. Aim at 15 tasks or fewer for a use case, and never write a task with nothing to do.
 - **Use the project commands** instead of creating files by hand: `npm run novo:modulo -- <modulo>` and
   `npm run novo:fatia -- <modulo>/<caso-de-uso>`.
 - Write only `tasks.md`. Do not write code, and do not edit `spec.md`, in this command.

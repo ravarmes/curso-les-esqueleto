@@ -5,7 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { comando, ErroDeUso, RAIZ } from "./lib/projeto.mjs";
 
-// A versão é fixa, para a turma inteira ter os mesmos comandos.
+// A versão é fixa, para a equipe inteira ter os mesmos comandos.
 const SPEC_KIT = "git+https://github.com/github/spec-kit.git@v1.5.1";
 const PRESET = "les";
 

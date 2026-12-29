@@ -79,7 +79,7 @@ export function conferirCriterios(raiz = RAIZ, passaram = null) {
         }
       }
       if (caso.situacao === "Especificada" && caso.criterios.length > 0 && semTeste.length === 0) {
-        avisos.push(`spec ${numero}: o ${codigoDe(caso)} já tem todos os testes; se estiver pronto, marque como Implementada`);
+        avisos.push(`spec ${numero}: o ${codigoDe(caso)} já tem todos os testes. Marque como Implementada na atividade 11, depois da tela`);
       }
     }
     total += daSpec;

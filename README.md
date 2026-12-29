@@ -1,6 +1,6 @@
 # Nome do seu projeto
 
-Projeto da disciplina Laboratório de Engenharia de Software: um monólito modular em TypeScript, com a API em Hono, o
+Projeto feito com o processo PDS/LES, do curso Laboratório de Engenharia de Software: um monólito modular em TypeScript, com a API em Hono, o
 banco em PostgreSQL e o front em React. O esqueleto já traz login, auditoria, um módulo de exemplo e as verificações.
 O que falta é o seu sistema.
 
@@ -86,7 +86,7 @@ e o `npm run verificar` passa a avisar.
 | `docs/requisitos/` | o Documento de Requisitos; o `requisitos.md` é gerado | 01 |
 | `docs/dominio.md` | o modelo de domínio, gerado | 02 |
 | `docs/analise/` | o `classes.md`, gerado, e os PDF e PNG que você quiser entregar | 03 a 05 |
-| `docs/adr/` | as decisões de arquitetura; as quatro da disciplina já estão lá | 06 |
+| `docs/adr/` | as decisões de arquitetura; as quatro primeiras já estão lá | 06 |
 | `contracts/` | o contrato da API (OpenAPI) e o do banco (SQL) | 07 |
 | `specs/` | os casos de uso de cada contexto, com o plano e as tarefas | 04 e 08 |
 | `packages/modules/` | os módulos: domínio, fatias e repositórios | 09 |
@@ -97,8 +97,8 @@ e o `npm run verificar` passa a avisar.
 
 ## O ciclo de uma fatia
 
-1. **Contrato (07).** Se o contexto ainda não tem módulo, `npm run novo:modulo -- circulacao`. Escreva a operação em
-   `contracts/openapi/paths/circulacao.yaml` e as tabelas na migration do módulo.
+1. **Contrato (07).** Os módulos e as tabelas de todos eles já existem: a atividade 07 os cria de uma vez. Antes de cada fatia, escreva
+   a operação dela em `contracts/openapi/paths/circulacao.yaml`.
 2. **Especificação (08).** O caso de uso escrito no VargasCode CASE é a especificação. Com o agente, na ordem:
    - *specify*: ele lê o caso de uso e pergunta o que falta. Responda no CASE, salve o Backup JSON em `docs/case/` e rode `npm run specs`;
    - *plan* e *tasks*: ele rascunha, e você lê, corrige e aprova cada arquivo antes do seguinte.
@@ -172,7 +172,11 @@ do front, com o endereço da API. Copie para lá a pasta `apps/web/src/api/` e o
 
 - **O PowerShell diz que a execução de scripts foi desabilitada.** Use o Prompt de Comando, ou libere os scripts para o seu usuário, uma
   vez só: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
-- **`npm run dev` diz que a porta está em uso.** Há outra API rodando. Feche o outro terminal.
+- **`npm run dev` diz que a porta está em uso.** Há outra API rodando: feche o outro terminal. Se a porta é de outro programa, defina `PORT`
+  com outro número antes do `npm run dev` e `API_LOCAL` com o endereço novo, como `http://127.0.0.1:3001`, antes do `npm run dev:web`. No
+  PowerShell, `$env:PORT=3001`.
+- **O `npm install` termina com avisos de vulnerabilidade.** Siga em frente, e não rode `npm audit fix --force`: ele troca a versão principal
+  de bibliotecas do esqueleto, e o que ele traz pronto pode parar de funcionar.
 - **O front abre, mas o login não responde.** A API não está no ar: rode `npm run dev` em outro terminal.
 - **A API não sobe e diz que uma migration mudou.** Migration aplicada não se edita. Desfaça a mudança e escreva uma nova.
 - **Critérios falhou, e a mensagem diz que um arquivo não é o que está no CASE.** Ou alguém o editou, ou o Backup JSON é mais novo que ele.

@@ -193,6 +193,16 @@ describe("o que cada documento diz", () => {
     expect(gerado(projeto, REQUISITOS)).toMatch(/### Relatórios\n\n#### Multas do semestre\n\n\| Requisito .*\*\*Campos de Multas do semestre\*\*/s);
   });
 
+  test("a regra que só um relatório cita é do contexto do relatório, mesmo antes de haver caso de uso", () => {
+    const projeto = mudar(completo(), ({ requirementsDoc, domainModel }) => {
+      requirementsDoc.businessRules = [...(requirementsDoc.businessRules ?? []), { id: "RN-90", statement: "O mês fecha no dia 25." }];
+      requirementsDoc.functionalCategories[1].requirements.push({ id: "RF90", name: "Caixa do mês", actor: "Diretor", purpose: "Ver o caixa.", reportKey: "r90", context: "Financeiro", businessRuleIds: ["RN-90"] });
+      domainModel.contexts.push({ id: "x90", name: "Financeiro" });
+    });
+    const dominio = gerado(projeto, "docs/dominio.md");
+    expect(dominio).toMatch(/Financeiro[^\n]*RN-90/);
+  });
+
   test("o contexto com nome que o esqueleto já usa ganha um aviso, porque o npm run novo:modulo o recusaria", () => {
     const raiz = raizCom({ [JSON_DO_CASE]: mudar(completo(), ({ domainModel }) => domainModel.contexts.push({ id: "x9", name: "Auditoria" })) });
     expect(gerarSpecs(raiz).avisos).toContainEqual(expect.stringMatching(/o contexto Auditoria não pode virar módulo: "auditoria" já é usado pelo esqueleto/));
@@ -303,7 +313,7 @@ describe("o que ainda falta no CASE", () => {
   test("projeto só com o Documento de Requisitos, como na atividade 01, já gera os documentos", () => {
     const { requirementsDoc } = completo();
     const raiz = raizCom({ [JSON_DO_CASE]: { name: "Biblioteca", requirementsDoc, useCases: [] }, "AGENTS.md": AGENTS });
-    expect(gerarSpecs(raiz)).toEqual({ escritas: [], documentos: ["AGENTS.md", ...GERADOS], avisos: [], deFora: 0 });
+    expect(gerarSpecs(raiz)).toEqual({ lidos: [JSON_DO_CASE], escritas: [], documentos: ["AGENTS.md", ...GERADOS], avisos: [], deFora: 0 });
     expect(ler(raiz, DOMINIO)).toContain("*Falta no VargasCode CASE: os contextos delimitados (atividade 02).*");
     expect(ler(raiz, CLASSES)).toContain("*Falta no VargasCode CASE: as classes (atividade 05).*");
     expect(oQueFaltaNoAgentsMd(raiz)).toMatch(/2 partes por completar/);

@@ -159,6 +159,8 @@ function lerModelo(projeto, modulos) {
     juntarRegras(contextoDe(caso.context), (caso.acceptanceCriteria ?? []).flatMap((c) => regrasCitadas(c.rules)));
     for (const r of requisitos) if (caso.linkedRequirementIds?.includes(r.id)) juntarRegras(contextoDe(caso.context), regrasDoRequisito(r));
   }
+  // Só o relatório diz o contexto dele: os outros requisitos têm o do conceito.
+  for (const r of requisitos) juntarRegras(contextoDe(r.context), regrasDoRequisito(r));
   for (const maquina of modelo.maquinas) juntarRegras(contextoDe(maquina.context), (maquina.transitions ?? []).flatMap((t) => regrasCitadas(t.rules)));
 
   modelo.contextos = [...contextos.values()];

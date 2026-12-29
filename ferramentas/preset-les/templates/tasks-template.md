@@ -4,7 +4,7 @@
 
 ## Fase 1: contrato e banco
 
-- [ ] T001 [operação e erros em contracts/openapi/paths/[modulo].yaml e tabelas na migration; ou "nada a mudar"]
+- [ ] T001 [operação e erros em contracts/openapi/paths/[modulo].yaml e tabelas na migration; se nada muda, a tarefa sai]
 
 ## Fase 2: domínio
 
@@ -13,7 +13,7 @@
 ## Fase 3: fatia
 
 - [ ] T003 `npm run novo:fatia -- [modulo]/[caso-de-uso]`, que traz os critérios da spec; completar o primeiro (`[1.1]`)
-- [ ] T004 [um critério por tarefa: o teste que falha, e o código que o faz passar]
+- [ ] T004 [os outros critérios, um por tarefa ou juntos quando o mesmo código os fecha: o teste que falha, e o código que o faz passar]
 
 <!-- A recusa que o domínio já faz nasce verde na fatia. Para ver que o teste prova algo, desfaça a regra por um instante e veja-o falhar. -->
 

@@ -3,7 +3,7 @@
 Uma decisão por arquivo, em `NNNN-titulo-em-kebab-case.md`, a partir de [`modelo.md`](modelo.md). ADR aceita não se edita: quando a
 decisão muda, escreva outra que a substitui e marque a antiga.
 
-As quatro primeiras são as que a disciplina fixa, e o esqueleto já as segue. Leia-as antes de escrever a sua primeira, que é a 0005.
+As quatro primeiras já vêm prontas, e o esqueleto as segue. Leia-as antes de escrever a sua primeira, que é a 0005.
 
 ## Índice
 

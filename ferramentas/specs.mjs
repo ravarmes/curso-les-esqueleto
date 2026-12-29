@@ -4,7 +4,8 @@ import { comando } from "./lib/projeto.mjs";
 import { gerarSpecs } from "./lib/specs.mjs";
 
 await comando(async () => {
-  const { escritas, documentos, avisos, deFora } = gerarSpecs();
+  const { lidos, escritas, documentos, avisos, deFora } = gerarSpecs();
+  for (const caminho of lidos) console.log(`  lido     ${caminho}`);
   const gravados = [...documentos, ...escritas];
   for (const caminho of gravados) console.log(`  escrito  ${caminho}`);
   if (gravados.length === 0) console.log(deFora > 0 ? "Nada foi escrito. Veja abaixo o que falta no CASE." : "Nada a escrever: as specs e os documentos já dizem o mesmo que o CASE.");

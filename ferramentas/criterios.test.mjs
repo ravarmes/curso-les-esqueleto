@@ -125,7 +125,7 @@ describe("a conferência", () => {
       }),
     );
     expect(falhas).toEqual([]);
-    expect(avisos).toEqual([expect.stringMatching(/\[9\.9\]/), expect.stringMatching(/UC02.*Implementada/)]);
+    expect(avisos).toEqual([expect.stringMatching(/\[9\.9\]/), expect.stringMatching(/UC02.*Implementada.*atividade 11, depois da tela/)]);
   });
 
   test("no verificar, só conta o teste que rodou e passou", () => {
