@@ -53,6 +53,13 @@ describe("o esquema Zod que o novo:fatia escreve para cada parâmetro da rota", 
     expect(naConsulta({ type: "string" }, { required: false }).zod).toBe("z.string().trim().optional()");
     expect(rodar(naConsulta({ type: "integer", default: 7 }, { required: false })).parse(undefined)).toBe(7);
     expect(rodar(naConsulta({ type: "boolean", default: false }, { required: false })).parse(undefined)).toBe(false);
+    expect(rodar(naConsulta({ type: "integer", enum: [1, 3, 6], default: 3 }, { required: false })).parse(undefined)).toBe(3);
+  });
+
+  test("o default sai do tipo que o esquema devolve, mesmo sem aspas no contrato", () => {
+    expect(naConsulta({ type: "string", pattern: "^\\d{4}$", default: 2027 }, { required: false }).zod).toMatch(/\.default\("2027"\)$/);
+    expect(naConsulta({ enum: [1, 3, 6], default: 3 }, { required: false }).zod).toBe('z.enum(["1", "3", "6"]).default("3")');
+    expect(naConsulta({ type: ["string", "null"], default: null }, { required: false }).zod).toBe("z.string().trim().optional()");
   });
 
   test("o pattern do contrato vira uma expressão regular, com a barra escapada e com acento", () => {

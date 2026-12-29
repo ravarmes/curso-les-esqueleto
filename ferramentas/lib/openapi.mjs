@@ -60,9 +60,11 @@ const SEM_TRADUCAO = ["allOf", "anyOf", "oneOf", "not", "const"];
 /** O que o contrato diz de um parâmetro: o esquema Zod, um valor que ele aceita e os limites que ficaram sem tradução. */
 export function lerParametro({ name: nome, in: onde, required, schema = {}, example }) {
   const obrigatorio = required === true;
-  const { zod, exemplo } = traduzir(nome, onde, schema);
+  const { zod, exemplo, converte } = traduzir(nome, onde, schema);
   const declarado = example ?? schema.example ?? schema.examples?.[0];
-  const ausente = obrigatorio ? "" : schema.default === undefined ? ".optional()" : `.default(${JSON.stringify(schema.default)})`;
+  // O default do Zod é o valor que sai do esquema: número e booleano só onde ele converte; no resto, texto.
+  const padrao = schema.default ?? undefined;
+  const ausente = obrigatorio ? "" : padrao === undefined ? ".optional()" : `.default(${JSON.stringify(converte ? padrao : String(padrao))})`;
   return {
     nome,
     onde,
@@ -85,11 +87,11 @@ function traduzir(nome, onde, schema) {
   const opcoes = schema.enum?.filter((valor) => valor !== null).map(String);
   if (opcoes?.length > 0) {
     const numeros = tipo === "integer" || tipo === "number";
-    return { zod: `z.enum([${opcoes.map((valor) => JSON.stringify(valor)).join(", ")}])${numeros ? ".transform(Number)" : ""}`, exemplo: opcoes[0] };
+    return { zod: `z.enum([${opcoes.map((valor) => JSON.stringify(valor)).join(", ")}])${numeros ? ".transform(Number)" : ""}`, exemplo: opcoes[0], converte: numeros };
   }
   if (FORMATOS[schema.format]) return FORMATOS[schema.format];
   // z.coerce.boolean() leria "false" como verdadeiro.
-  if (tipo === "boolean") return { zod: 'z.enum(["true", "false"]).transform((valor) => valor === "true")', exemplo: "true" };
+  if (tipo === "boolean") return { zod: 'z.enum(["true", "false"]).transform((valor) => valor === "true")', exemplo: "true", converte: true };
   if (tipo === "integer" || tipo === "number") return numero(tipo, schema);
   return texto(nome, onde, schema);
 }
@@ -108,6 +110,7 @@ function numero(tipo, { minimum, maximum, exclusiveMinimum, exclusiveMaximum, mu
     // O texto vazio para no min(1): Number("") é zero.
     zod: `z.string().trim().min(1).transform(Number).pipe(z.number()${tipo === "integer" ? ".int()" : ""}${regras})`,
     exemplo: exemplo === undefined ? null : String(exemplo),
+    converte: true,
   };
 }
 

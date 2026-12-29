@@ -127,7 +127,7 @@ npm run agente -- copilot
 Troque `copilot` por `claude`, `gemini`, `codex` ou `cursor`. O comando usa o [uv](https://docs.astral.sh/uv/); se faltar,
 ele diz como instalar. Faça o commit do que ele criar.
 
-- **O grupo usa agentes diferentes?** Rode uma vez para cada um. Eles convivem.
+- **A equipe usa agentes diferentes?** Rode uma vez para cada um. Eles convivem.
 - **Uma pessoa especificou e outra vai planejar?** Diga ao agente a pasta da spec, como `specs/002-circulacao`. A que está em uso fica
   anotada só na máquina de quem a criou.
 - **Mudou de sistema?** Os comandos instalados chamam os scripts do sistema em que você rodou o `npm run agente`. Ao passar do
