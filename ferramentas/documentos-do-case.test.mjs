@@ -37,7 +37,7 @@ const completo = () => ({
     functionalCategories: [
       {
         id: "k1", name: "Processos", description: "O que acontece no balcão.",
-        conceptFields: { Empréstimo: [{ id: "f1", name: "Situação", type: "select", required: true, readOnly: true, options: "Ativo, Devolvido" }, { id: "f2", name: "Observação", type: "textarea", required: false, readOnly: false }] },
+        conceptFields: { Empréstimo: [{ id: "f1", name: "Situação", type: "select", required: true, readOnly: true, options: "Ativo, Devolvido" }, { id: "f2", name: "Observação", type: "textarea", required: false, readOnly: false, options: "Era, Lista" }] },
         requirements: [{ id: "RF13", name: "Emprestar exemplar", actor: "Bibliotecária", purpose: "Registrar a saída.", subConcept: "Empréstimo", businessRuleIds: ["RN-01"], supplementaryIds: ["RNF01"] }],
       },
       {
@@ -93,7 +93,10 @@ const completo = () => ({
       classe("n3", "Exemplar", { context: "Circulação", category: "aggregate root", attributes: [atributo("id"), atributo("obraId")] }),
       classe("n4", "Obra", { context: "Acervo", category: "aggregate root", attributes: [atributo("id")] }),
     ],
-    edges: [{ id: "l1", sourceNodeId: "n1", targetNodeId: "n2", type: "association", sourceMultiplicity: "1", targetMultiplicity: "0..*" }],
+    edges: [
+      { id: "l1", sourceNodeId: "n1", targetNodeId: "n2", type: "association", sourceMultiplicity: "1", targetMultiplicity: "0..*" },
+      { id: "l0", sourceNodeId: "n2", targetNodeId: "n3", type: "reference", sourceMultiplicity: "*", targetMultiplicity: "1" },
+    ],
   },
 });
 /** Um projeto de antes do Modelo de Domínio. */
@@ -131,6 +134,7 @@ describe("o que cada documento diz", () => {
     expect(texto).toContain("### Processos\n\nO que acontece no balcão.\n\n#### Empréstimo\n\nDa saída até a devolução. Contexto: Circulação.");
     expect(texto).toContain("| `RF13` Emprestar exemplar | Bibliotecária | Registrar a saída. | RN-01 | RNF01 |");
     expect(texto).toContain("**Campos de Empréstimo**\n\n| Campo | Tipo | Uso | Observação |\n|---|---|---|---|\n| Situação | lista, uma opção | obrigatório, só leitura | Opções: Ativo, Devolvido. |\n| Observação | texto longo | opcional | — |");
+    // A observação já foi uma lista: as opções que o CASE ainda guarda, e não mostra, ficam de fora.
     // O relatório tem os campos pela reportKey, e o que o CASE guarda na coluna é um exemplo, e não uma opção.
     expect(texto).toContain("#### Multas do mês\n");
     expect(texto).toContain("| Período | data | filtro | — |\n| Aluno | texto | coluna | Exemplos: Ana, Beto. |");
@@ -170,9 +174,11 @@ describe("o que cada documento diz", () => {
     const texto = gerado(completo(), CLASSES);
     expect(texto).toContain("## Circulação\n\n| Classe | Categoria | Agregado |\n|---|---|---|\n| `Aluno` | aggregate root | `Aluno` |\n| `Emprestimo` | entity | `Aluno` |\n| `Exemplar` | aggregate root | `Exemplar` |");
     expect(texto).toContain("  class Aluno {\n    <<aggregate root>>\n    -id: String\n    +tomarEmprestado(exemplarId: String) Emprestimo\n  }");
-    expect(texto).toContain('  Aluno "1" -- "0..*" Emprestimo\n```');
-    // `exemplarId` é do mesmo contexto: não é uma cópia que atravessa a fronteira.
-    expect(texto.match(/^- .*guarda o `id`.*$/gm)).toEqual(["- `Exemplar.obraId` guarda o `id` de `Obra` (Acervo)"]);
+    // Dentro do agregado, a seta cheia vai da raiz para a parte. Até a raiz de outro agregado, ela é tracejada e sai de quem guarda o id.
+    expect(texto).toContain('  Aluno "1" --> "0..*" Emprestimo\n  Emprestimo "*" ..> "1" Exemplar\n```');
+    expect(texto).toContain("Identificadores de outro agregado deste contexto, com a seta tracejada no diagrama e chave estrangeira no banco:\n\n- `Emprestimo.exemplarId` guarda o `id` de `Exemplar`\n\n");
+    expect(texto).toContain("Identificadores de outro contexto, sem linha no diagrama e sem chave estrangeira no banco:\n\n- `Exemplar.obraId` guarda o `id` de `Obra` (Acervo)");
+    expect(texto.match(/^- .*guarda o `id`.*$/gm)).toHaveLength(2);
     expect(texto).toContain("Sem classe no diagrama: Avisos.");
     expect(texto).not.toContain("Falta no VargasCode CASE");
   });
@@ -206,6 +212,47 @@ describe("o que cada documento diz", () => {
   test("o contexto com nome que o esqueleto já usa ganha um aviso, porque o npm run novo:modulo o recusaria", () => {
     const raiz = raizCom({ [JSON_DO_CASE]: mudar(completo(), ({ domainModel }) => domainModel.contexts.push({ id: "x9", name: "Auditoria" })) });
     expect(gerarSpecs(raiz).avisos).toContainEqual(expect.stringMatching(/o contexto Auditoria não pode virar módulo: "auditoria" já é usado pelo esqueleto/));
+  });
+
+  test("classes.md: a seta cheia sai da raiz mesmo quando a linha foi traçada ao contrário, e só existe dentro do agregado", () => {
+    const texto = gerado(
+      mudar(completo(), ({ classDiagram }) => {
+        classDiagram.nodes.push(
+          classe("n6", "Multa", { context: "Circulação", category: "entity", aggregateId: "n1" }),
+          classe("n7", "Reserva", { context: "Circulação", category: "aggregate root", attributes: [atributo("id"), atributo("exemplarAtribuidoId"), atributo("situacao")] }),
+        );
+        classDiagram.edges.push(
+          { id: "l5", sourceNodeId: "n6", targetNodeId: "n1", type: "association", sourceMultiplicity: "*", targetMultiplicity: "1" },
+          { id: "l6", sourceNodeId: "n7", targetNodeId: "n1", type: "association" },
+          { id: "l7", sourceNodeId: "n7", targetNodeId: "n3", type: "reference" },
+        );
+      }),
+      CLASSES,
+    );
+    expect(texto).toContain('  Multa "*" <-- "1" Aluno\n  Reserva -- Aluno\n  Reserva ..> Exemplar\n```');
+    expect(texto).toContain("- `Reserva.exemplarAtribuidoId` guarda o `id` de `Exemplar`\n");
+  });
+
+  test("classes.md: o id que leva o nome do papel, e não o da classe, também aparece", () => {
+    const texto = gerado(
+      mudar(completo(), ({ classDiagram }) => {
+        classDiagram.nodes.push(
+          classe("n7", "Reserva", { context: "Circulação", category: "aggregate root", attributes: [atributo("id"), atributo("copiaSeparadaId"), atributo("reservaAnteriorId")] }),
+        );
+        classDiagram.edges.push(
+          { id: "l6", sourceNodeId: "n7", targetNodeId: "n3", type: "reference", targetRole: "cópia separada" },
+          { id: "l7", sourceNodeId: "n7", targetNodeId: "n7", type: "reference", targetRole: "reservaAnterior" },
+        );
+      }),
+      CLASSES,
+    );
+    expect(texto).toContain("- `Reserva.copiaSeparadaId` guarda o `id` de `Exemplar`\n- `Reserva.reservaAnteriorId` guarda o `id` de `Reserva`\n");
+  });
+
+  test("classes.md: no modelo conceitual, nenhuma linha tem seta", () => {
+    const texto = gerado(mudar(completo(), ({ classDiagram }) => (classDiagram.isConceptual = true)), CLASSES);
+    expect(texto).toContain('  Aluno "1" -- "0..*" Emprestimo\n  Emprestimo "*" -- "1" Exemplar\n```');
+    expect(texto).not.toContain("guarda o `id`");
   });
 
   test("classes.md: só a entidade precisa de agregado; o objeto de valor pode servir a mais de um", () => {

@@ -19,6 +19,7 @@
     "deps:check": "depcruise --config .dependency-cruiser.cjs packages apps",
     "contract:lint": "redocly lint",
     "specs": "node ferramentas/specs.mjs",
+    "banco": "tsx ferramentas/banco.mjs",
     "criterios": "node ferramentas/criterios.mjs",
     "verificar": "node ferramentas/verificar.mjs",
     "novo:modulo": "node ferramentas/novo-modulo.mjs",

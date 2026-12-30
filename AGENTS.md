@@ -61,13 +61,13 @@ Os três primeiros dizem tudo o que você precisa do CASE. Os PDF, PNG e HTML da
 1. **O que o sistema faz está no VargasCode CASE.** Do projeto em `docs/case/`, o `npm run specs` gera os `spec.md`,
    `docs/requisitos/requisitos.md`, `docs/dominio.md`, `docs/analise/classes.md` e os trechos deste arquivo entre marcas
    `[specs:…]`. Não edite nenhum deles, nem o JSON: só a linha **Situação** da spec muda aqui. Se falta algo ou algo está errado, pare e
-   diga o que mudar no CASE. Como construir fica no `plan.md`.
+   diga o que mudar no CASE. Como construir fica no `plan.md`, e método novo em classe que já existe fica só no código.
 2. **O contrato vem antes do código.** Rota, campo, erro (`/problems/...`) e tabela mudam primeiro em `contracts/`. Os
    esquemas Zod de `packages/contract` seguem o OpenAPI, e um teste compara os papéis e os códigos de erro.
 3. **Migration aplicada não muda.** Depois da primeira implantação, toda mudança de schema é uma migration nova.
 4. **O módulo é uma fronteira.** Um módulo importa de outro só o `publico/`. Para perguntar, use a fachada, no `prepare`, antes da
    transação. Para avisar, publique um evento no `afterCommit`, depois do `COMMIT`. Cada módulo tem o próprio schema e a
-   própria role, e não há chave estrangeira entre schemas.
+   própria role. O `id` de outra tabela do mesmo schema é chave estrangeira; o de outro módulo é só uma coluna, sem `REFERENCES`.
 5. **O domínio é puro.** `dominio/` não importa Hono, Kysely, `infraestrutura/` nem `fatias/`. A regra de negócio mora no agregado ou no
    objeto de valor, e não no endpoint nem no SQL.
 6. **Uma fatia por caso de uso**, em `fatias/<caso-de-uso>/`. Fatia não importa fatia; o que duas usam vai para o domínio ou para
@@ -87,13 +87,16 @@ Os três primeiros dizem tudo o que você precisa do CASE. Os PDF, PNG e HTML da
 - **Padrão e infraestrutura técnica em inglês**: `ExemplarRepository`, `CirculacaoFacade`, `EmprestimoDto`, `Mediator`.
 - Pasta, arquivo e caso de uso em kebab-case (`emprestar-exemplar`); tabela e coluna em snake_case.
 - Estado em kebab-case, igual no código, no contrato e no banco: "Recebido em parte", no modelo, é `recebido-em-parte`.
-- Coluna que só serve ao banco, como `criado_em` ou a `versao` que detecta duas gravações ao mesmo tempo, não entra no diagrama de classes.
+- Coluna que só serve ao banco, como `criado_em`, não entra no diagrama de classes. A `versao`, que detecta duas
+  gravações ao mesmo tempo, é opcional nele. No código, ela vai nos dados da raiz, e o repositório a confere ao gravar.
 - Textos da tela, mensagens de erro, nomes de teste e comentários em português, com a ortografia normal.
+- Mensagem de commit em inglês, com o tipo, o módulo e o critério: `feat(circulacao): refuse the fourth active loan [1.2]`.
 - Nenhum sinônimo: se o termo não está no glossário, pergunte.
 
 ## Comandos
 
 - `npm run specs`: escreve as specs e os documentos da regra 1 a partir do Backup JSON que está em `docs/case/`.
+- `npm run banco`: escreve `docs/analise/banco.md`, o modelo do banco, a partir das migrations. Rode depois de mudar uma, e não o edite.
 - `npm run novo:modulo -- <modulo>` e `npm run novo:fatia -- <modulo>/<caso-de-uso>`: use-os em vez de criar as pastas à mão. O
   teste da fatia nasce com os critérios da spec.
 - As linhas com `[novo:modulo]`, `[novo:fatia]` e `[specs:…]` são marcadores desses comandos. Não as apague nem as mova.

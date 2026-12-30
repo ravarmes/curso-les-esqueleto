@@ -145,8 +145,11 @@ function descreverEntrada({ temCorpo, parametros }, fatia) {
 /** Acrescenta ao contrato em Zod os esquemas que faltam. O corpo nasce vazio, e recusa qualquer campo. */
 function completarContrato(texto, entrada) {
   const quebra = quebraDe(texto);
-  const faltam = entrada.filter(({ nome }) => !new RegExp(`\\b${nome}Schema\\b`).test(texto));
-  if (faltam.length === 0) return texto;
+  const temEsquema = ({ nome }) => new RegExp(`\\b${nome}Schema\\b`).test(texto);
+  const faltam = entrada.filter((e) => !temEsquema(e));
+  // O esquema escrito à mão, na atividade 07, às vezes vem sem o tipo que o handler importa.
+  const semTipo = entrada.filter((e) => temEsquema(e) && !new RegExp(`\\b(type|interface) ${e.nome}\\b`).test(texto));
+  if (faltam.length === 0 && semTipo.length === 0) return texto;
 
   const blocos = faltam.map(({ nome, campos }) => {
     const corpo =
@@ -157,6 +160,7 @@ function completarContrato(texto, entrada) {
           : `z\n  .object({\n${campos.map((campo) => `    ${campo.join(": ")},\n`).join("")}  })\n  .strict()`;
     return `export const ${nome}Schema = ${corpo};\nexport type ${nome} = z.infer<typeof ${nome}Schema>;`;
   });
+  blocos.unshift(...semTipo.map(({ nome }) => `export type ${nome} = z.infer<typeof ${nome}Schema>;`));
   const usados = ["CursorQuerySchema", "DateOnlySchema", "IdSchema", "LimitQuerySchema", "TimestampSchema"].filter((nome) => blocos.some((b) => b.includes(nome)));
   let novo = texto.replaceAll("\r\n", "\n").replace(/^export \{\};\n?/m, "");
   novo = garantirImportacao(novo, ["z"], "zod");
@@ -244,6 +248,7 @@ export function criar${fatia.pascal}Handler(): UseCase<${tipo}, ${fatia.pascal}R
     name: "${modulo.kebab}.${fatia.kebab}",
     scope: ${modulo.constante}_SCOPE,
 ${leitura ? "    readOnly: true,\n" : ""}    // Quem pode usar: os atores do caso de uso. Vazio recusa todo mundo.
+    // Vai perguntar algo a outro módulo ou sistema, no \`prepare\`? O tipo da resposta é o terceiro de UseCase, aqui e no endpoint.ts.
     allowedRoles: [],
     handle: async () => {
       throw new Error("A fatia ${fatia.kebab} ainda não foi implementada.");
@@ -319,6 +324,7 @@ ${criteriosNoTeste(
   caso,
   `    const { app } = montar();
     const res = await app.request("${rota}"${pedido});
+    // Deu 403? Falta dizer quem pode usar, em allowedRoles, no handler.ts.
     expect(res.status).toBe(${status});`,
 )}
 });
@@ -338,6 +344,7 @@ export function criar${fatia.pascal}Handler(): UseCase<${fatia.pascal}Command, v
     name: "${modulo.kebab}.${fatia.kebab}",
     scope: ${modulo.constante}_SCOPE,
     // Sem allowedRoles: quem chama é o próprio sistema. O mesmo aviso pode chegar duas vezes, e o segundo não muda nada.
+    // Se a fatia só guarda uma cópia do que chegou, não precisa de emit: quem avisou já deixou o registro na auditoria.
     handle: async () => {
       throw new Error("A fatia ${fatia.kebab} ainda não foi implementada.");
     },

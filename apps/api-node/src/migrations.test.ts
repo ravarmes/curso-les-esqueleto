@@ -17,7 +17,7 @@ describe("migrations num banco vazio", () => {
     await managed?.close();
   });
 
-  test("a role de cada módulo só alcança as tabelas do próprio schema, e só acrescenta na auditoria", async () => {
+  test("a role de cada módulo só alcança as tabelas do próprio schema, e só um módulo lê a auditoria", async () => {
     const { rows } = await sql<{ alcance: string }>`
       SELECT r.rolname || ' pode ' || p.permissao || ' em ' || n.nspname || '.' || c.relname AS alcance
       FROM pg_roles r
@@ -33,7 +33,9 @@ describe("migrations num banco vazio", () => {
         AND CASE WHEN p.permissao = 'DELETE' THEN has_table_privilege(r.oid, c.oid, 'DELETE')
                  ELSE has_any_column_privilege(r.oid, c.oid, p.permissao) END
       ORDER BY 1`.execute(managed.db);
-    expect(rows.map(({ alcance }) => alcance)).toEqual([]);
+    // A tela de histórico, se houver uma, lê a trilha: só o módulo dela, e só para ler.
+    const leitores = rows.filter(({ alcance }) => alcance.endsWith(" pode SELECT em auditoria.eventos"));
+    expect(rows.filter((linha) => leitores.length > 1 || linha !== leitores[0]).map(({ alcance }) => alcance)).toEqual([]);
   });
 
   test("nenhuma visão de um schema lê a tabela de outro: ela daria a volta na permissão", async () => {

@@ -9,7 +9,8 @@ import { conferirDocumentos, conferirSpecs } from "./lib/specs.mjs";
 /**
  * `passaram`, de `criteriosQuePassaram`, vem do `npm run verificar`, que acabou de rodar os testes. Sem ele, vale o que o
  * código cita.
- * @returns {{ linhas: string[], falhas: string[], avisos: string[], total: number, cobertos: number }}
+ * `aFazer` e `aFazerComTeste` contam os critérios dos casos de uso que ainda não estão como Implementada.
+ * @returns {{ linhas: string[], falhas: string[], avisos: string[], total: number, cobertos: number, aFazer: number, aFazerComTeste: number }}
  */
 export function conferirCriterios(raiz = RAIZ, passaram = null) {
   const avisos = [];
@@ -18,6 +19,8 @@ export function conferirCriterios(raiz = RAIZ, passaram = null) {
   const citados = new Map();
   let total = 0;
   let cobertos = 0;
+  let aFazer = 0;
+  let aFazerComTeste = 0;
 
   for (const arquivo of arquivosDeTeste(raiz)) {
     const lido = criteriosNosTestes(readFileSync(arquivo, "utf8"), relativo(arquivo, raiz));
@@ -84,6 +87,8 @@ export function conferirCriterios(raiz = RAIZ, passaram = null) {
     }
     total += daSpec;
     cobertos += comTeste;
+    aFazer += especificados;
+    aFazerComTeste += especificados - faltam;
     const implementados = casos.filter((caso) => caso.situacao === "Implementada").length;
     const partes = [`${implementados} de ${casos.length} ${casos.length === 1 ? "caso de uso implementado" : "casos de uso implementados"}`];
     if (implementados > 0) partes.push(`${comTeste} de ${daSpec} critérios com teste`);
@@ -93,7 +98,7 @@ export function conferirCriterios(raiz = RAIZ, passaram = null) {
   for (const numero of citados.keys()) {
     if (!numeros.has(numero)) avisos.push(`os testes citam a spec ${numero}, que não existe em specs/`);
   }
-  return { linhas, falhas, avisos, total, cobertos };
+  return { linhas, falhas, avisos, total, cobertos, aFazer, aFazerComTeste };
 }
 
 /** Os mesmos arquivos que o Vitest roda (vitest.config.ts). */

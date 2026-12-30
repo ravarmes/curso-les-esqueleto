@@ -64,12 +64,15 @@ async function portao(nome, args, resumir) {
 }
 
 function criterios(passaram) {
-  const { falhas, avisos, total, cobertos } = conferirCriterios(RAIZ, passaram);
+  const { falhas, avisos, total, cobertos, aFazer, aFazerComTeste } = conferirCriterios(RAIZ, passaram);
   for (const aviso of avisos) console.log(`aviso: ${aviso}`);
   return {
     nome: "Critérios",
     ok: falhas.length === 0,
-    resumo: `${cobertos} de ${total} com teste`,
+    resumo:
+      total === 0 && aFazer > 0
+        ? `nenhum caso de uso Implementada ainda; nos outros, ${aFazerComTeste} de ${aFazer} com teste`
+        : `${cobertos} de ${total} com teste`,
     saida: falhas.join("\n"),
   };
 }

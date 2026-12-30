@@ -5,6 +5,8 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSyn
 import { dirname, join, relative, resolve } from "node:path";
 
 export const RAIZ = resolve(import.meta.dirname, "../..");
+/** Fica aqui, e não em banco.mjs, para o remover:exemplo rodar antes do npm install. */
+export const MODELO_DO_BANCO = "docs/analise/banco.md";
 
 /** Erro que o aluno pode resolver: sai só a mensagem, sem a pilha do Node. */
 export class ErroDeUso extends Error {}

@@ -286,14 +286,19 @@ function observacoesDe({ id, nonFunctionalNotes, reportDictionary: relatorio }) 
 }
 
 function escreverCampos(campos) {
-  // Num campo digitado, ou na coluna de um relatório, o CASE guarda no mesmo lugar os valores que aparecem no protótipo.
-  const nomeDosValores = ({ type, reportUsage }) => (/select/.test(type) && !["column", "totalization"].includes(reportUsage) ? "Opções" : "Exemplos");
+  // Na coluna de um relatório, o CASE guarda no mesmo lugar os valores que aparecem no protótipo. O campo que era lista e virou
+  // texto ainda tem as opções antigas guardadas, e a ferramenta não as mostra: elas não entram no documento.
+  const valores = ({ type, reportUsage, options }) => {
+    if (!limpo(options)) return "";
+    if (["column", "totalization"].includes(reportUsage)) return `Exemplos: ${celula(options)}.`;
+    return /select/.test(type) ? `Opções: ${celula(options)}.` : "";
+  };
   const uso = (campo) => USO_NO_RELATORIO[campo.reportUsage] ?? [campo.required && "obrigatório", campo.readOnly && "só leitura"].filter(Boolean).join(", ");
   return tabela(
     ["Campo", "Tipo", "Uso", "Observação"],
     campos.map((campo) => [
       celula(campo.name), TIPOS_DE_CAMPO[campo.type] ?? celula(campo.type), uso(campo) || "opcional",
-      [limpo(campo.options) && `${nomeDosValores(campo)}: ${celula(campo.options)}.`, celula(campo.description)].filter(Boolean).join(" "),
+      [valores(campo), celula(campo.description)].filter(Boolean).join(" "),
     ]),
   );
 }
@@ -385,7 +390,9 @@ function escreverEstados({ entity, context, states, transitions }) {
 
 // ---- docs/analise/classes.md ----
 
-const LIGACOES = { generalization: "--|>", aggregation: "o--", composition: "*--", association_class_connector: ".." };
+// `reference` é a seta tracejada do CASE: sai da classe que guarda o id e vai até a raiz de outro agregado do mesmo contexto.
+const LIGACOES = { generalization: "--|>", aggregation: "o--", composition: "*--", association_class_connector: "..", reference: "..>" };
+const PROFUNDIDADE = { "aggregate root": 0, entity: 1, "value object": 2 };
 
 function escreverClasses({ classes, ligacoesDasClasses, conceitual, contextos, contextoDe }) {
   if (classes.length === 0) return falta("as classes", "05");
@@ -406,6 +413,7 @@ function escreverClasses({ classes, ligacoesDasClasses, conceitual, contextos, c
       const semSaber = queSaem.filter((l) => !contexto || !contextoDe(porId.get(l.targetNodeId).context));
       const queAtravessam = queSaem.filter((l) => !semSaber.includes(l));
       const copias = contexto && !conceitual ? copiasDe(emOrdem, classes, contexto, contextoDe) : [];
+      const referencias = contexto && !conceitual ? [...new Set(internas.filter((l) => l.type === "reference").flatMap((l) => referenciasDe(porId.get(l.sourceNodeId), porId.get(l.targetNodeId), l.targetRole)))] : [];
       const nomes = (umas) => lista(umas.map((c) => codigo(c.label)));
       // Um objeto de valor pode servir a mais de um agregado. A entidade é sempre de um só.
       const [semCategoria, semAgregado] = [emOrdem.filter((c) => !limpo(c.category)), emOrdem.filter((c) => c.category === "entity" && !raizDe(c))];
@@ -417,8 +425,9 @@ function escreverClasses({ classes, ligacoesDasClasses, conceitual, contextos, c
         contexto && !conceitual && tabela(["Classe", "Categoria", "Agregado"], emOrdem.map((c) => [codigo(c.label), limpo(c.category), raizDe(c) && codigo(raizDe(c).label)])),
         contexto && !conceitual && semLugar.length > 0 && falta(semLugar.join(" e "), "05"),
         contexto && soltas.length > 0 && `Objeto de valor sem agregado, como ${codigo(soltas[0].label)}, serve a mais de um.`,
-        desenharClasses(emOrdem, internas, conceitual),
-        copias.length > 0 && `Cópias de identificador de outro contexto, sem linha no diagrama e sem chave estrangeira no banco:\n\n${copias.join("\n")}`,
+        desenharClasses(emOrdem, internas, conceitual, raizDe),
+        referencias.length > 0 && `Identificadores de outro agregado deste contexto, com a seta tracejada no diagrama e chave estrangeira no banco:\n\n${referencias.join("\n")}`,
+        copias.length > 0 && `Identificadores de outro contexto, sem linha no diagrama e sem chave estrangeira no banco:\n\n${copias.join("\n")}`,
         queAtravessam.length > 0 &&
           `${conceitual ? "Linhas para outros contextos. Na atividade 05, cada uma dá lugar à cópia do identificador" : "Linhas que saem do contexto. No VargasCode CASE, troque cada uma pela cópia do identificador"}:\n\n${linhasPara(queAtravessam)}`,
         semSaber.length > 0 && `Linhas que ficam fora do desenho até as duas classes terem contexto:\n\n${linhasPara(semSaber)}`,
@@ -441,9 +450,22 @@ function copiasDe(classes, todas, contexto, contextoDe) {
   );
 }
 
+/**
+ * O atributo é o do papel que a outra classe faz ali, como `mecanicoId` para o papel `mecanico`. Sem papel, é o que tem as palavras do nome da
+ * classe e termina em "Id": `exemplarAtribuidoId` é de `Exemplar`. Pode haver mais de um.
+ */
+function referenciasDe(classe, alvo, papel) {
+  const palavras = (texto) => (emKebab(limpo(texto), Infinity) ?? "").split("-");
+  const ids = (classe.attributes ?? []).map(({ name }) => ({ name, nome: palavras(name) })).filter(({ nome }) => /^ids?$/.test(nome.at(-1)));
+  const doPapel = limpo(papel) ? ids.filter(({ nome }) => nome.slice(0, -1).join("-") === palavras(papel).join("-")) : [];
+  const atributos = doPapel.length > 0 ? doPapel : ids.filter(({ nome }) => palavras(alvo.label).every((palavra) => nome.includes(palavra)));
+  const origens = atributos.length > 0 ? atributos.map(({ name }) => `${limpo(classe.label)}.${limpo(name)}`) : [classe.label];
+  return origens.map((origem) => `- ${codigo(origem)} guarda o \`id\` de ${codigo(alvo.label)}`);
+}
+
 const doContexto = (classe, contextoDe) => `${codigo(classe.label)} (${frase(contextoDe(classe.context)?.nome) || "sem contexto"})`;
 
-function desenharClasses(classes, ligacoes, conceitual) {
+function desenharClasses(classes, ligacoes, conceitual, raizDe) {
   const idDe = identificadores();
   const ids = new Map(classes.map((classe) => [classe.id, idDe(classe.label)]));
   const membro = (texto) => limpo(texto).replace(/[<>]/g, "~").replaceAll("{", "(").replaceAll("}", ")");
@@ -459,10 +481,18 @@ function desenharClasses(classes, ligacoes, conceitual) {
   };
   // O papel fica ao lado da multiplicidade, como no desenho do CASE.
   const ponta = (...partes) => (partes.some((parte) => limpo(parte)) ? `${rotulo(partes.map(limpo).filter(Boolean).join(" "))} ` : "");
+  const porId = new Map(classes.map((classe) => [classe.id, classe]));
+  /** Como no CASE: dentro do agregado, a associação aponta da raiz para a parte. O modelo conceitual não tem seta. */
+  const tracoDe = (l) => {
+    if (conceitual && l.type === "reference") return "--";
+    const [de, para] = [porId.get(l.sourceNodeId), porId.get(l.targetNodeId)];
+    if (conceitual || (l.type ?? "association") !== "association" || de === para || !raizDe(de) || raizDe(de) !== raizDe(para)) return LIGACOES[l.type] ?? "--";
+    return PROFUNDIDADE[limpo(de.category)] > PROFUNDIDADE[limpo(para.category)] ? "<--" : "-->";
+  };
   const linha = (l) => {
     const [origem, destino] = [ponta(l.sourceMultiplicity, l.sourceRole), ponta(l.targetMultiplicity, l.targetRole)];
     const nome = limpo(l.label) || (l.type === "association_class_connector" ? "classe associação" : "");
-    return `${ids.get(l.sourceNodeId)} ${origem}${LIGACOES[l.type] ?? "--"} ${destino}${ids.get(l.targetNodeId)}${nome && ` : ${semSinais(nome, /[#;:"<>`\\]/g)}`}`;
+    return `${ids.get(l.sourceNodeId)} ${origem}${tracoDe(l)} ${destino}${ids.get(l.targetNodeId)}${nome && ` : ${semSinais(nome, /[#;:"<>`\\]/g)}`}`;
   };
   return desenho("classDiagram", ["direction LR", ...classes.flatMap(caixa), ...ligacoes.map(linha)]);
 }

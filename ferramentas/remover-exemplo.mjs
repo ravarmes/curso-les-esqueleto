@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { cortarExemplo, quebraDe } from "./lib/marcadores.mjs";
-import { comando, ErroDeUso, mostrarMudancas, Mudancas, RAIZ, relativo, rodar, rodarNpm } from "./lib/projeto.mjs";
+import { comando, ErroDeUso, MODELO_DO_BANCO, mostrarMudancas, Mudancas, RAIZ, relativo, rodar, rodarNpm } from "./lib/projeto.mjs";
 import { gerarDocumentos } from "./lib/specs.mjs";
 
 const DO_EXEMPLO = [
@@ -17,12 +17,14 @@ const DO_EXEMPLO = [
   "apps/web/src/api/acervo.ts",
   "apps/web/src/paginas/Acervo.tsx",
 ];
+const SINAIS_DO_EXEMPLO = ["docs/case/exemplo-acervo.json", "specs/001-exemplo-acervo"];
 
 await comando(async () => {
   const existentes = DO_EXEMPLO.filter((caminho) => existsSync(join(RAIZ, caminho)));
   const marcados = arquivosComMarcador();
-  if (existentes.length === 0 && marcados.length === 0) {
-    console.log("O exemplo já foi removido.");
+  // Só o exemplo tem estes sinais. Um módulo `acervo` sem nenhum deles é do aluno: toda biblioteca tem o seu.
+  if (marcados.length === 0 && !SINAIS_DO_EXEMPLO.some((caminho) => existsSync(join(RAIZ, caminho)))) {
+    console.log(`O exemplo já foi removido.${existentes.length > 0 ? " O módulo acervo que está aqui é seu, e nada nele muda." : ""}`);
     return 0;
   }
   recusarSeAlguemUsa();
@@ -35,11 +37,22 @@ await comando(async () => {
     delete manifesto.dependencies["@projeto/module-acervo"];
     return `${JSON.stringify(manifesto, null, 2)}\n`.replaceAll("\n", quebraDe(texto));
   });
+  // O npm install não tira o módulo da trava: deixa a entrada dele lá, marcada como "extraneous".
+  mudancas.editar("package-lock.json", (texto) => {
+    const trava = JSON.parse(texto);
+    delete trava.packages["node_modules/@projeto/module-acervo"];
+    delete trava.packages["packages/modules/acervo"];
+    return `${JSON.stringify(trava, null, 2)}\n`.replaceAll("\n", quebraDe(texto));
+  });
   mudancas.editar("contracts/db/README.md", (texto) =>
     texto.split("\n").filter((linha) => !linha.includes("`mod_acervo`")).join("\n"),
   );
   mudancas.editar("README.md", (texto) =>
-    texto.split(/(?<=\n)/).filter((linha) => !linha.startsWith("| `npm run remover:exemplo`")).join(""),
+    texto
+      .replace("login, auditoria, um módulo de exemplo e as verificações", "login, auditoria e as verificações")
+      .split(/(?<=\n)/)
+      .filter((linha) => !linha.startsWith("| `npm run remover:exemplo`"))
+      .join(""),
   );
   mostrarMudancas(mudancas.gravar());
   for (const caminho of existentes) {
@@ -51,6 +64,7 @@ await comando(async () => {
   console.log("\nAtualizando os pacotes (npm install)...");
   const { codigo, saida } = await rodarNpm(["install", "--no-audit", "--no-fund"]);
   if (codigo !== 0) throw new ErroDeUso(`O npm install falhou; rode-o de novo antes de seguir.\n\n${saida}`);
+  await atualizarModeloDoBanco();
   const verificacao = await rodar(["ferramentas/verificar.mjs"], { mostrar: true });
   console.log(`
 O exemplo saiu. Confira o que mudou com git status e faça o commit.
@@ -69,6 +83,13 @@ function atualizarDocumentos() {
     if (!(error instanceof ErroDeUso)) throw error;
     console.log(`\naviso: os documentos gerados ficaram como estavam. Resolva isto e rode npm run specs:\n${error.message}`);
   }
+}
+
+/** O modelo do banco ainda tinha a tabela de obras. Só o reescreve quem o tem, e uma falha aqui não desfaz o resto. */
+async function atualizarModeloDoBanco() {
+  if (!existsSync(join(RAIZ, MODELO_DO_BANCO))) return;
+  const { codigo, saida } = await rodarNpm(["run", "--silent", "banco"]);
+  console.log(codigo === 0 ? saida.trimEnd() : `\naviso: ${MODELO_DO_BANCO} ficou como estava. Resolva isto e rode npm run banco:\n${saida.trimEnd()}`);
 }
 
 /** O comando apaga pastas inteiras, e nelas pode haver algo seu: com tudo num commit, dá para voltar atrás. */

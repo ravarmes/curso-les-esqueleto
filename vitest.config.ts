@@ -2,6 +2,8 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // O teste de uma tela (.test.tsx) lê o JSX como o front o compila, sem importar o React em cada arquivo.
+  esbuild: { jsx: "automatic" },
   test: {
     environment: "node",
     include: ["packages/**/*.test.{ts,tsx}", "apps/**/*.test.{ts,tsx}", "ferramentas/**/*.test.mjs"],

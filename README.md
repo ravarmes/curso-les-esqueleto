@@ -23,7 +23,7 @@ npm run dev:web
 ```
 
 Abra <http://localhost:5173> e entre com `administrador@exemplo.br` e a senha `senha-de-teste`. Há uma conta de teste para cada
-papel de `packages/contract/src/papeis.ts`.
+papel de `packages/contract/src/papeis.ts`, com o e-mail `<papel>@exemplo.br`: trocou os papéis, trocam as contas.
 
 <!-- [exemplo:inicio] -->
 A tela que aparece é a do Acervo, o módulo de exemplo.
@@ -56,7 +56,10 @@ Você escreve uma vez, no VargasCode CASE, e o `npm run specs` leva para cá o q
 | Casos de Uso | um `spec.md` por contexto, em `specs/` |
 | Visão geral, contextos e linguagem ubíqua | a visão, os módulos e o glossário do `AGENTS.md` |
 
-Nenhum deles se edita à mão: o `npm run verificar` recusa o que estiver diferente do CASE. O que ainda falta no CASE aparece neles
+O modelo do banco não vem do CASE: o `npm run banco` o escreve em `docs/analise/banco.md`, a partir das migrations. Nele se vê qual `id` é
+chave estrangeira e qual é só uma coluna, porque é de outro módulo.
+
+Nenhum dos que vêm do CASE se edita à mão: o `npm run verificar` recusa o que estiver diferente do CASE. O que ainda falta no CASE aparece neles
 como falta, com o número da atividade. Se a marca do topo de um deles sumir, o comando entende que o arquivo é seu: não escreve por cima,
 e o `npm run verificar` passa a avisar.
 
@@ -70,6 +73,7 @@ e o `npm run verificar` passa a avisar.
 | `npm test -- <parte do nome>` | só os arquivos com esse nome, como `npm test -- migrations` |
 | `npm run verificar` | testes, tipos, fronteiras, contrato e critérios, com uma tabela para colar no pull request |
 | `npm run specs` | do Backup JSON do VargasCode CASE, em `docs/case/`, escreve as specs, os requisitos, o domínio, as classes e a parte do `AGENTS.md` que descreve o sistema |
+| `npm run banco` | das migrations, escreve o modelo do banco em `docs/analise/banco.md`. Rode depois de criar ou mudar uma |
 | `npm run typecheck` · `npm run deps:check` · `npm run contract:lint` · `npm run criterios` | uma conferência por vez |
 | `npm run novo:modulo -- <modulo>` | cria o módulo de um contexto, com a role e o schema dele no banco |
 | `npm run novo:fatia -- <modulo>/<caso-de-uso>` | cria a fatia de um caso de uso, com os critérios dele no teste e o primeiro falhando |
@@ -85,7 +89,7 @@ e o `npm run verificar` passa a avisar.
 | `docs/case/` | o projeto do VargasCode CASE, de onde saem as specs e os três documentos seguintes | 01 |
 | `docs/requisitos/` | o Documento de Requisitos; o `requisitos.md` é gerado | 01 |
 | `docs/dominio.md` | o modelo de domínio, gerado | 02 |
-| `docs/analise/` | o `classes.md`, gerado, e os PDF e PNG que você quiser entregar | 03 a 05 |
+| `docs/analise/` | o `classes.md` e o `banco.md`, gerados, e os PDF e PNG que você quiser entregar | 03 a 05 e 07 |
 | `docs/adr/` | as decisões de arquitetura; as quatro primeiras já estão lá | 06 |
 | `contracts/` | o contrato da API (OpenAPI) e o do banco (SQL) | 07 |
 | `specs/` | os casos de uso de cada contexto, com o plano e as tarefas | 04 e 08 |
@@ -110,7 +114,8 @@ e o `npm run verificar` passa a avisar.
    é falha. Abra o pull request: o modelo dele já traz o que o colega confere.
 
 **Que fatia vem primeiro?** A do caso de uso principal. Se ela depende de um cadastro que ainda não existe, como o de salas para
-quem vai reservar uma, ponha os registros na migration ou em `dados-de-teste.ts` e deixe a tela do cadastro para depois.
+quem vai reservar uma, ponha os registros na migration ou em `dados-de-teste.ts` e deixe a tela do cadastro para depois. No ar, o que está em
+`dados-de-teste.ts` não existe: faça as telas dos cadastros antes de entregar o sistema ao cliente.
 
 <!-- [exemplo:inicio] -->
 Quando a sua primeira fatia estiver verde, rode `npm run remover:exemplo`. Faça isso **antes da primeira implantação**.
@@ -154,7 +159,8 @@ A API serve o front compilado, então o sistema fica num endereço só. Este rot
 4. **Primeira conta.** As contas de teste não existem no ar. Copie `.env.exemplo` para `.env`, ponha a mesma string de conexão e
    rode `npm run conta:criar` na sua máquina. O `.env` não vai para o Git. O comando só cria a conta: quem aplica as migrations é a
    API, ao subir.
-5. **Confira.** Abra `https://<projeto>.onrender.com/health/ready`, entre no sistema e percorra o fluxo principal de cada fatia.
+5. **Confira.** Abra `https://<projeto>.onrender.com/health/ready`, entre no sistema e percorra o fluxo principal de cada fatia. O banco nasce
+   vazio: o que ainda não tem tela de cadastro entra pelo *SQL Editor* do Neon.
 
 A string de conexão é uma senha: ela fica no painel do Render e no seu `.env`, nunca no repositório.
 
@@ -179,6 +185,9 @@ do front, com o endereço da API. Copie para lá a pasta `apps/web/src/api/` e o
   de bibliotecas do esqueleto, e o que ele traz pronto pode parar de funcionar.
 - **O front abre, mas o login não responde.** A API não está no ar: rode `npm run dev` em outro terminal.
 - **A API não sobe e diz que uma migration mudou.** Migration aplicada não se edita. Desfaça a mudança e escreva uma nova.
+- **A versão nova deu errado no ar.** Conserte e publique outra: a versão anterior não sobe num banco que já recebeu uma migration mais nova.
+- **Quer ensaiar o `npm start` com o banco do Neon?** No PowerShell, `$env:DATABASE_URL="a string de conexão"` e, em seguida, `npm start`. O aviso
+  em inglês sobre `sslmode` não impede a API de subir.
 - **Critérios falhou, e a mensagem diz que um arquivo não é o que está no CASE.** Ou alguém o editou, ou o Backup JSON é mais novo que ele.
   Confira se o CASE tem a versão certa, salve o Backup JSON em `docs/case/` e rode `npm run specs`.
 - **Fronteiras falhou.** A mensagem traz a regra e os dois arquivos. A explicação de cada regra está em

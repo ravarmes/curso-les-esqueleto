@@ -55,9 +55,11 @@ export function App() {
         {/* [exemplo:inicio] */}
         <Acervo principal={principal} />
         {/* [exemplo:fim] */}
-        <p className="dica">
-          As telas do seu sistema ficam em <code>apps/web/src/paginas/</code> e entram aqui, no <code>App.tsx</code>.
-        </p>
+        {import.meta.env.DEV && (
+          <p className="dica">
+            As telas do seu sistema ficam em <code>apps/web/src/paginas/</code> e entram aqui, no <code>App.tsx</code>.
+          </p>
+        )}
       </main>
     </>
   );

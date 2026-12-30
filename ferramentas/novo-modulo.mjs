@@ -33,6 +33,7 @@ await comando(async (args) => {
   console.log(`
 O módulo ${nome.kebab} está criado. Agora:
   1. Escreva as tabelas em ${migration} (atividade 07) e confira o SQL com: npm test -- migrations
+     O modelo do banco sai com: npm run banco
   2. Declare as operações em contracts/openapi/paths/${nome.kebab}.yaml e ligue as rotas em contracts/openapi/openapi.yaml.
   3. Confira a linha dele na tabela Módulos do AGENTS.md. Ela sai do contexto no VargasCode CASE, com npm run specs.
   4. Crie a primeira fatia: npm run novo:fatia -- ${nome.kebab}/<caso-de-uso>`);
@@ -112,7 +113,52 @@ export {};
 #       $ref: ./paths/${nome.kebab}.yaml#/<chave>
 #
 # Cada operação leva um operationId com o nome do caso de uso: a fatia emprestar-exemplar procura emprestarExemplar.
-# Use paths/auth.yaml como modelo: segurança, parâmetros e respostas vêm de components/common.yaml.
+#
+# Uma operação inteira, para copiar. Tire o # e troque os nomes; os esquemas ficam em components/schemas.yaml.
+#
+#emprestimos:
+#  post:
+#    operationId: emprestarExemplar
+#    tags: [${nome.kebab}]
+#    summary: Empresta um exemplar a um aluno
+#    description: |
+#      Restrito a \`bibliotecaria\`. Recusa com \`/problems/multa-pendente\` e \`/problems/exemplar-indisponivel\`.
+#    security:
+#      - cookieAuth: []
+#      - bearerAuth: []
+#    parameters:
+#      - $ref: ../components/common.yaml#/parameters/CsrfToken    # só em quem grava
+#      - $ref: ../components/common.yaml#/parameters/RequestId
+#    requestBody:                                                 # só em quem recebe dados
+#      required: true
+#      content:
+#        application/json:
+#          schema:
+#            $ref: ../components/schemas.yaml#/EmprestarExemplarRequest
+#    responses:
+#      '201':
+#        description: Empréstimo registrado.
+#        headers:
+#          X-Request-Id:
+#            $ref: ../components/common.yaml#/headers/RequestId
+#        content:
+#          application/json:
+#            schema:
+#              $ref: ../components/schemas.yaml#/Emprestimo
+#      '400':
+#        $ref: ../components/common.yaml#/responses/ValidationError
+#      '401':
+#        $ref: ../components/common.yaml#/responses/Unauthenticated
+#      '403':
+#        $ref: ../components/common.yaml#/responses/Forbidden
+#      '404':                                                     # o que não existe
+#        $ref: ../components/common.yaml#/responses/NotFound
+#      '409':                                                     # a regra de negócio que recusou
+#        $ref: ../components/common.yaml#/responses/Conflict
+#      '500':
+#        $ref: ../components/common.yaml#/responses/InternalError
+#      '503':                                                     # o sistema de fora que não respondeu
+#        $ref: ../components/common.yaml#/responses/ServiceUnavailable
 `,
   );
 

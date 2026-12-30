@@ -46,7 +46,8 @@ CREATE INDEX sessions_user_idx ON auth.sessions (user_id);
 GRANT SELECT, INSERT, UPDATE, DELETE ON auth.accounts TO mod_auth;
 GRANT SELECT, INSERT, UPDATE, DELETE ON auth.sessions TO mod_auth;
 
--- A trilha de auditoria só recebe acréscimos: nenhuma role de módulo lê, altera ou apaga um evento.
+-- A trilha de auditoria só recebe acréscimos: nenhuma role de módulo altera ou apaga um evento. Ler, só o módulo da tela de
+-- histórico, se houver uma, com um GRANT SELECT na migration dele.
 CREATE TABLE auditoria.eventos (
   id           uuid        PRIMARY KEY,
   ocorrido_em  timestamptz NOT NULL DEFAULT now(),

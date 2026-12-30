@@ -39,12 +39,16 @@ Consider the user input before proceeding, if it is not empty. Write all content
      - The classes, their categories and their aggregates are the ones in `docs/analise/classes.md`, for the context of the spec. Put each
        rule in one of them, and name the method. A rule that one object cannot check alone, such as a code that never repeats, lives in
        the slice and in a constraint of the table: say so. If the slice needs a class or an attribute that is not there, stop and say
-       what to change in the class diagram of the CASE.
+       what to change in the class diagram of the CASE. A new method in a class that is there stays in the code: name it here.
      - If the slice changes the state of an entity, cite the transition of `docs/dominio.md`, section 5: from, to, event and condition.
      - The context map, in section 3, says which modules talk to each other, what passes and whether it is a question or a notice.
+     - If the slice asks a module that has no code yet, the plan includes the least of it: the table, the facade in `publico/` and the test
+       data. Its screens and its other operations wait for their own use case.
+     - If the slice depends on an outside service that the team cannot reach, plan the port and a fake adapter for the tests and the local
+       machine. Online, the fake one only answers if an environment variable turns it on; without it, the slice refuses.
    - **Estratégia de testes**: one table row for each criterion of the use case: what the API answers (HTTP status and
      `/problems/...` type, as declared in the contract), the lowest level that proves it, and the limit values, with one value on
-     each side of every limit. The spec speaks the language of the business; this column is where it becomes HTTP.
+     each side of every limit. Every actor of the use case, the secondary one too, has a test that proves they can use it. The spec speaks the language of the business; this column is where it becomes HTTP.
 6. Check the plan against the constitution. If something breaks a principle, stop and explain; do not justify the exception.
 
 ## Rules

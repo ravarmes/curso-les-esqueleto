@@ -22,9 +22,9 @@ Consider the user input before proceeding, if it is not empty. Write all content
 2. Run `{SCRIPT}` from the repository root and parse the JSON for `FEATURE_DIR` and `TASKS_TEMPLATE_CONTENT`.
 3. Read `spec.md` and `plan.md` in `FEATURE_DIR`, `AGENTS.md`, `docs/dominio.md` and `docs/analise/classes.md`, for the names of the
    classes, attributes, methods and states, and the code of the module, if it exists.
-4. Write `FEATURE_DIR/tasks.md` following the structure of the template: contract and database, domain, slice, screen and
-   verification, in this order. If `tasks.md` already exists, keep the finished tasks and append the new ones, continuing the
-   numbering.
+4. Write `FEATURE_DIR/tasks.md` following the structure of the template: contract and database, domain, repository, slice, screen
+   and verification, in this order: `npm run novo:fatia` registers the slice in `module.ts`, and there it needs the
+   repository. If `tasks.md` already exists, keep the finished tasks and append the new ones, continuing the numbering.
 
 ## Rules
 

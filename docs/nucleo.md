@@ -94,6 +94,9 @@ Se a pergunta for feita dentro do `handle`, o núcleo recusa: ela abriria uma tr
 `emit` declara o que aconteceu, e o mediador grava em `auditoria.eventos` na mesma transação: não existe dado mudado sem registro, nem
 registro de algo que não aconteceu.
 
+O seu sistema tem uma tela com quem mudou o quê? O módulo dela (`Historico`, por exemplo) lê essa tabela, e a migration dele dá a
+permissão: `GRANT SELECT ON auditoria.eventos TO mod_historico`. Um módulo só, e só para ler; o teste das migrations confere.
+
 - *Por que a auditoria fica na mesma transação, e o aviso a outro módulo, não?*
 
 ### Erros · `http/problems.ts` · Seções 2.8 e 4.8

@@ -12,7 +12,9 @@ Uma pasta por **contexto delimitado**, como "Circulação", numerada em sequênc
 
 - **Mudou o que a pessoa percebe** ao usar o sistema: uma regra, uma mensagem, uma recusa. Mude o caso de uso no CASE, salve o Backup
   JSON em `docs/case/` e rode `npm run specs`.
-- **Mudou só a construção**: uma rota, uma tabela, uma classe. Mude o `plan.md`, e o contrato, se for o caso.
+- **Mudou só a construção**: uma rota, uma tabela. Mude o `plan.md`, e o contrato, se for o caso.
+- **Mudou uma classe do domínio**: um atributo que faltou, uma entidade que virou objeto de valor. Mude o Diagrama de Classes no CASE,
+  salve o Backup JSON e rode `npm run specs`.
 
 No fim de cada `spec.md` estão as regras de negócio que os critérios citam e os requisitos não funcionais que pesam nela, inclusive os
 que valem para o sistema todo. As classes e os estados ficam em `docs/analise/classes.md` e `docs/dominio.md`.
