@@ -4,7 +4,8 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
-export const RAIZ = resolve(import.meta.dirname, "../..");
+// Com o nome que ela tem no disco: o Windows aceita `c:\` por `C:\`, e o Vitest, não.
+export const RAIZ = realpathSync.native(resolve(import.meta.dirname, "../.."));
 /** Fica aqui, e não em banco.mjs, para o remover:exemplo rodar antes do npm install. */
 export const MODELO_DO_BANCO = "docs/analise/banco.md";
 

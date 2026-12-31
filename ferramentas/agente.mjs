@@ -1,4 +1,5 @@
-// npm run agente -- <agente>: instala os comandos do Spec Kit, com o preset do curso, para o agente de IA que você usa.
+// npm run agente -- <agente>: opcional, para quem já usa o Spec Kit. Instala os comandos dele com o preset do curso, que apontam para os roteiros de
+// docs/agente/. As frases das atividades funcionam sem isto.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -10,11 +11,11 @@ const SPEC_KIT = "git+https://github.com/github/spec-kit.git@v1.5.1";
 const PRESET = "les";
 
 const AGENTES = {
-  copilot: { integracao: "copilot", nome: "GitHub Copilot" },
-  claude: { integracao: "claude", nome: "Claude Code" },
-  gemini: { integracao: "gemini", nome: "Gemini CLI" },
-  codex: { integracao: "codex", nome: "Codex" },
-  cursor: { integracao: "cursor-agent", nome: "Cursor" },
+  copilot: { integracao: "copilot", nome: "GitHub Copilot", prefixo: "/speckit-" },
+  claude: { integracao: "claude", nome: "Claude Code", prefixo: "/speckit-" },
+  gemini: { integracao: "gemini", nome: "Gemini CLI", prefixo: "/speckit." },
+  codex: { integracao: "codex", nome: "Codex", prefixo: "$speckit-" },
+  cursor: { integracao: "cursor-agent", nome: "Cursor", prefixo: "/speckit-" },
 };
 
 await comando(async (args) => {
@@ -42,14 +43,14 @@ await comando(async (args) => {
   copiarModelos();
   if (resumoDoAgentsMd() !== antes) throw new ErroDeUso("O AGENTS.md mudou na instalação. Desfaça com: git checkout AGENTS.md");
 
+  const linha = (comandoDoSpecKit, exemplo, frase) => `  ${`${agente.prefixo}${comandoDoSpecKit} ${exemplo}`.padEnd(42)}${frase}`;
   console.log(`
-Pronto para o ${agente.nome}. Abra o agente na raiz do projeto e use, nesta ordem (atividade 08):
-  speckit specify   o agente lê o caso de uso e pergunta o que falta; você responde no VargasCode CASE e roda npm run specs
-  speckit plan      o plano
-  speckit tasks     as tarefas
-Depois das tarefas vem o código (atividade 09):
-  speckit implement um critério por vez: o agente escreve o teste, mostra a falha e espera você aprovar antes do código
-Digite / no chat do agente para ver o nome exato de cada comando. Leia e aprove cada arquivo antes do comando seguinte.
+Pronto para o ${agente.nome}. Estes comandos seguem os mesmos roteiros das frases do chat; use o que preferir:
+${linha("specify", "UC01 Emprestar exemplar", "as perguntas da atividade 11")}
+${linha("plan", "UC01", "o contrato e o plano da atividade 11")}
+${linha("tasks", "UC01", "as tarefas da atividade 11")}
+${linha("implement", "T002", "uma tarefa da atividade 12 ou da 13")}
+O comando não aparece no chat? Feche o agente e abra de novo.
 Faça o commit do que foi criado: os comandos passam a valer para quem clonar o projeto.`);
 });
 
@@ -67,7 +68,7 @@ function specify(...args) {
 function copiarModelos() {
   const destino = join(RAIZ, ".specify", "templates", "overrides");
   mkdirSync(destino, { recursive: true });
-  for (const nome of ["spec-template.md", "plan-template.md", "tasks-template.md"]) {
+  for (const nome of ["spec-template.md"]) {
     copyFileSync(join(RAIZ, "ferramentas", `preset-${PRESET}`, "templates", nome), join(destino, nome));
   }
 }

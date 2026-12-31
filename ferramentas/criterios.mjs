@@ -1,7 +1,8 @@
 // npm run criterios: todo critério [n.n] dos casos de uso implementados aparece no nome de um teste que roda?
-// Confere também se cada spec e cada documento gerado é o que sai do VargasCode CASE.
+// Confere também se cada spec e cada documento gerado é o que sai do VargasCode IACASE.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { lerTarefas, SEM_TITULO } from "./lib/atividades.mjs";
 import { codigoDe, criteriosNosTestes, lerCriterios } from "./lib/criterios.mjs";
 import { comando, ehOComando, RAIZ, relativo } from "./lib/projeto.mjs";
 import { conferirDocumentos, conferirSpecs } from "./lib/specs.mjs";
@@ -17,6 +18,7 @@ export function conferirCriterios(raiz = RAIZ, passaram = null) {
   const falhas = [...conferirSpecs(raiz), ...conferirDocumentos(raiz, avisos)];
   const linhas = [];
   const citados = new Map();
+  const foraDaTela = new Set();
   let total = 0;
   let cobertos = 0;
   let aFazer = 0;
@@ -28,6 +30,7 @@ export function conferirCriterios(raiz = RAIZ, passaram = null) {
     for (const [spec, ids] of lido.porSpec) {
       if (!citados.has(spec)) citados.set(spec, new Set());
       for (const id of ids) citados.get(spec).add(id);
+      if (!relativo(arquivo, raiz).startsWith("apps/web/")) for (const id of ids) foraDaTela.add(`${spec} ${id}`);
     }
   }
 
@@ -54,6 +57,14 @@ export function conferirCriterios(raiz = RAIZ, passaram = null) {
     falhas.push(...erros.map((erro) => `specs/${pasta}/spec.md, ${erro}`));
     const nosTestes = citados.get(numero) ?? new Set();
     const provado = (id) => (passaram ? (passaram.get(numero)?.has(id) ?? false) : nosTestes.has(id));
+    const doPlano = join(pastaDasSpecs, pasta, "tasks.md");
+    const tarefas = lerTarefas(existsSync(doPlano) ? readFileSync(doPlano, "utf8") : "");
+    const construido = (caso) => {
+      const passos = tarefas.get(codigoDe(caso));
+      // Com tarefas, elas dizem em que ponto a fatia está. Sem os títulos das atividades, não dá para saber
+      if (passos && (passos.has(SEM_TITULO) || !passos.has("12"))) return false;
+      return ["12", "13"].every((atividade) => passos?.get(atividade)?.feitas === passos?.get(atividade)?.total);
+    };
     const existentes = new Set(casos.flatMap((caso) => caso.criterios.map((c) => c.id)));
     for (const id of nosTestes) {
       if (!existentes.has(id)) avisos.push(`spec ${numero}: um teste cita [${id}], que não existe na spec`);
@@ -69,6 +80,9 @@ export function conferirCriterios(raiz = RAIZ, passaram = null) {
       if (caso.situacao === "Implementada") {
         daSpec += caso.criterios.length;
         comTeste += caso.criterios.length - semTeste.length;
+        for (const { id } of caso.criterios.filter((c) => provado(c.id) && !foraDaTela.has(`${numero} ${c.id}`))) {
+          avisos.push(`spec ${numero}: só o teste da tela cita [${id}], e nele a API é de mentira. Se há regra no critério, falta o teste da fatia`);
+        }
         for (const { id, linha } of semTeste) {
           const motivo = nosTestes.has(id) ? `o teste do critério [${id}] não rodou ou não passou` : `nenhum teste cita o critério [${id}]`;
           falhas.push(`spec ${numero}: ${motivo} (specs/${pasta}/spec.md, linha ${linha})`);
@@ -81,8 +95,9 @@ export function conferirCriterios(raiz = RAIZ, passaram = null) {
           emAndamento.push(`  ${codigoDe(caso)}: ainda sem teste ${semTeste.map(({ id }) => `[${id}]`).join(", ")}`);
         }
       }
-      if (caso.situacao === "Especificada" && caso.criterios.length > 0 && semTeste.length === 0) {
-        avisos.push(`spec ${numero}: o ${codigoDe(caso)} já tem todos os testes. Marque como Implementada na atividade 11, depois da tela`);
+      // O número no nome de um teste não prova a fatia inteira: o do domínio cita o critério antes de haver rota, banco ou tela
+      if (caso.situacao === "Especificada" && caso.criterios.length > 0 && semTeste.length === 0 && construido(caso)) {
+        avisos.push(`spec ${numero}: o ${codigoDe(caso)} está construído, com teste em todo critério. Falta a atividade 14, que o marca como Implementada`);
       }
     }
     total += daSpec;
@@ -122,7 +137,7 @@ if (ehOComando(import.meta.filename)) {
   await comando(async () => {
     const { linhas, falhas, avisos } = conferirCriterios();
     for (const linha of linhas) console.log(linha);
-    if (linhas.length === 0 && falhas.length === 0) console.log("Nenhuma spec em specs/ ainda (atividade 08).");
+    if (linhas.length === 0 && falhas.length === 0) console.log("Nenhuma spec em specs/ ainda (atividade 11).");
     for (const aviso of avisos) console.log(`aviso: ${aviso}`);
     for (const falha of falhas) console.error(`falta: ${falha}`);
     return falhas.length > 0 ? 1 : 0;

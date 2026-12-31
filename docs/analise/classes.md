@@ -1,7 +1,7 @@
 # Classes: Acervo (exemplo do esqueleto)
 
 <!-- Gerado pelo comando npm run specs, a partir de docs/case/exemplo-acervo.json.
-     Não edite: mude no VargasCode CASE, salve o Backup JSON por cima do anterior e rode o comando de novo. -->
+     Não edite: mude no VargasCode IACASE e rode o comando de novo. -->
 
 ## Acervo
 

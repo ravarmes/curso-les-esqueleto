@@ -5,6 +5,8 @@ coverage/
 reports/
 .stryker-tmp/
 .vite/
+# a spec em que cada pessoa está trabalhando
+.specify/feature.json
 *.local
 .env
 .env.*

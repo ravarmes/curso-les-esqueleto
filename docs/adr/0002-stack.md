@@ -11,7 +11,8 @@ verificações automáticas teriam de ser refeitas a cada vez.
 ## Decisão
 
 Nós vamos usar Node.js 22 e TypeScript no projeto inteiro: Hono na API, Zod no contrato, Kysely e PostgreSQL no banco (PGlite, em
-memória, na máquina de quem desenvolve), Vitest nos testes e React com Vite no front.
+memória, na máquina de quem desenvolve), Vitest nos testes e React com Vite no front. O teste de tela usa a Testing Library e o jsdom, que simula
+o navegador dentro do Node.
 
 ## Consequências
 

@@ -1,7 +1,7 @@
 # Especificação: Acervo
 
 <!-- Gerado pelo comando npm run specs, a partir de docs/case/exemplo-acervo.json.
-     Não edite: mude o caso de uso no VargasCode CASE, salve o Backup JSON por cima do anterior e rode o comando de novo.
+     Não edite: mude o caso de uso no VargasCode IACASE e rode o comando de novo.
      Só a linha Situação muda aqui: Especificada enquanto falta código; Implementada quando todo critério tem teste. -->
 
 **Módulo**: `packages/modules/acervo`

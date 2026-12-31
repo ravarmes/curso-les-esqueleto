@@ -1,11 +1,11 @@
-# O preset do Spec Kit do curso. O `npm run agente` o instala; para mudar um modelo, edite aqui e rode o comando de novo.
+# O preset do Spec Kit do curso. O `npm run agente` o instala; os comandos só apontam para os roteiros de docs/agente/.
 schema_version: "1.0"
 
 preset:
   id: "les"
   name: "Laboratório de Engenharia de Software"
   version: "1.0.0"
-  description: "O caso de uso do VargasCode CASE como spec, plano e tarefas em português, contrato antes do código e TDD"
+  description: "O caso de uso do VargasCode IACASE como spec, plano e tarefas em português, contrato antes do código e TDD"
   author: "Laboratório de Engenharia de Software"
 
 requires:
@@ -16,18 +16,8 @@ provides:
     - type: "template"
       name: "spec-template"
       file: "templates/spec-template.md"
-      description: "Aviso: a spec sai do VargasCode CASE, pelo npm run specs"
+      description: "Aviso: a spec sai do VargasCode IACASE, pelo npm run specs"
       replaces: "spec-template"
-    - type: "template"
-      name: "plan-template"
-      file: "templates/plan-template.md"
-      description: "Contratos, fronteiras, a resposta da API e o nível de teste de cada critério"
-      replaces: "plan-template"
-    - type: "template"
-      name: "tasks-template"
-      file: "templates/tasks-template.md"
-      description: "Tarefas na ordem contrato, domínio, fatia, tela e verificação"
-      replaces: "tasks-template"
     - type: "template"
       name: "constitution-template"
       file: "templates/constitution-template.md"

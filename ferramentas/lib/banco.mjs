@@ -1,6 +1,7 @@
 // O modelo do banco: lê as tabelas de um banco com as migrations aplicadas e escreve docs/analise/banco.md, com um diagrama por schema.
-// Quem usa: npm run banco. É aqui que se vê qual `id` é chave estrangeira e qual é só uma coluna, porque a tabela dele é de outro módulo.
+// Leva as mesmas tabelas ao projeto do VargasCode IACASE. Quem usa: npm run banco. É aqui que se vê qual `id` é chave estrangeira e qual é só uma coluna, porque a tabela dele é de outro módulo.
 import { sql } from "kysely";
+import { pluraisDe } from "./atributos.mjs";
 
 export const GERADO_DAS_MIGRATIONS = "<!-- Gerado pelo comando npm run banco, a partir de contracts/db/migrations.";
 /** O login e a auditoria são da base do sistema, e não de um módulo: ficam no fim. O `meta` é só o controle das migrations. */
@@ -9,7 +10,8 @@ const TIPOS = { "timestamp with time zone": "timestamptz", "timestamp without ti
 
 /**
  * @typedef {{ nome: string, tipo: string, obrigatoria: boolean, chave: boolean, aponta: { schema: string, tabela: string, restricao: string, unica: boolean } | null }} Coluna
- * @returns {Promise<{ schema: string, tabela: string, colunas: Coluna[] }[]>}
+ * @typedef {{ nome: string | null, texto: string }} Regra o que o banco exige de cada linha; o nome só quando alguém o escreveu
+ * @returns {Promise<{ schema: string, tabela: string, colunas: Coluna[], regras: Regra[], linhas: number }[]>}
  */
 export async function lerTabelas(db) {
   const { rows } = await sql`
@@ -32,11 +34,60 @@ export async function lerTabelas(db) {
   const tabelas = new Map();
   for (const { schema, tabela, ...coluna } of rows) {
     const chave = `${schema}.${tabela}`;
-    if (!tabelas.has(chave)) tabelas.set(chave, { schema, tabela, colunas: [] });
+    if (!tabelas.has(chave)) tabelas.set(chave, { schema, tabela, colunas: [], regras: [], linhas: 0 });
     tabelas.get(chave).colunas.push(coluna);
+  }
+  for (const { schema, tabela, ...regra } of await lerRegras(db)) tabelas.get(`${schema}.${tabela}`)?.regras.push(escreverRegra(tabela, regra));
+  // As linhas que as migrations põem, para o sistema funcionar no primeiro dia. Quem as conta é o dono do banco: a identidade da API só lê
+  // a tabela de um módulo dentro de uma fatia dele.
+  await sql`RESET ROLE`.execute(db);
+  for (const lida of tabelas.values()) {
+    const { rows: [{ linhas }] } = await sql`SELECT count(*)::int AS linhas FROM ${sql.table(`${lida.schema}.${lida.tabela}`)}`.execute(db);
+    lida.linhas = linhas;
   }
   return [...tabelas.values()];
 }
+
+/** Os CHECK, os UNIQUE e os EXCLUDE, na ordem em que foram escritos, e os índices únicos. A chave primária e a estrangeira o desenho já mostra. */
+async function lerRegras(db) {
+  const { rows } = await sql`
+    SELECT n.nspname AS schema, t.relname AS tabela, k.conname AS nome, k.contype = 'u' AS unica, pg_get_constraintdef(k.oid, true) AS condicao,
+      ARRAY(SELECT a.attname::text FROM unnest(k.conkey) WITH ORDINALITY c(num, i) JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = c.num ORDER BY c.i) AS colunas, k.oid::int8 AS ordem
+    FROM pg_constraint k JOIN pg_class t ON t.oid = k.conrelid JOIN pg_namespace n ON n.oid = t.relnamespace
+    WHERE k.contype IN ('c', 'u', 'x')
+    UNION ALL
+    SELECT n.nspname, t.relname, x.relname, true, pg_get_expr(i.indpred, i.indrelid, true),
+      ARRAY(SELECT pg_get_indexdef(i.indexrelid, c, true) FROM generate_series(1, i.indnkeyatts) c), i.indexrelid::int8
+    FROM pg_index i JOIN pg_class x ON x.oid = i.indexrelid JOIN pg_class t ON t.oid = i.indrelid JOIN pg_namespace n ON n.oid = t.relnamespace
+    WHERE i.indisunique AND NOT i.indisprimary AND NOT EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conindid = i.indexrelid)
+    ORDER BY ordem`.execute(db);
+  return rows;
+}
+
+function escreverRegra(tabela, { nome, unica, condicao, colunas }) {
+  // O nome que o PostgreSQL inventa, como `alunos_cpf_key`, não diz nada
+  const inventado = nome.startsWith(`${tabela}_`) && /_(key|check|idx|excl)\d*$/.test(nome);
+  // EXCLUDE USING gist (sala_id WITH =, tstzrange(inicio, fim) WITH &&) WHERE (...)
+  const [, partes, soQuando] = /^EXCLUDE USING \w+ \((.*?)\)(?: WHERE \((.*)\))?$/s.exec(condicao ?? "") ?? [];
+  if (partes) {
+    const juntas = condicaoLegivel(partes).replaceAll(/ WITH &&/g, " que se cruza").replaceAll(/ WITH =/g, " igual").replace(/, ([^,]*(?:\([^)]*\))?[^,]*)$/, " e $1");
+    return { nome: inventado ? null : nome, texto: `duas linhas não podem ter ${juntas}${soQuando ? `, quando ${condicaoLegivel(soQuando)}` : ""}` };
+  }
+  const quando = unica && condicao && !/^UNIQUE\b/.test(condicao) ? `, quando ${condicaoLegivel(condicao)}` : "";
+  const texto = unica ? `${colunas.map(condicaoLegivel).join(", ")} não se ${colunas.length > 1 ? "repetem juntos" : "repete"}${quando}` : condicaoLegivel(/^CHECK \((.*)\)(?: NOT VALID)?$/s.exec(condicao)?.[1] ?? condicao);
+  return { nome: inventado ? null : nome, texto };
+}
+
+/** Do jeito que a pessoa escreveu na migration: sem os tipos que o PostgreSQL acrescenta, e com `IN`. */
+const condicaoLegivel = (condicao) =>
+  condicao
+    .replaceAll(/::(?:(?:character varying|bit varying|double precision|time(?:stamp)?(?:\(\d\))? with(?:out)? time zone)|(?:"[^"]+"|\w+)(?:\.(?:"[^"]+"|\w+))?)(?:\(\d+(?:,\d+)?\))?(?:\[\])?/g, "")
+    .replaceAll(/ (!?)~~(\*?) /g, (_, nao, semCaixa) => ` ${nao ? "NOT " : ""}${semCaixa ? "ILIKE" : "LIKE"} `)
+    .replaceAll(/= ANY \(ARRAY\[(.*?)\]\)/g, "IN ($1)")
+    .replaceAll(/<> ALL \(ARRAY\[(.*?)\]\)/g, "NOT IN ($1)")
+    .replaceAll(/\s+/g, " ")
+    .trim()
+    .replace(/^(?:btrim|TRIM)\((?:BOTH FROM )?(\w+)\) <> ''$/, "$1 não fica em branco");
 
 /** O texto do documento e o que chama atenção: o `id` do mesmo schema sem chave estrangeira, e a chave estrangeira que sai do schema. */
 export function escreverBanco(tabelas) {
@@ -71,6 +122,7 @@ export function escreverBanco(tabelas) {
       deFora.length > 0 &&
         `Identificadores de outro schema, sem chave estrangeira:\n\n${deFora.map(({ tabela, coluna, dona }) => `- \`${tabela.tabela}.${coluna.nome}\` guarda o \`id\` de \`${dona.schema}.${dona.tabela}\``).join("\n")}`,
       semDona.length > 0 && `Identificadores que o nome da coluna não explica. Procure no \`classes.md\` de que classe é cada um: se for do mesmo contexto, falta a chave estrangeira.\n\n${semDona.join("\n")}`,
+      !DA_BASE.includes(schema) && `O que cada tabela garante:\n\n${dele.map(escreverGarantias).join("\n")}`,
     ].filter(Boolean).join("\n\n");
   });
   const texto = `# Modelo do banco
@@ -85,6 +137,45 @@ tabela, como em \`obra_id\` e \`obras\`, a nota ao lado diz de quem é.
 ${partes.join("\n\n")}
 `;
   return { texto, avisos };
+}
+
+/** O que o desenho não mostra: a coluna que aceita nulo, o que o banco exige e o que já nasce com linhas. */
+function escreverGarantias({ tabela, colunas, regras, linhas }) {
+  const nulas = colunas.filter(({ obrigatoria, chave }) => !obrigatoria && !chave).map(({ nome }) => `\`${nome}\``);
+  const partes = [
+    nulas.length > 0 ? `${nulas.length === 1 ? "aceita" : "aceitam"} nulo: ${nulas.join(", ")}` : "nenhuma coluna aceita nulo",
+    linhas > 0 && `já nasce com ${linhas} ${linhas === 1 ? "linha" : "linhas"}`,
+    regras.length > 0 ? "o banco exige:" : "o banco não exige nada além da chave",
+  ].filter(Boolean);
+  return [`- \`${tabela}\`: ${partes.join("; ")}`, ...regras.map(({ nome, texto }) => `  - ${nome ? `${nome}: ` : ""}\`${texto}\``)].join("\n");
+}
+
+/**
+ * As tabelas dos módulos, como o VargasCode IACASE as desenha em Modelo do Banco. As da base (login e auditoria) ficam de fora, a não ser que o
+ * projeto tenha um contexto com esse nome. `references` é a chave estrangeira; `identifies`, o `id` que não é chave estrangeira, quando o nome da coluna diz de que tabela é.
+ */
+export function modeloParaOCase(tabelas, contextoDoSchema = () => undefined) {
+  return {
+    tables: tabelas.filter(({ schema }) => !DA_BASE.includes(schema) || contextoDoSchema(schema)).map((tabela) => ({
+      schema: tabela.schema,
+      ...(contextoDoSchema(tabela.schema) ? { context: contextoDoSchema(tabela.schema) } : {}),
+      name: tabela.tabela,
+      columns: tabela.colunas.map((coluna) => {
+        const dona = coluna.aponta ? undefined : donaDe(coluna, tabela, tabelas);
+        const deOutra = dona && !(coluna.chave && dona === tabela);
+        return {
+          name: coluna.nome,
+          type: TIPOS[coluna.tipo] ?? coluna.tipo,
+          required: coluna.obrigatoria,
+          ...(coluna.chave ? { primaryKey: true } : {}),
+          ...(coluna.aponta ? { references: { schema: coluna.aponta.schema, table: coluna.aponta.tabela, constraint: coluna.aponta.restricao, unique: coluna.aponta.unica } } : {}),
+          ...(deOutra ? { identifies: { schema: dona.schema, table: dona.tabela } } : {}),
+        };
+      }),
+      rules: tabela.regras.map(({ nome, texto }) => ({ ...(nome ? { name: nome } : {}), text: texto })),
+      ...(tabela.linhas > 0 ? { initialRows: tabela.linhas } : {}),
+    })),
+  };
 }
 
 function desenhar(tabelas, deFora) {
@@ -136,8 +227,3 @@ function donaDe(coluna, tabela, tabelas) {
   }
   return undefined;
 }
-
-/** obra → obras, exemplar → exemplares, item → itens, avaliacao → avaliacoes, animal → animais, perfil → perfis. */
-const pluraisDe = (palavra) => [
-  palavra, `${palavra}s`, `${palavra}es`, palavra.replace(/m$/, "ns"), palavra.replace(/ao$/, "oes"), palavra.replace(/l$/, "is"), palavra.replace(/il$/, "is"),
-];

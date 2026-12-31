@@ -5,8 +5,8 @@ Os princípios que toda spec, todo plano e todo código deste repositório segue
 
 ## I. O que o sistema faz está no caso de uso
 
-O caso de uso mora no VargasCode CASE, com os fluxos e os critérios de aceite. O `spec.md` é gerado dele, e ninguém o edita.
-Mudou o que a pessoa percebe ao usar o sistema? Muda primeiro no CASE. Mudou só a construção? Muda no plano.
+O caso de uso mora no VargasCode IACASE, com os fluxos e os critérios de aceite. O `spec.md` é gerado dele, e ninguém o edita.
+Mudou o que a pessoa percebe ao usar o sistema? Muda primeiro no IACASE. Mudou só a construção? Muda no plano.
 
 ## II. O contrato vem antes do código
 

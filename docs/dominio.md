@@ -1,7 +1,7 @@
 # Modelo de domínio: Acervo (exemplo do esqueleto)
 
 <!-- Gerado pelo comando npm run specs, a partir de docs/case/exemplo-acervo.json.
-     Não edite: mude no VargasCode CASE, salve o Backup JSON por cima do anterior e rode o comando de novo. -->
+     Não edite: mude no VargasCode IACASE e rode o comando de novo. -->
 
 ## 1. Subdomínios
 
@@ -31,4 +31,4 @@ flowchart LR
 
 ## 5. Estados
 
-Nenhuma entidade tem estados no modelo. Se alguma muda de situação, os estados dela entram pelo VargasCode CASE (atividade 02).
+Nenhuma entidade tem estados no modelo. Se alguma muda de situação, os estados dela entram pelo VargasCode IACASE (atividade 05).

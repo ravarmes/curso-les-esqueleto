@@ -1,4 +1,4 @@
-// O projeto do VargasCode CASE (docs/case/*.json): onde ele fica, como se lê e o que as specs e os documentos tiram dele do mesmo
+// O projeto do VargasCode IACASE (docs/case/*.json): onde ele fica, como se lê e o que as specs e os documentos tiram dele do mesmo
 // jeito, como as regras de negócio e os requisitos não funcionais.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -6,6 +6,9 @@ import { ErroDeUso } from "./projeto.mjs";
 
 export const PASTA_DO_CASE = "docs/case";
 export const EXEMPLO = `${PASTA_DO_CASE}/exemplo-acervo.json`;
+/** Só o exemplo tem estes dois. Um basta: quem apaga o JSON à mão deixa o módulo e a migration. */
+const SINAIS_DO_EXEMPLO = [EXEMPLO, "specs/001-exemplo-acervo"];
+export const temExemplo = (raiz) => SINAIS_DO_EXEMPLO.some((caminho) => existsSync(join(raiz, caminho)));
 /** O começo de todo arquivo gerado. Sem ela, o arquivo é de quem o escreveu, e nenhum comando passa por cima. */
 export const MARCA = "<!-- Gerado pelo comando npm run specs";
 export const MODULOS = "packages/modules";
@@ -20,10 +23,10 @@ export function abrirProjeto(raiz, arquivo) {
   try {
     projeto = JSON.parse(lerTexto(join(raiz, arquivo)));
   } catch {
-    throw new ErroDeUso(`Não consegui ler ${arquivo}: o arquivo não é um JSON válido. Baixe de novo o Backup JSON do CASE. Nada foi alterado.`);
+    throw new ErroDeUso(`Não consegui ler ${arquivo}: o arquivo não é um JSON válido. Rode npm run case para saber onde está o erro ou volte à versão do último commit. Nada foi alterado.`);
   }
   if (!Array.isArray(projeto?.useCases) || !projeto.requirementsDoc) {
-    throw new ErroDeUso(`${arquivo} não é um projeto do VargasCode CASE. Use o arquivo do botão Backup JSON. Nada foi alterado.`);
+    throw new ErroDeUso(`${arquivo} não é um projeto do VargasCode IACASE. Abra a pasta deste repositório no IACASE, e ele salva o projeto aqui. Nada foi alterado.`);
   }
   return projeto;
 }
@@ -43,7 +46,7 @@ export function regrasCitadas(texto) {
   return [...ids];
 }
 
-/** A lista Regras de Negócio do CASE. Num projeto de antes dela, os enunciados "RN-01 — …" digitados nos requisitos. */
+/** A lista Regras de Negócio do IACASE. Num projeto de antes dela, os enunciados "RN-01 — …" digitados nos requisitos. */
 export function regrasDoDocumento(projeto) {
   const regras = new Map();
   for (const { id, statement, type, source } of projeto.requirementsDoc.businessRules ?? []) {

@@ -2,22 +2,32 @@
 
 **Entrada**: [spec.md](spec.md) e [plan.md](plan.md)
 
-## Fase 1: contrato e banco
+## UC01 · Catalogar obra
 
-- [x] T001 Declarar `catalogarObra` e `consultarObra` em `contracts/openapi/paths/acervo.yaml`, com os esquemas e o erro `isbn-ja-cadastrado`.
-- [x] T002 Criar a role, o schema e a tabela em `contracts/db/migrations/0002_acervo.sql`.
+### Atividade 12: o código, com o teste antes
 
-## Fase 2: domínio
+- [x] T001 Teste e código de `Obra`, `TituloDaObra` e `Isbn` em `packages/modules/acervo/dominio/` (`[1.1]`, `[1.2]`)
+- [x] T002 Repositório em Kysely e em memória, com o teste no banco (`[1.1]`, `[1.3]`)
+- [x] T003 Fatia `catalogar-obra`: teste, handler e endpoint (`[1.1]` a `[1.4]`)
 
-- [x] T003 Escrever `dominio/obra.test.ts` e fazer `Obra`, `TituloDaObra` e `Isbn` passarem (`[1.1]`, `[1.2]`).
+### Atividade 13: a tela
 
-## Fase 3: fatias
+- [x] T004 Teste e tela em `apps/web/src/paginas/Acervo.tsx`, com cada recusa no campo ou no alto do formulário (`[1.1]` a `[1.4]`)
 
-- [x] T004 Fatia `catalogar-obra`: teste, handler e endpoint (`[1.1]` a `[1.4]`).
-- [x] T005 Fatia `consultar-obra`: teste, handler e endpoint (`[2.1]`, `[2.2]`).
-- [x] T006 Repositório em Kysely e teste com o PostgreSQL (`[1.1]`, `[1.3]`, `[2.1]`).
+### Atividade 14: a verificação
 
-## Fase 4: tela e verificação
+- [x] T005 Revisão, UC01 como `Implementada` e `npm run verificar` verde
 
-- [x] T007 Tela do Acervo em `apps/web`: catalogar e consultar, com cada recusa ao lado do campo ou no alto do formulário.
-- [x] T008 `npm run verificar` verde, e o UC01 e o UC02 marcados como `Implementada`.
+## UC02 · Consultar obra
+
+### Atividade 12: o código, com o teste antes
+
+- [x] T006 Fatia `consultar-obra`: teste, handler e endpoint (`[2.1]`, `[2.2]`)
+
+### Atividade 13: a tela
+
+- [x] T007 A consulta na tela do Acervo, com o teste (`[2.1]`, `[2.2]`)
+
+### Atividade 14: a verificação
+
+- [x] T008 Revisão, UC02 como `Implementada` e `npm run verificar` verde

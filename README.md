@@ -39,27 +39,68 @@ npm run verificar
 ```
 
 A tabela do fim precisa sair toda `ok`. O aviso sobre o `AGENTS.md` é esperado: ele passa a descrever o seu sistema quando você salvar
-o projeto do VargasCode CASE em `docs/case/` e rodar `npm run specs`, nas atividades 01 e 02.
+o projeto do VargasCode IACASE em `docs/case/`, nas atividades 01 a 05.
 
 Sem Node na máquina? No GitHub, use **Code › Codespaces › Create codespace**. O ambiente abre no navegador já pronto, e os
 comandos são os mesmos.
 
-## Os documentos que saem do CASE
+## As 15 atividades
 
-Você escreve uma vez, no VargasCode CASE, e o `npm run specs` leva para cá o que as pessoas e o agente de IA leem:
+O projeto vai da descrição do cliente ao sistema no ar em 15 atividades. Cada uma acontece em um de três lugares: no
+[VargasCode IACASE](https://iacase.vargascode.com.br), no chat do seu agente de IA ou no terminal.
 
-| No CASE | Aqui |
+| Atividade | Quem faz a primeira versão | Onde você confere |
+|---|---|---|
+| 01 · Descrever o sistema | você, no IACASE | IACASE |
+| 02 · Elaborar o modelo conceitual | você, no IACASE | IACASE |
+| 03 · Levantar os requisitos | você, no IACASE | IACASE |
+| 04 · Identificar regras de negócio e requisitos não funcionais | você começa no IACASE, o agente completa | IACASE |
+| 05 · Definir os contextos delimitados | você, no IACASE | IACASE |
+| 06 · Elaborar o cronograma | você, no IACASE | IACASE |
+| 07 · Elaborar os casos de uso | o agente, aos poucos | IACASE |
+| 08 · Elaborar o diagrama de classes | o botão **Gerar Classes** começa, o agente completa | IACASE |
+| 09 · Registrar as decisões de arquitetura | o agente lista, você escolhe, ele escreve | `docs/adr/` |
+| 10 · Elaborar o modelo do banco | o agente | IACASE, em *Modelo do Banco* |
+| 11 · Especificar a fatia | o agente pergunta, você responde, ele escreve | `specs/` |
+| 12 · Implementar a fatia com TDD | o agente: o teste e, com o seu *Aprovado*, o código | o editor |
+| 13 · Elaborar a interface gráfica | o agente, do mesmo jeito | o navegador |
+| 14 · Verificar a fatia | o agente revisa | o terminal, com `npm run verificar`, e o pull request |
+| 15 · Implantar | você, com o roteiro do agente | o endereço publicado |
+
+As atividades de 11 a 14 se repetem para cada caso de uso. A 15 pode acontecer a cada entrega.
+
+**No chat, as frases são sempre as mesmas**, com qualquer agente:
+
+| Você diz | Ele faz |
 |---|---|
+| `Elabore a atividade 07` · `Elabore a atividade 11 do UC01` | escreve a primeira versão e para onde precisa de você |
+| `Confira a atividade 02` | aponta o que falta no que você fez, sem mudar nada |
+| `Aprovado` | segue para a próxima parte |
+| `Aprovado, faça o commit` | fecha a atividade no Git |
+| `Aprovado, faça o commit e siga` | nas atividades 12 e 13, fecha a tarefa e já começa a próxima |
+| `Quero treinar a explicação do modelo do banco` | faz perguntas, uma por vez, até você explicar sem ajuda |
+| `Em que atividade estou?` | mostra a situação das 15 e a próxima frase |
+
+No terminal, o `npm run atividade` mostra a mesma situação.
+
+## Os documentos que saem do IACASE
+
+Você escreve uma vez, no VargasCode IACASE, com a pasta deste repositório aberta nele, e o `npm run specs` leva para cá o que as pessoas e o agente de IA
+leem. O agente roda esse comando sozinho, no começo de cada pedido.
+
+| No IACASE | Aqui |
+|---|---|
+| Descrição do Sistema | `docs/requisitos/descricao.md` |
 | Documento de Requisitos | `docs/requisitos/requisitos.md` |
-| Modelo de Domínio | `docs/dominio.md` |
+| Modelo Conceitual e Modelo de Domínio | `docs/dominio.md` |
 | Diagrama de Classes | `docs/analise/classes.md` |
 | Casos de Uso | um `spec.md` por contexto, em `specs/` |
 | Visão geral, contextos e linguagem ubíqua | a visão, os módulos e o glossário do `AGENTS.md` |
 
-O modelo do banco não vem do CASE: o `npm run banco` o escreve em `docs/analise/banco.md`, a partir das migrations. Nele se vê qual `id` é
-chave estrangeira e qual é só uma coluna, porque é de outro módulo.
+O modelo do banco faz o caminho contrário: o `npm run banco` o lê das migrations, escreve `docs/analise/banco.md` e o leva ao IACASE, em *Modelo do Banco*. Nele
+se vê qual `id` é chave estrangeira e qual é só uma coluna, porque é de outro módulo.
 
-Nenhum dos que vêm do CASE se edita à mão: o `npm run verificar` recusa o que estiver diferente do CASE. O que ainda falta no CASE aparece neles
+Nenhum dos que vêm do IACASE se edita à mão: o `npm run verificar` recusa o que estiver diferente do IACASE. O que ainda falta no IACASE aparece neles
 como falta, com o número da atividade. Se a marca do topo de um deles sumir, o comando entende que o arquivo é seu: não escreve por cima,
 e o `npm run verificar` passa a avisar.
 
@@ -67,18 +108,20 @@ e o `npm run verificar` passa a avisar.
 
 | Comando | O que faz |
 |---|---|
+| `npm run atividade` | mostra em que ponto está cada uma das 15 atividades e a próxima frase para o agente |
 | `npm run dev` | sobe a API em <http://localhost:3000>. Mudou o código? Pare com Ctrl+C e rode de novo |
 | `npm run dev:web` | sobe o front em <http://localhost:5173> |
 | `npm test` · `npm run test:watch` | roda os testes uma vez · a cada mudança |
 | `npm test -- <parte do nome>` | só os arquivos com esse nome, como `npm test -- migrations` |
 | `npm run verificar` | testes, tipos, fronteiras, contrato e critérios, com uma tabela para colar no pull request |
-| `npm run specs` | do Backup JSON do VargasCode CASE, em `docs/case/`, escreve as specs, os requisitos, o domínio, as classes e a parte do `AGENTS.md` que descreve o sistema |
-| `npm run banco` | das migrations, escreve o modelo do banco em `docs/analise/banco.md`. Rode depois de criar ou mudar uma |
+| `npm run case` | confere o rascunho que o agente de IA escreveu no projeto do IACASE, completa os ids e mostra o que mudou |
+| `npm run specs` | do projeto do VargasCode IACASE, em `docs/case/`, escreve as specs, a descrição, os requisitos, o domínio, as classes e a parte do `AGENTS.md` que descreve o sistema |
+| `npm run banco` | das migrations, escreve o modelo do banco em `docs/analise/banco.md` e o leva ao IACASE. Rode depois de criar ou mudar uma |
 | `npm run typecheck` · `npm run deps:check` · `npm run contract:lint` · `npm run criterios` | uma conferência por vez |
-| `npm run novo:modulo -- <modulo>` | cria o módulo de um contexto, com a role e o schema dele no banco |
+| `npm run novo:modulo -- <modulo> <modulo>…` | cria o módulo de cada contexto, com a role e o schema dele no banco |
 | `npm run novo:fatia -- <modulo>/<caso-de-uso>` | cria a fatia de um caso de uso, com os critérios dele no teste e o primeiro falhando |
 | `npm run remover:exemplo` | apaga o Acervo |
-| `npm run agente -- <agente>` | instala os comandos do Spec Kit para o seu agente de IA |
+| `npm run agente -- <agente>` | opcional: instala os comandos do Spec Kit, para quem já trabalha com ele |
 | `npm run conta:criar` | cria uma conta no banco que está no ar |
 | `npm run build` · `npm start` | compila e inicia como na hospedagem |
 
@@ -86,67 +129,67 @@ e o `npm run verificar` passa a avisar.
 
 | Pasta | O que tem | Atividade |
 |---|---|---|
-| `docs/case/` | o projeto do VargasCode CASE, de onde saem as specs e os três documentos seguintes | 01 |
-| `docs/requisitos/` | o Documento de Requisitos; o `requisitos.md` é gerado | 01 |
-| `docs/dominio.md` | o modelo de domínio, gerado | 02 |
-| `docs/analise/` | o `classes.md` e o `banco.md`, gerados, e os PDF e PNG que você quiser entregar | 03 a 05 e 07 |
-| `docs/adr/` | as decisões de arquitetura; as quatro primeiras já estão lá | 06 |
-| `contracts/` | o contrato da API (OpenAPI) e o do banco (SQL) | 07 |
-| `specs/` | os casos de uso de cada contexto, com o plano e as tarefas | 04 e 08 |
-| `packages/modules/` | os módulos: domínio, fatias e repositórios | 09 |
-| `packages/contract/` | os esquemas do contrato em Zod, os papéis e os erros | 07 e 09 |
-| `apps/web/` | o front | 10 |
-| `apps/api-node/` | a API, que liga os módulos | 09 e 12 |
+| `docs/case/` | o projeto do VargasCode IACASE, de onde saem as specs e os três documentos seguintes | 01 a 08 |
+| `docs/requisitos/` | a descrição do sistema e os requisitos, gerados | 01, 03 e 04 |
+| `docs/dominio.md` | o modelo conceitual e o modelo de domínio, gerado | 02 e 05 |
+| `docs/analise/` | o `classes.md` e o `banco.md`, gerados, e os PDF e PNG que você quiser entregar | 06 a 08 e 10 |
+| `docs/adr/` | as decisões de arquitetura; as quatro primeiras já estão lá | 09 |
+| `contracts/` | o banco, em SQL, e o contrato da API, em OpenAPI | 10 e 11 |
+| `specs/` | os casos de uso de cada contexto, com o plano e as tarefas | 07 e 11 |
+| `packages/modules/` | os módulos: domínio, fatias e repositórios | 12 |
+| `packages/contract/` | os papéis, os erros e os esquemas do contrato em Zod | 10 e 11 |
+| `docs/telas.md` | o padrão das telas: de onde sai cada campo, as regras de uso e de acessibilidade e o teste | 13 |
+| `apps/web/` | o front | 13 |
+| `apps/api-node/` | a API, que liga os módulos | 12 e 15 |
+| `docs/agente/` | o que o agente de IA segue em cada atividade. Você não precisa ler | |
 | `packages/core/` | o núcleo, que você usa e não edita: [`docs/nucleo.md`](docs/nucleo.md) | |
 
 ## O ciclo de uma fatia
 
-1. **Contrato (07).** Os módulos e as tabelas de todos eles já existem: a atividade 07 os cria de uma vez. Antes de cada fatia, escreva
-   a operação dela em `contracts/openapi/paths/circulacao.yaml`.
-2. **Especificação (08).** O caso de uso escrito no VargasCode CASE é a especificação. Com o agente, na ordem:
-   - *specify*: ele lê o caso de uso e pergunta o que falta. Responda no CASE, salve o Backup JSON em `docs/case/` e rode `npm run specs`;
-   - *plan* e *tasks*: ele rascunha, e você lê, corrige e aprova cada arquivo antes do seguinte.
-3. **Código (09).** `npm run novo:fatia -- circulacao/emprestar-exemplar` tira a rota do contrato, os critérios da spec e cria um teste
-   que falha. Complete o primeiro critério, veja-o falhar, faça-o passar e repita com o próximo. Com o agente, o comando é o
-   *implement*: ele para depois de cada teste, para você ler antes do código.
-4. **Tela (10).** Em `apps/web/`, chamando a API por `src/api/`.
-5. **Verificação (11).** Marque o caso de uso como `Implementada` na spec e rode `npm run verificar`. Critério sem teste, agora,
-   é falha. Abra o pull request: o modelo dele já traz o que o colega confere.
+Uma fatia é um caso de uso, da rota à tela. Com o UC01 como exemplo:
+
+1. **Especificar (11).** `Elabore a atividade 11 do UC01`. O agente cria a branch e pergunta o que o caso de uso não diz. Você responde pelo número. Ele leva
+   as respostas ao IACASE e escreve a rota da API, o plano e as tarefas.
+2. **Código (12).** `Elabore a atividade 12 do UC01`. Uma tarefa por vez: ele escreve o teste, mostra a falha e espera. Você lê o teste, que é o critério de
+   aceite em código, e diz *Aprovado*. Só então ele escreve o código que o faz passar.
+3. **Tela (13).** `Elabore a atividade 13 do UC01`. Do mesmo jeito, pelas regras de [`docs/telas.md`](docs/telas.md). O teste usa uma API de mentira: o fluxo de
+   verdade quem confere é você, no navegador.
+4. **Verificação (14).** Numa conversa nova, para ele não defender o que escreveu: `Elabore a atividade 14 do UC01`. Ele revisa, você decide o que se
+   conserta e roda o `npm run verificar`. O pull request sai com a tabela dele.
 
 **Que fatia vem primeiro?** A do caso de uso principal. Se ela depende de um cadastro que ainda não existe, como o de salas para
-quem vai reservar uma, ponha os registros na migration ou em `dados-de-teste.ts` e deixe a tela do cadastro para depois. No ar, o que está em
+quem vai reservar uma, os registros vão para `dados-de-teste.ts`, e a tela do cadastro fica para depois. No ar, o que está em
 `dados-de-teste.ts` não existe: faça as telas dos cadastros antes de entregar o sistema ao cliente.
 
+**Prefere escrever você?** `npm run novo:fatia -- circulacao/emprestar-exemplar` tira a rota do contrato e os critérios da spec e cria um teste que falha.
+Complete o primeiro critério, veja-o falhar, faça-o passar e repita com o próximo.
+
 <!-- [exemplo:inicio] -->
-Quando a sua primeira fatia estiver verde, rode `npm run remover:exemplo`. Faça isso **antes da primeira implantação**.
+O módulo de exemplo sai no começo da atividade 07: o agente roda `npm run remover:exemplo` e faz o commit. O código dele fica em
+[`docs/agente/exemplo-de-fatia.md`](docs/agente/exemplo-de-fatia.md), para consulta.
 <!-- [exemplo:fim] -->
 
 ## O agente de IA
 
-O curso não depende de um agente. Todos leem as regras do `AGENTS.md`, e este comando instala os do Spec Kit para o seu:
+Use o que você tiver: Claude Code, GitHub Copilot, Gemini CLI, Codex ou Cursor. Abra-o **na raiz deste repositório** e diga a frase. Não há nada a instalar:
+todos leem o `AGENTS.md`, e ele aponta para os roteiros de [`docs/agente/`](docs/agente/LEIA-ME.md). A pasta `.claude/skills/` diz o mesmo ao Claude Code e ao
+Copilot, e a `.agents/skills/`, ao Gemini CLI, ao Codex e ao Cursor.
 
-```bash
-npm run agente -- copilot
-```
+- **Uma conversa nova por atividade.** O que importa está nos arquivos, e o agente os lê de novo. Uma conversa comprida demais erra mais.
+- **Ele não seguiu o roteiro?** Diga: *Leia docs/agente/LEIA-ME.md e elabore a atividade 07*.
+- **A equipe usa agentes diferentes?** Funciona: as frases e os roteiros são os mesmos.
+- **Já trabalha com o Spec Kit?** `npm run agente -- copilot`, ou `claude`, `gemini`, `codex` ou `cursor`, instala os comandos dele, que seguem os mesmos
+  roteiros. O comando usa o [uv](https://docs.astral.sh/uv/); se faltar, ele diz como instalar.
 
-Troque `copilot` por `claude`, `gemini`, `codex` ou `cursor`. O comando usa o [uv](https://docs.astral.sh/uv/); se faltar,
-ele diz como instalar. Faça o commit do que ele criar.
-
-- **A equipe usa agentes diferentes?** Rode uma vez para cada um. Eles convivem.
-- **Uma pessoa especificou e outra vai planejar?** Diga ao agente a pasta da spec, como `specs/002-circulacao`. A que está em uso fica
-  anotada só na máquina de quem a criou.
-- **Mudou de sistema?** Os comandos instalados chamam os scripts do sistema em que você rodou o `npm run agente`. Ao passar do
-  Windows para o Codespaces, por exemplo, rode de novo lá.
-
-## Pôr no ar (atividade 12)
+## Pôr no ar (atividade 15)
 
 A API serve o front compilado, então o sistema fica num endereço só. Este roteiro usa os planos gratuitos do
 [Neon](https://neon.com), para o banco, e do [Render](https://render.com), para a API.
 
 1. **Remova o exemplo**, se ainda não removeu, e confira o `npm run verificar`.
-2. **Neon.** Crie um projeto e copie a string de conexão **direta**: no endereço dela não aparece `-pooler`. As migrations usam
-   uma trava que a conexão agrupada não aceita.
-3. **Render.** Crie um *Web Service* a partir do repositório, com estas configurações:
+2. **Neon.** Crie um projeto, clique em *Connect*, **desligue *Connection pooling*** e copie só o endereço, que começa com `postgresql://`. As
+   migrations usam uma trava que a conexão agrupada, a que tem `-pooler` no endereço, não aceita.
+3. **Render.** Em *New › Web Service*, escolha o repositório e o plano *Free*, com estas configurações. As duas últimas ficam em *Advanced*:
 
    | Campo | Valor |
    |---|---|
@@ -155,12 +198,17 @@ A API serve o front compilado, então o sistema fica num endereço só. Este rot
    | Health Check Path | `/health/ready` |
    | Variável `DATABASE_URL` | a string de conexão do Neon |
 
-   Ao subir, a API aplica as migrations que faltam.
-4. **Primeira conta.** As contas de teste não existem no ar. Copie `.env.exemplo` para `.env`, ponha a mesma string de conexão e
-   rode `npm run conta:criar` na sua máquina. O `.env` não vai para o Git. O comando só cria a conta: quem aplica as migrations é a
+   Ao subir, a API aplica as migrations que faltam. O Render publica de novo a cada *push* na `main`: em *Settings*, na parte *Auto-Deploy*, escolha
+   *After CI Checks Pass*, e só vai ao ar o que passou no `npm run verificar` do GitHub.
+4. **Contas.** As contas de teste não existem no ar. Copie `.env.exemplo` para `.env`, ponha a mesma string de conexão e
+   rode `npm run conta:criar` na sua máquina, uma vez para cada papel que já tem tela. O `.env` não vai para o Git. O comando só cria a conta: quem aplica as migrations é a
    API, ao subir.
 5. **Confira.** Abra `https://<projeto>.onrender.com/health/ready`, entre no sistema e percorra o fluxo principal de cada fatia. O banco nasce
    vazio: o que ainda não tem tela de cadastro entra pelo *SQL Editor* do Neon.
+
+O plano gratuito tem limites: o Render dorme depois de 15 minutos sem visita, a primeira visita seguinte demora perto de um minuto e, enquanto dorme,
+nenhuma rotina da API roda. O Neon guarda só 6 horas de histórico. Conferido em dezembro de 2026, na documentação do
+[Render](https://render.com/docs/free) e do [Neon](https://neon.com/docs/introduction/plans).
 
 A string de conexão é uma senha: ela fica no painel do Render e no seu `.env`, nunca no repositório.
 
@@ -188,8 +236,8 @@ do front, com o endereço da API. Copie para lá a pasta `apps/web/src/api/` e o
 - **A versão nova deu errado no ar.** Conserte e publique outra: a versão anterior não sobe num banco que já recebeu uma migration mais nova.
 - **Quer ensaiar o `npm start` com o banco do Neon?** No PowerShell, `$env:DATABASE_URL="a string de conexão"` e, em seguida, `npm start`. O aviso
   em inglês sobre `sslmode` não impede a API de subir.
-- **Critérios falhou, e a mensagem diz que um arquivo não é o que está no CASE.** Ou alguém o editou, ou o Backup JSON é mais novo que ele.
-  Confira se o CASE tem a versão certa, salve o Backup JSON em `docs/case/` e rode `npm run specs`.
+- **Critérios falhou, e a mensagem diz que um arquivo não é o que está no IACASE.** Ou alguém o editou, ou o projeto mudou depois dele.
+  Confira se o IACASE tem a versão certa e rode `npm run specs`.
 - **Fronteiras falhou.** A mensagem traz a regra e os dois arquivos. A explicação de cada regra está em
   [`docs/nucleo.md`](docs/nucleo.md#as-fronteiras).
 - **Vários arquivos de teste caem ao mesmo tempo.** Quase sempre é uma migration com erro. `npm test -- migrations` diz qual.

@@ -1,11 +1,11 @@
-// Do projeto do VargasCode CASE (docs/case/*.json) para um spec.md por contexto delimitado. O caso de uso escrito no CASE é a
+// Do projeto do VargasCode IACASE (docs/case/*.json) para um spec.md por contexto delimitado. O caso de uso escrito no IACASE é a
 // especificação: aqui ele só muda de formato. Os documentos que saem do mesmo projeto estão em documentos.mjs.
 // Quem usa: npm run specs, npm run criterios, npm run verificar, npm run novo:fatia e npm run remover:exemplo.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   abrirProjeto, EXEMPLO, jsonsDoCase, lerTexto, limpo, linhaQueDifere, lista, MARCA, MODULOS, naoFuncionaisDoDocumento, PASTA_DO_CASE,
-  regrasCitadas, regrasDoDocumento, semCr, semPonto,
+  regrasCitadas, regrasDoDocumento, requisitosDe, semCr, semPonto,
 } from "./case.mjs";
 import { escreverDocumentos, falhasDosDocumentos, planejarDocumentos } from "./documentos.mjs";
 import { quebraDe } from "./marcadores.mjs";
@@ -22,12 +22,12 @@ export function gerarSpecs(raiz = RAIZ) {
   const arquivos = jsonsDoCase(raiz);
   if (arquivos.length === 0) {
     throw new ErroDeUso(
-      `Não há projeto do VargasCode CASE em ${PASTA_DO_CASE}/. No CASE, clique em Backup JSON, salve o arquivo nessa pasta e rode de novo.`,
+      `Não há projeto do VargasCode IACASE em ${PASTA_DO_CASE}/. No IACASE, clique em Abrir, escolha a pasta deste repositório, e o projeto fica salvo aqui. Depois, rode de novo.`,
     );
   }
   const avisos = [];
   if (arquivos.every((arquivo) => arquivo === EXEMPLO)) {
-    avisos.push(`em ${PASTA_DO_CASE}/ só há o projeto do exemplo. No CASE, clique em Backup JSON do seu projeto, salve o arquivo nessa pasta e rode de novo.`);
+    avisos.push(`em ${PASTA_DO_CASE}/ só há o projeto do exemplo. No IACASE, com o seu projeto aberto, clique em Abrir e escolha a pasta deste repositório. Depois, rode de novo.`);
   }
   const { contextos, sobras, sairam, deFora } = planejar(raiz, arquivos, avisos);
   const mudancas = new Mudancas(raiz);
@@ -60,18 +60,18 @@ export function gerarSpecs(raiz = RAIZ) {
         citacoesDe(texto) !== anterior.citacoes && "a regra que um critério cita",
       ].filter(Boolean);
       if (outros.length > 0) {
-        avisos.push(`o ${caso.codigo} continua Implementada, porque nenhum critério mudou, mas mudou no CASE ${lista(outros)}. Confira se o código ainda faz o que está escrito.`);
+        avisos.push(`o ${caso.codigo} continua Implementada, porque nenhum critério mudou, mas mudou no IACASE ${lista(outros)}. Confira se o código ainda faz o que está escrito.`);
       }
     }
     const novo = escreverSpec(contexto, situacoes);
     if (contexto.atual === null) mudancas.criar(contexto.caminho, novo);
     else if (semCr(contexto.atual) !== novo) mudancas.editar(contexto.caminho, (atual) => novo.replaceAll("\n", quebraDe(atual)));
   }
-  avisos.push(...sairam.map(({ codigo, nome, pasta }) => `o ${codigo} (${nome}), que estava em ${pasta}, não está mais no CASE. Se ele ainda vale, o Backup JSON é antigo: salve de novo.`));
+  avisos.push(...sairam.map(({ codigo, nome, pasta }) => `o ${codigo} (${nome}), que estava em ${pasta}, não está mais no IACASE. Se ele ainda vale, o arquivo é antigo: abra a pasta deste repositório no IACASE e confira.`));
   for (const { pasta, doExemplo, foiPara } of sobras) {
     if (doExemplo) avisos.push(sobrouDoExemplo(pasta));
-    else if (foiPara.length > 0) avisos.push(`${pasta} não é mais de nenhum contexto do CASE. Leve o que ainda serve do plan.md e do tasks.md para ${lista(foiPara)} e apague esta.`);
-    else avisos.push(`${pasta} não é mais de nenhum contexto do CASE. Se o que ela dizia saiu mesmo do projeto, apague esta pasta.`);
+    else if (foiPara.length > 0) avisos.push(`${pasta} não é mais de nenhum contexto do IACASE. Leve o que ainda serve do plan.md e do tasks.md para ${lista(foiPara)} e apague esta.`);
+    else avisos.push(`${pasta} não é mais de nenhum contexto do IACASE. Se o que ela dizia saiu mesmo do projeto, apague esta pasta.`);
   }
   const documentos = planejarDocumentos(raiz, arquivos, modulosDe(contextos));
   escreverDocumentos(mudancas, documentos);
@@ -91,7 +91,7 @@ export function gerarDocumentos(raiz = RAIZ) {
   return { ...mudancas.gravar(), avisos: documentos.avisos };
 }
 
-/** O que impede os documentos gerados de dizer o mesmo que o CASE. O que não impede, mas alguém precisa olhar, entra em `avisos`. */
+/** O que impede os documentos gerados de dizer o mesmo que o IACASE. O que não impede, mas alguém precisa olhar, entra em `avisos`. */
 export function conferirDocumentos(raiz = RAIZ, avisos = []) {
   const arquivos = jsonsDoCase(raiz);
   try {
@@ -106,6 +106,15 @@ export function conferirDocumentos(raiz = RAIZ, avisos = []) {
 }
 
 const modulosDe = (contextos) => new Map(contextos.map(({ slug, modulo }) => [slug, modulo]));
+
+/**
+ * A pasta de cada contexto em `packages/modules`, pelo nome dele. Vale a que a spec diz: o contexto pode ter mudado de nome no IACASE depois de
+ * o módulo existir.
+ */
+export function moduloDeCadaContexto(raiz, contextos) {
+  const daSpec = new Map(specsDoProjeto(raiz).filter(({ doExemplo, modulo }) => !doExemplo && modulo).map(({ contexto, modulo }) => [emKebab(contexto), modulo]));
+  return new Map(contextos.map(({ name }) => [name, daSpec.get(emKebab(name ?? "")) ?? emKebab(name ?? "")]).filter(([, modulo]) => modulo));
+}
 
 /** Os casos de uso das specs geradas, com o que o npm run novo:fatia precisa para escrever o teste. */
 export function casosDeUso(raiz = RAIZ) {
@@ -127,13 +136,13 @@ export function casosDeUso(raiz = RAIZ) {
   );
 }
 
-/** O que impede o spec.md de ser a cópia fiel do CASE. Vazio quando está tudo em dia, ou quando o projeto ainda não usa o CASE. */
+/** O que impede o spec.md de ser a cópia fiel do IACASE. Vazio quando está tudo em dia, ou quando o projeto ainda não usa o IACASE. */
 export function conferirSpecs(raiz = RAIZ) {
   const arquivos = jsonsDoCase(raiz);
   if (arquivos.length === 0) {
     return specsDoProjeto(raiz)
       .filter(({ gerada }) => gerada)
-      .map(({ caminho, pasta, doExemplo }) => doExemplo ? sobrouDoExemplo(pasta) : `${caminho} saiu de um projeto do CASE que não está mais em ${PASTA_DO_CASE}/. Salve lá o Backup JSON.`);
+      .map(({ caminho, pasta, doExemplo }) => doExemplo ? sobrouDoExemplo(pasta) : `${caminho} saiu de um projeto do IACASE que não está mais em ${PASTA_DO_CASE}/. Abra a pasta deste repositório no IACASE e salve o projeto nela.`);
   }
   let plano;
   try {
@@ -143,10 +152,10 @@ export function conferirSpecs(raiz = RAIZ) {
     throw error;
   }
   // Apagar a pasta só depois do npm run specs: é ele que leva a situação dos casos de uso dela para a pasta nova.
-  const falhas = plano.sobras.map(({ pasta, doExemplo }) => (doExemplo ? sobrouDoExemplo(pasta) : `${pasta} não é mais de nenhum contexto do CASE. Rode npm run specs e siga os avisos.`));
+  const falhas = plano.sobras.map(({ pasta, doExemplo }) => (doExemplo ? sobrouDoExemplo(pasta) : `${pasta} não é mais de nenhum contexto do IACASE. Rode npm run specs e siga os avisos.`));
   for (const contexto of plano.contextos) {
     if (contexto.atual === null) {
-      falhas.push(`o contexto ${contexto.nome} está no CASE e ainda não tem spec. Rode npm run specs.`);
+      falhas.push(`o contexto ${contexto.nome} está no IACASE e ainda não tem spec. Rode npm run specs.`);
       continue;
     }
     const certo = escreverSpec(contexto, new Map(casosDaSpec(contexto.atual).map((c) => [c.numero, c.situacao])));
@@ -154,7 +163,7 @@ export function conferirSpecs(raiz = RAIZ) {
     if (onde === null) continue;
     falhas.push(
       `${contexto.caminho}, linha ${onde}: não é o que está em ${contexto.arquivo}. ` +
-        "A spec não se edita: mude no VargasCode CASE, salve o Backup JSON e rode npm run specs.",
+        "A spec não se edita: mude no VargasCode IACASE e rode npm run specs.",
     );
   }
   return falhas;
@@ -165,7 +174,7 @@ function sobrouDoExemplo(pasta) {
 }
 
 /**
- * Os contextos do CASE, cada um com a pasta dele e cada caso de uso com o que a spec já dizia dele. Também o que saiu do CASE:
+ * Os contextos do IACASE, cada um com a pasta dele e cada caso de uso com o que a spec já dizia dele. Também o que saiu do IACASE:
  * as pastas que não são mais de nenhum contexto e os casos de uso que sumiram.
  */
 function planejar(raiz, arquivos, avisos) {
@@ -184,11 +193,11 @@ function planejar(raiz, arquivos, avisos) {
           `O contexto ${caso.contexto} aparece em dois projetos:\n  ${existente.arquivo}\n  ${arquivo}\n` +
             ([existente.arquivo, arquivo].includes(EXEMPLO)
               ? "Um deles é o exemplo do esqueleto. Rode npm run remover:exemplo e tente de novo. Nada foi alterado."
-              : `Deixe em ${PASTA_DO_CASE}/ só o Backup JSON mais novo do seu projeto. Nada foi alterado.`),
+              : `Deixe em ${PASTA_DO_CASE}/ só o arquivo do seu projeto. Nada foi alterado.`),
         );
       }
       if (existente && existente.nome !== caso.contexto) {
-        throw new ErroDeUso(`No CASE, o mesmo contexto está escrito de dois jeitos: "${existente.nome}" e "${caso.contexto}". Escolha um. Nada foi alterado.`);
+        throw new ErroDeUso(`No IACASE, o mesmo contexto está escrito de dois jeitos: "${existente.nome}" e "${caso.contexto}". Escolha um. Nada foi alterado.`);
       }
       if (existente) existente.casos.push(caso);
       else porSlug.set(slug, { nome: caso.contexto, slug, arquivo, regras, naoFuncionais, casos: [caso] });
@@ -200,7 +209,7 @@ function planejar(raiz, arquivos, avisos) {
   const tomar = (spec) => (livres.delete(spec), spec);
   let ultimo = Math.max(0, ...specs.map(({ numero }) => numero));
   const contextos = [...porSlug.values()].map((contexto) => {
-    // A pasta é a do contexto de mesmo nome. Se ele mudou de nome no CASE, é a que tem os casos de uso dele e ficou sem dono.
+    // A pasta é a do contexto de mesmo nome. Se ele mudou de nome no IACASE, é a que tem os casos de uso dele e ficou sem dono.
     // A do exemplo só serve ao exemplo: o npm run remover:exemplo apaga a pasta inteira.
     const serve = (s) => !s.gerada || s.doExemplo === (contexto.arquivo === EXEMPLO);
     const spec =
@@ -208,8 +217,8 @@ function planejar(raiz, arquivos, avisos) {
       tomar([...livres].filter(serve).find((s) => s.nome === contexto.slug) ?? [...livres].filter(serve).find((s) => contexto.casos.some(({ anterior }) => anterior?.pasta === s.pasta)));
     if (spec && spec.texto !== null && !spec.gerada) {
       throw new ErroDeUso(
-        `${spec.caminho} não foi gerada do CASE, e este comando não apaga o que você escreveu.\n` +
-          "Leve o que falta para o caso de uso no CASE, apague o arquivo e rode de novo. Nada foi alterado.",
+        `${spec.caminho} não foi gerada do IACASE, e este comando não apaga o que você escreveu.\n` +
+          "Leve o que falta para o caso de uso no IACASE, apague o arquivo e rode de novo. Nada foi alterado.",
       );
     }
     const pasta = spec?.pasta ?? `specs/${String(++ultimo).padStart(3, "0")}-${contexto.slug}`;
@@ -231,7 +240,7 @@ function planejar(raiz, arquivos, avisos) {
 }
 
 /**
- * O que as specs já dizem de um caso de uso deste arquivo do CASE. Se o arquivo mudou de nome, valem as que ficaram sem arquivo,
+ * O que as specs já dizem de um caso de uso deste arquivo do IACASE. Se o arquivo mudou de nome, valem as que ficaram sem arquivo,
  * menos a do exemplo: a pasta dela sai com o npm run remover:exemplo. São duas quando ele mudou de contexto e a pasta antiga
  * ainda está lá; a primeira é a do contexto em que ele está agora ou, se esse mudou de nome, a que tem mais casos de uso: a pasta
  * em que dois contextos se juntaram tem os da que sobrou e mais os dela.
@@ -319,7 +328,7 @@ function lerProjeto(raiz, arquivo, anterioresDoCaso, avisos) {
   for (const useCase of projeto.useCases) {
     const numero = Number(/\d+/.exec(useCase.code || useCase.id || "")?.[0] ?? 0);
     const codigo = `UC${String(numero).padStart(2, "0")}`;
-    if (numeros.has(numero)) throw new ErroDeUso(`${arquivo}: o ${codigo} aparece duas vezes. No CASE, na lista de casos de uso, clique em "Número repetido: dar outro". Nada foi alterado.`);
+    if (numeros.has(numero)) throw new ErroDeUso(`${arquivo}: o ${codigo} aparece duas vezes. No IACASE, na lista de casos de uso, clique em "Número repetido: dar outro". Nada foi alterado.`);
     numeros.add(numero);
     const lido = lerCaso(useCase, numero, codigo);
     const anteriores = anterioresDoCaso(numero, lido.contexto);
@@ -329,7 +338,7 @@ function lerProjeto(raiz, arquivo, anterioresDoCaso, avisos) {
     const falta = oQueFalta(useCase, caso);
     if (falta && anterior) {
       // Tirá-lo da spec levaria junto a situação e a cobrança dos testes, por causa de um campo vazio.
-      throw new ErroDeUso(`O ${codigo} (${caso.nome}) já está em ${anterior.pasta}, mas ${falta}\nCorrija no CASE, salve o Backup JSON e rode de novo. Nada foi alterado.`);
+      throw new ErroDeUso(`O ${codigo} (${caso.nome}) já está em ${anterior.pasta}, mas ${falta}\nCorrija no IACASE e rode de novo. Nada foi alterado.`);
     }
     if (falta) {
       ficaram += 1;
@@ -341,7 +350,7 @@ function lerProjeto(raiz, arquivo, anterioresDoCaso, avisos) {
     // Pelo fluxo, e não pelo código dele: num projeto antigo, dois fluxos podem ter o mesmo código.
     const cobertos = new Set(caso.criterios.map((c) => c.fluxo));
     // Enquanto um critério não diz o que verifica, ele pode ser o do fluxo que parece descoberto.
-    if (semOrigem.length > 0) avisos.push(`no ${codigo} (${caso.nome}), diga no CASE o que ${lista(semOrigem)} ${semOrigem.length > 1 ? "verificam" : "verifica"}.`);
+    if (semOrigem.length > 0) avisos.push(`no ${codigo} (${caso.nome}), diga no IACASE o que ${lista(semOrigem)} ${semOrigem.length > 1 ? "verificam" : "verifica"}.`);
     else for (const { id, titulo, codigo: doFluxo } of [{ id: "main" }, ...caso.alternativos]) {
       const fluxo = id === "main" ? "fluxo principal" : `fluxo ${doFluxo} (${titulo})`;
       if (!cobertos.has(id)) avisos.push(`no ${codigo} (${caso.nome}), o ${fluxo} ainda não tem critério.`);
@@ -350,18 +359,21 @@ function lerProjeto(raiz, arquivo, anterioresDoCaso, avisos) {
   }
   const semEnunciado = [...citadas].filter((id) => !regras.has(id)).sort();
   if (semEnunciado.length > 0) avisos.push(`${lista(semEnunciado)}: citada num critério, mas sem enunciado no Documento de Requisitos.`);
-  const semCriterio = [...regras.keys()].filter((id) => !citadas.has(id)).sort();
+  // A regra que só serve a requisito com "Fica para depois" espera por ele
+  const requisitosDa = (id) => requisitosDe(projeto).filter(({ businessRuleIds }) => regrasCitadas((businessRuleIds ?? []).join(", ")).includes(id));
+  const espera = (id) => requisitosDa(id).length > 0 && requisitosDa(id).every(({ postponed }) => postponed === true);
+  const semCriterio = [...regras.keys()].filter((id) => !citadas.has(id) && !espera(id)).sort();
   if (casos.length > 0 && semCriterio.length > 0) avisos.push(`${lista(semCriterio)}: está no Documento de Requisitos, mas nenhum critério cita.`);
   return { casos: casos.sort((a, b) => a.numero - b.numero), regras, naoFuncionais: naoFuncionaisDoDocumento(projeto), ficaram };
 }
 
 function oQueFalta(useCase, caso) {
-  if (caso.contexto === "") return "falta dizer no CASE a que contexto ele pertence.";
-  if (caso.pos.some((linha) => /^\[\d+\.\d+\]/.test(linha))) return 'há critérios nas Pós-Condições. No CASE, clique em "Trazer para os Critérios de Aceite".';
-  if (caso.criterios.length === 0) return "ele ainda não tem critério de aceite no CASE.";
+  if (caso.contexto === "") return "falta dizer no IACASE a que contexto ele pertence.";
+  if (caso.pos.some((linha) => /^\[\d+\.\d+\]/.test(linha))) return 'há critérios nas Pós-Condições. No IACASE, clique em "Trazer para os Critérios de Aceite".';
+  if (caso.criterios.length === 0) return "ele ainda não tem critério de aceite no IACASE.";
   for (const { id, dado, quando, entao } of caso.criterios) {
     const partes = [["dado", dado], ["quando", quando], ["então", entao]].filter(([, valor]) => valor === "").map(([nome]) => `"${nome}"`);
-    if (partes.length > 0) return `o critério [${id}] está incompleto no CASE. Falta ${lista(partes)}.`;
+    if (partes.length > 0) return `o critério [${id}] está incompleto no IACASE. Falta ${lista(partes)}.`;
   }
   return null;
 }
@@ -389,7 +401,7 @@ function lerCaso(useCase, numero, codigo) {
     alternativos,
     criterios: (useCase.acceptanceCriteria ?? []).map((c) => ({
       id: `${numero}.${c.number}`,
-      // As mesmas limpezas do CASE: "Dado", "quando" e "então" são escritos por aqui, mesmo que a pessoa também os tenha digitado.
+      // As mesmas limpezas do IACASE: "Dado", "quando" e "então" são escritos por aqui, mesmo que a pessoa também os tenha digitado.
       dado: semPonto(c.given).replace(/^(dad[oa]\s+|dadas\s+|dados\s+(?=(os|dois|tr[êe]s|v[áa]rios|alguns|\d)\b))/i, ""),
       quando: semPonto(c.when).replace(/^quando\s+/i, ""),
       entao: semPonto(c.then).replace(/^ent[ãa]o\s*,?\s+/i, ""),
@@ -408,13 +420,13 @@ function oQueMudou(caso, regras) {
   const mudaram = agora.filter(([id, frase]) => antes.get(id) !== frase).map(([id]) => `[${id}]`);
   const sairam = anterior.criterios.filter(([id]) => !agora.some(([outro]) => outro === id)).map(([id]) => `[${id}]`);
   const motivos = [];
-  if (mudaram.length > 0) motivos.push(`o critério mudou no CASE. Confira o teste e o código de ${lista(mudaram)}.`);
-  if (sairam.length > 0) motivos.push(`${lista(sairam)} ${sairam.length > 1 ? "saíram" : "saiu"} do CASE. Tire o teste e o que o código fazia só por isso.`);
+  if (mudaram.length > 0) motivos.push(`o critério mudou no IACASE. Confira o teste e o código de ${lista(mudaram)}.`);
+  if (sairam.length > 0) motivos.push(`${lista(sairam)} ${sairam.length > 1 ? "saíram" : "saiu"} do IACASE. Tire o teste e o que o código fazia só por isso.`);
   for (const id of [...new Set(caso.criterios.flatMap((c) => c.regras))]) {
     const enunciado = regras.get(id)?.enunciado;
     if (!enunciado || !anterior.regras.has(id) || anterior.regras.get(id) === enunciado) continue;
     const citam = caso.criterios.filter((c) => c.regras.includes(id)).map((c) => `[${c.id}]`);
-    motivos.push(`a ${id} mudou no CASE. Confira o teste e o código de ${lista(citam)}.`);
+    motivos.push(`a ${id} mudou no IACASE. Confira o teste e o código de ${lista(citam)}.`);
   }
   return motivos;
 }
@@ -427,7 +439,7 @@ function escreverSpec({ nome, modulo, arquivo, casos, regras, naoFuncionais }, s
   return `# Especificação: ${nome}
 
 ${MARCA}, a partir de ${arquivo}.
-     Não edite: mude o caso de uso no VargasCode CASE, salve o Backup JSON por cima do anterior e rode o comando de novo.
+     Não edite: mude o caso de uso no VargasCode IACASE e rode o comando de novo.
      Só a linha Situação muda aqui: Especificada enquanto falta código; Implementada quando todo critério tem teste. -->
 
 **Módulo**: \`${MODULOS}/${modulo}\`
@@ -454,7 +466,7 @@ function escreverCaso(caso, situacao) {
     `### ${caso.codigo} · ${caso.nome}`,
     // Dois espaços no fim: uma linha por campo também na página do GitHub.
     cabecalho.join("  \n"),
-    // Com o rótulo, nenhum texto do CASE abre uma linha: um "#" ali viraria título, e três crases, bloco de código.
+    // Com o rótulo, nenhum texto do IACASE abre uma linha: um "#" ali viraria título, e três crases, bloco de código.
     caso.resumo && `**Resumo**: ${caso.resumo}`,
     caso.pre.length > 0 && `**Pré-condições**\n\n${caso.pre.map((linha) => `- ${linha}`).join("\n")}`,
     caso.pos.length > 0 && `**Pós-condições**\n\n${caso.pos.map((linha) => `- ${linha}`).join("\n")}`,
@@ -480,7 +492,7 @@ function comConcordancia(dado) {
   return ["dois", "os", "três", "vários", "alguns"].includes(primeira) ? "Dados" : "Dado";
 }
 
-/** A numeração do CASE: o recuo vira subpasso (5, 5.1, 5.2, 6). */
+/** A numeração do IACASE: o recuo vira subpasso (5, 5.1, 5.2, 6). */
 function numerar(passos) {
   const contagem = [];
   return (passos ?? []).map(({ action, level }) => {

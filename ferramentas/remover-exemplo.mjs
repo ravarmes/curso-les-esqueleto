@@ -1,7 +1,8 @@
-// npm run remover:exemplo: apaga o módulo Acervo quando a sua primeira fatia estiver verde, antes de ir ao ar.
+// npm run remover:exemplo: apaga o módulo de exemplo, no começo da atividade 07. O jeito de escrever uma fatia fica em docs/agente/exemplo-de-fatia.md.
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { temExemplo } from "./lib/case.mjs";
 import { cortarExemplo, quebraDe } from "./lib/marcadores.mjs";
 import { comando, ErroDeUso, MODELO_DO_BANCO, mostrarMudancas, Mudancas, RAIZ, relativo, rodar, rodarNpm } from "./lib/projeto.mjs";
 import { gerarDocumentos } from "./lib/specs.mjs";
@@ -16,14 +17,16 @@ const DO_EXEMPLO = [
   "apps/api-node/src/acervo.e2e.test.ts",
   "apps/web/src/api/acervo.ts",
   "apps/web/src/paginas/Acervo.tsx",
+  "apps/web/src/paginas/Acervo.test.tsx",
+  "ferramentas/exemplo-de-fatia.mjs",
+  "ferramentas/exemplo-de-fatia.test.mjs",
 ];
-const SINAIS_DO_EXEMPLO = ["docs/case/exemplo-acervo.json", "specs/001-exemplo-acervo"];
 
 await comando(async () => {
   const existentes = DO_EXEMPLO.filter((caminho) => existsSync(join(RAIZ, caminho)));
   const marcados = arquivosComMarcador();
-  // Só o exemplo tem estes sinais. Um módulo `acervo` sem nenhum deles é do aluno: toda biblioteca tem o seu.
-  if (marcados.length === 0 && !SINAIS_DO_EXEMPLO.some((caminho) => existsSync(join(RAIZ, caminho)))) {
+  // Um módulo `acervo` sem nenhum sinal do exemplo é do aluno: toda biblioteca tem o seu.
+  if (marcados.length === 0 && !temExemplo(RAIZ)) {
     console.log(`O exemplo já foi removido.${existentes.length > 0 ? " O módulo acervo que está aqui é seu, e nada nele muda." : ""}`);
     return 0;
   }
@@ -94,10 +97,12 @@ async function atualizarModeloDoBanco() {
 
 /** O comando apaga pastas inteiras, e nelas pode haver algo seu: com tudo num commit, dá para voltar atrás. */
 function exigirGitLimpo() {
-  const { status, stdout } = spawnSync("git", ["status", "--porcelain"], { cwd: RAIZ, encoding: "utf8" });
+  const { status, stdout } = spawnSync("git", ["status", "--porcelain", "--untracked-files=normal"], { cwd: RAIZ, encoding: "utf8" });
   if (status !== 0) throw new ErroDeUso("O projeto não está num repositório Git, e este comando apaga arquivos. Faça antes: git init, git add . e git commit.");
   if (stdout.trim() !== "") {
-    throw new ErroDeUso(`Há mudanças fora de um commit:\n${stdout.trimEnd()}\nFaça o commit antes: este comando apaga arquivos. Nada foi alterado.`);
+    const mudados = stdout.trimEnd().split("\n");
+    const resto = mudados.length > 10 ? `\ne mais ${mudados.length - 10}` : "";
+    throw new ErroDeUso(`Faça o commit antes: este comando apaga arquivos, e há mudanças fora de um commit. Nada foi alterado.\n${mudados.slice(0, 10).join("\n")}${resto}`);
   }
 }
 

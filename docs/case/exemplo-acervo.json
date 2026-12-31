@@ -11,7 +11,7 @@
   "endDate": "2026-12-27",
   "status": "Completed",
   "createdAt": "2026-12-27T12:00:00.000Z",
-  "updatedAt": "2026-12-27T12:00:00.000Z",
+  "updatedAt": "2026-12-31T04:14:21.048Z",
   "domainConcepts": [
     {
       "id": "conceito-obra",
@@ -546,5 +546,58 @@
     ],
     "edges": []
   },
-  "scheduleTasks": []
+  "scheduleTasks": [],
+  "systemDescription": {
+    "text": "A biblioteca da universidade guarda as obras numa planilha, e só quem trabalha lá a abre. Queremos que qualquer pessoa da universidade consulte uma obra, e que só o administrador cadastre.\nCada obra tem título, autores, assunto e, quase sempre, o ISBN. A mesma obra não pode entrar duas vezes. Os volumes na estante e os empréstimos ficam para depois.",
+    "questions": [
+      {
+        "id": "q1",
+        "question": "Toda obra tem ISBN?",
+        "answer": "Não. As antigas não têm.",
+        "answeredBy": "Chefe da biblioteca"
+      }
+    ]
+  },
+  "databaseModel": {
+    "tables": [
+      {
+        "schema": "acervo",
+        "context": "Acervo",
+        "name": "obras",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "titulo",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "autores",
+            "type": "jsonb",
+            "required": true
+          },
+          {
+            "name": "assunto",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "isbn",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "criado_em",
+            "type": "timestamptz",
+            "required": true
+          }
+        ]
+      }
+    ]
+  }
 }

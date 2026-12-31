@@ -72,7 +72,7 @@ function criterios(passaram) {
     resumo:
       total === 0 && aFazer > 0
         ? `nenhum caso de uso Implementada ainda; nos outros, ${aFazerComTeste} de ${aFazer} com teste`
-        : `${cobertos} de ${total} com teste`,
+        : `${cobertos} de ${total} com teste${aFazer > 0 ? ` nos casos de uso Implementada; nos outros, ${aFazerComTeste} de ${aFazer}` : ""}`,
     saida: falhas.join("\n"),
   };
 }

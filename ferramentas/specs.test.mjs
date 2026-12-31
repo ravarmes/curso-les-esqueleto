@@ -57,7 +57,7 @@ const SPEC = "specs/001-circulacao/spec.md";
 const ler = (raiz, caminho = SPEC) => readFileSync(join(raiz, caminho), "utf8");
 const implementada = (spec) => spec.replace("**Situação**: Especificada", "**Situação**: Implementada");
 
-test("cada contexto vira uma pasta, com o caso de uso inteiro e os critérios com o número do CASE", () => {
+test("cada contexto vira uma pasta, com o caso de uso inteiro e os critérios com o número do IACASE", () => {
   const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03"), casoDeUso("07", { name: "Catalogar obra", context: "Acervo" })]) });
   const { escritas, avisos } = gerarSpecs(raiz);
   expect(escritas).toEqual([SPEC, "specs/002-acervo/spec.md"]);
@@ -97,14 +97,14 @@ test("mudou um critério de um caso de uso Implementada: ele volta a Especificad
   expect(avisos.join()).not.toContain("[3.1]");
 });
 
-test("o critério que saiu do CASE devolve o caso de uso a Especificada, e o comando manda conferir o teste dele", () => {
+test("o critério que saiu do IACASE devolve o caso de uso a Especificada, e o comando manda conferir o teste dele", () => {
   const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03")]) });
   gerarSpecs(raiz);
   escrever(raiz, SPEC, implementada(ler(raiz)));
   escrever(raiz, JSON_DO_CASE, projetoDoCase([casoDeUso("03", { alternativeFlows: [], acceptanceCriteria: [criterio(1, "main")] })]));
   const { avisos } = gerarSpecs(raiz);
   expect(ler(raiz)).toContain("**Situação**: Especificada");
-  expect(avisos).toContainEqual(expect.stringMatching(/UC03 voltou a Especificada.*\[3\.2\] saiu do CASE/));
+  expect(avisos).toContainEqual(expect.stringMatching(/UC03 voltou a Especificada.*\[3\.2\] saiu do IACASE/));
 });
 
 test("a regra que mudou de enunciado devolve o caso de uso que a cita a Especificada, e só ele", () => {
@@ -143,9 +143,9 @@ test("mudou uma condição ou a regra que um critério cita: a situação fica, 
     expect(ler(raiz)).toContain("**Situação**: Implementada");
     return avisos.filter((aviso) => aviso.includes("UC03 continua Implementada"));
   };
-  expect(gerarDepoisDe({ postConditions: ["O exemplar fica com o aluno."] })).toEqual([expect.stringContaining("mudou no CASE uma pré ou pós-condição.")]);
-  expect(gerarDepoisDe({ preConditions: ["O aluno não tem multa."] })).toEqual([expect.stringContaining("mudou no CASE uma pré ou pós-condição.")]);
-  expect(gerarDepoisDe({ acceptanceCriteria: casoDeUso("03").acceptanceCriteria.map((c) => ({ ...c, rules: "RN-02" })) })).toEqual([expect.stringContaining("mudou no CASE a regra que um critério cita.")]);
+  expect(gerarDepoisDe({ postConditions: ["O exemplar fica com o aluno."] })).toEqual([expect.stringContaining("mudou no IACASE uma pré ou pós-condição.")]);
+  expect(gerarDepoisDe({ preConditions: ["O aluno não tem multa."] })).toEqual([expect.stringContaining("mudou no IACASE uma pré ou pós-condição.")]);
+  expect(gerarDepoisDe({ acceptanceCriteria: casoDeUso("03").acceptanceCriteria.map((c) => ({ ...c, rules: "RN-02" })) })).toEqual([expect.stringContaining("mudou no IACASE a regra que um critério cita.")]);
   expect(gerarDepoisDe({})).toEqual([]);
 });
 
@@ -165,13 +165,13 @@ test("spec editada à mão é falha, com a primeira linha que difere; também no
   const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03")]) });
   gerarSpecs(raiz);
   escrever(raiz, SPEC, ler(raiz).replace("então** recusa", "então** aceita"));
-  expect(conferirSpecs(raiz)).toEqual([expect.stringMatching(/specs\/001-circulacao\/spec\.md, linha \d+.*VargasCode CASE.*npm run specs/s)]);
+  expect(conferirSpecs(raiz)).toEqual([expect.stringMatching(/specs\/001-circulacao\/spec\.md, linha \d+.*VargasCode IACASE.*npm run specs/s)]);
   expect(conferirCriterios(raiz).falhas).toEqual(conferirSpecs(raiz));
   gerarSpecs(raiz);
   expect(conferirSpecs(raiz)).toEqual([]);
 });
 
-test("mudou no CASE e ninguém gerou de novo é falha; sem nenhum JSON, não há o que conferir", () => {
+test("mudou no IACASE e ninguém gerou de novo é falha; sem nenhum JSON, não há o que conferir", () => {
   const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03")]) });
   expect(conferirSpecs(raiz)).toEqual([expect.stringMatching(/Circulação.*npm run specs/)]);
   expect(conferirSpecs(projeto({ "package.json": "{}" }))).toEqual([]);
@@ -217,9 +217,9 @@ test("fluxo sem critério e regra citada que o Documento de Requisitos não tem 
 });
 
 test("nada é escrito quando o arquivo não serve: sem JSON, JSON de outra coisa, número repetido ou o mesmo contexto em dois arquivos", () => {
-  expect(() => gerarSpecs(projeto({ "package.json": "{}" }))).toThrow(/docs\/case.*Backup JSON/s);
+  expect(() => gerarSpecs(projeto({ "package.json": "{}" }))).toThrow(/docs\/case.*clique em Abrir/s);
   expect(() => gerarSpecs(projeto({ [JSON_DO_CASE]: "{" }))).toThrow(/BIB-Projeto\.json/);
-  expect(() => gerarSpecs(projeto({ [JSON_DO_CASE]: "{}" }))).toThrow(/não é um projeto do VargasCode CASE/);
+  expect(() => gerarSpecs(projeto({ [JSON_DO_CASE]: "{}" }))).toThrow(/não é um projeto do VargasCode IACASE/);
   expect(() => gerarSpecs(projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03"), casoDeUso("03", { name: "Outro" })]) }))).toThrow(/UC03.*duas vezes/);
   const dois = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03")]), "docs/case/antigo.json": projetoDoCase([casoDeUso("03")]) });
   expect(() => gerarSpecs(dois)).toThrow(/Circulação.*BIB-Projeto\.json.*antigo\.json/s);
@@ -293,11 +293,11 @@ test("o caso de uso que muda de contexto leva a situação, e o comando diz o qu
   expect(avisos).toContainEqual(expect.stringMatching(/UC04 mudou de specs\/001-circulacao para specs\/002-devolucoes.*spec 001.*spec 002/));
 });
 
-test("o caso de uso que saiu do CASE é avisado: o Backup JSON pode ser antigo", () => {
+test("o caso de uso que saiu do IACASE é avisado: o arquivo pode ser antigo", () => {
   const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03"), outroCaso()]) });
   gerarSpecs(raiz);
   escrever(raiz, JSON_DO_CASE, projetoDoCase([casoDeUso("03")]));
-  expect(gerarSpecs(raiz).avisos).toContainEqual(expect.stringMatching(/UC04.*não está mais no CASE/));
+  expect(gerarSpecs(raiz).avisos).toContainEqual(expect.stringMatching(/UC04.*não está mais no IACASE/));
 });
 
 test("dois projetos na pasta: o mesmo número num e noutro não se misturam, nem quando o arquivo muda de nome", () => {
@@ -326,10 +326,10 @@ test("critério antigo nas pós-condições é cobrado mesmo quando já há crit
 
 test("critério que não diz o que verifica: o aviso é esse, e não o de fluxo sem critério", () => {
   const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03", { acceptanceCriteria: [criterio(1), criterio(2, "FA9")] })]) });
-  expect(gerarSpecs(raiz).avisos.filter((aviso) => aviso.includes("UC03"))).toEqual([expect.stringMatching(/diga no CASE o que \[3\.1\] e \[3\.2\] verificam/)]);
+  expect(gerarSpecs(raiz).avisos.filter((aviso) => aviso.includes("UC03"))).toEqual([expect.stringMatching(/diga no IACASE o que \[3\.1\] e \[3\.2\] verificam/)]);
 });
 
-test("o texto do CASE não quebra a spec: resumo com marca de Markdown e critério que cita outro", () => {
+test("o texto do IACASE não quebra a spec: resumo com marca de Markdown e critério que cita outro", () => {
   for (const summary of ["## Resumo", "```", "[3.1] resumo", "- **[3.1]** x"]) {
     const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03", { summary, acceptanceCriteria: [criterio(1, "main"), criterio(2, "FA1", { given: "o mesmo aluno de [3.1]" })] })]) });
     gerarSpecs(raiz);
@@ -430,11 +430,11 @@ test("a conferência manda gerar antes de apagar a pasta: é o npm run specs que
   const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03"), outroCaso({ context: "Multas" })]) });
   gerarSpecs(raiz);
   escrever(raiz, JSON_DO_CASE, projetoDoCase([casoDeUso("03")]));
-  expect(conferirSpecs(raiz)).toEqual([expect.stringMatching(/specs\/002-multas não é mais de nenhum contexto do CASE\. Rode npm run specs/)]);
+  expect(conferirSpecs(raiz)).toEqual([expect.stringMatching(/specs\/002-multas não é mais de nenhum contexto do IACASE\. Rode npm run specs/)]);
   expect(conferirSpecs(raiz)[0]).not.toContain("apague");
   // Ninguém ficou com o caso de uso dela: não há pasta nova, e o JSON pode ser antigo.
   const { avisos } = gerarSpecs(raiz);
-  expect(avisos).toContainEqual(expect.stringMatching(/UC04.*não está mais no CASE.*antigo/));
+  expect(avisos).toContainEqual(expect.stringMatching(/UC04.*não está mais no IACASE.*antigo/));
   expect(avisos).toContainEqual(expect.stringMatching(/specs\/002-multas não é mais.*Se o que ela dizia saiu mesmo do projeto, apague/));
 });
 
@@ -452,7 +452,7 @@ test("o contexto que mudou de nome continua no módulo que já existe", () => {
   expect(casosDeUso(raiz).map(({ codigo, modulo }) => [codigo, modulo])).toEqual([["UC03", "emprestimos"], ["UC04", "circulacao"]]);
 });
 
-test("a regra vem da lista do CASE, com o tipo, e o requisito não funcional entra na spec do requisito em que pesa", () => {
+test("a regra vem da lista do IACASE, com o tipo, e o requisito não funcional entra na spec do requisito em que pesa", () => {
   const requirementsDoc = {
     functionalCategories: [
       { requirements: [{ id: "RF13", businessRuleIds: ["RN-01"], supplementaryIds: ["RNF02"], nonFunctionalNotes: "RN-01 — texto antigo.\nRN-03 — só no campo antigo." }, { id: "RF20", supplementaryIds: ["RNF01"] }] },
@@ -493,6 +493,18 @@ test("o requisito não funcional que vale para o sistema todo entra em toda spec
   expect(casosDeUso(raiz).map(({ codigo, criterios }) => [codigo, criterios.length])).toEqual([["UC03", 2], ["UC07", 2]]);
 });
 
+test("a regra que só serve a requisito que fica para depois não pede critério", () => {
+  const avisosCom = (postponed) => {
+    const requirementsDoc = {
+      functionalCategories: [{ requirements: [{ id: "RF13", businessRuleIds: ["RN-01"] }, { id: "RF14", businessRuleIds: ["RN-02"], postponed }] }],
+      businessRules: [{ id: "RN-01", statement: "Aluno com multa não retira exemplar." }, { id: "RN-02", statement: "No máximo 3 empréstimos." }],
+    };
+    return gerarSpecs(projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03")], { requirementsDoc }) })).avisos;
+  };
+  expect(avisosCom(false)).toEqual([expect.stringMatching(/RN-02.*nenhum critério/)]);
+  expect(avisosCom(true)).toEqual([]);
+});
+
 test("número solto no campo Regra só é regra logo depois de outra", () => {
   const citadas = (rules) => {
     const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03", { alternativeFlows: [], acceptanceCriteria: [criterio(1, "main", { rules })] })]) });
@@ -519,7 +531,7 @@ test("diz que arquivo leu e avisa quando só há o do exemplo", () => {
   const exemplo = projeto({ [EXEMPLO]: doExemplo() });
   const soExemplo = gerarSpecs(exemplo);
   expect(soExemplo.lidos).toEqual([EXEMPLO]);
-  expect(soExemplo.avisos).toContainEqual(expect.stringMatching(/só há o projeto do exemplo.*Backup JSON do seu projeto/));
+  expect(soExemplo.avisos).toContainEqual(expect.stringMatching(/só há o projeto do exemplo.*com o seu projeto aberto/));
   escrever(exemplo, JSON_DO_CASE, projetoDoCase([casoDeUso("03")]));
   const comOSeu = gerarSpecs(exemplo);
   expect(comOSeu.lidos).toEqual([JSON_DO_CASE, EXEMPLO].sort());

@@ -1,4 +1,4 @@
-// Os documentos que saem do projeto do VargasCode CASE: requisitos, domínio, classes e os três trechos do AGENTS.md.
+// Os documentos que saem do projeto do VargasCode IACASE: requisitos, domínio, classes e os três trechos do AGENTS.md.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -9,10 +9,11 @@ import { conferirDocumentos, conferirSpecs, gerarDocumentos, gerarSpecs } from "
 
 const JSON_DO_CASE = "docs/case/BIB-Projeto.json";
 const EXEMPLO = "docs/case/exemplo-acervo.json";
+const DESCRICAO = "docs/requisitos/descricao.md";
 const REQUISITOS = "docs/requisitos/requisitos.md";
 const DOMINIO = "docs/dominio.md";
 const CLASSES = "docs/analise/classes.md";
-const GERADOS = [CLASSES, DOMINIO, REQUISITOS];
+const GERADOS = [CLASSES, DOMINIO, DESCRICAO, REQUISITOS];
 
 const trecho = (nome) => `<!-- [specs:${nome}:inicio] -->\n<!-- [specs:${nome}:fim] -->\n`;
 const AGENTS = `# AGENTS.md\n\n## Visão do sistema\n\n${trecho("visao")}\n## Módulos\n\n${trecho("modulos")}\n## Glossário\n\n${trecho("glossario")}\n## Regras\n\nAs nossas.\n`;
@@ -26,7 +27,7 @@ const casoDeUso = (extra = {}) => ({
 const classe = (id, label, extra = {}) => ({ id, type: "uml_class", label, attributes: [], methods: [], ...extra });
 const atributo = (name, type = "String") => ({ visibility: "-", name, type });
 
-/** Um projeto com todas as partes do CASE. */
+/** Um projeto com todas as partes do IACASE. */
 const completo = () => ({
   id: "p1",
   name: "Biblioteca",
@@ -134,8 +135,8 @@ describe("o que cada documento diz", () => {
     expect(texto).toContain("### Processos\n\nO que acontece no balcão.\n\n#### Empréstimo\n\nDa saída até a devolução. Contexto: Circulação.");
     expect(texto).toContain("| `RF13` Emprestar exemplar | Bibliotecária | Registrar a saída. | RN-01 | RNF01 |");
     expect(texto).toContain("**Campos de Empréstimo**\n\n| Campo | Tipo | Uso | Observação |\n|---|---|---|---|\n| Situação | lista, uma opção | obrigatório, só leitura | Opções: Ativo, Devolvido. |\n| Observação | texto longo | opcional | — |");
-    // A observação já foi uma lista: as opções que o CASE ainda guarda, e não mostra, ficam de fora.
-    // O relatório tem os campos pela reportKey, e o que o CASE guarda na coluna é um exemplo, e não uma opção.
+    // A observação já foi uma lista: as opções que o IACASE ainda guarda, e não mostra, ficam de fora.
+    // O relatório tem os campos pela reportKey, e o que o IACASE guarda na coluna é um exemplo, e não uma opção.
     expect(texto).toContain("#### Multas do mês\n");
     expect(texto).toContain("| Período | data | filtro | — |\n| Aluno | texto | coluna | Exemplos: Ana, Beto. |");
     expect(texto).toContain("### Conceitos ainda sem requisito\n\n- **Obra** · O livro como título. · Contexto: Acervo.");
@@ -167,7 +168,7 @@ describe("o que cada documento diz", () => {
         "  Em_emprestimo --> Disponivel : devolver", "  Disponivel --> Baixado : dar baixa (RN-07)", "  Baixado --> [*]", "```",
       ].join("\n"),
     );
-    expect(texto).not.toContain("Falta no VargasCode CASE");
+    expect(texto).not.toContain("Falta no VargasCode IACASE");
   });
 
   test("classes.md: por contexto, cada classe com o agregado ao lado da raiz, o diagrama e as cópias de identificador", () => {
@@ -180,17 +181,17 @@ describe("o que cada documento diz", () => {
     expect(texto).toContain("Identificadores de outro contexto, sem linha no diagrama e sem chave estrangeira no banco:\n\n- `Exemplar.obraId` guarda o `id` de `Obra` (Acervo)");
     expect(texto.match(/^- .*guarda o `id`.*$/gm)).toHaveLength(2);
     expect(texto).toContain("Sem classe no diagrama: Avisos.");
-    expect(texto).not.toContain("Falta no VargasCode CASE");
+    expect(texto).not.toContain("Falta no VargasCode IACASE");
   });
 
-  test("o cliente e quem usa vêm do cadastro do projeto, como no documento que o CASE exporta", () => {
+  test("o cliente e quem usa vêm do cadastro do projeto, como no documento que o IACASE exporta", () => {
     const raiz = raizCom({ [JSON_DO_CASE]: { ...completo(), client: "Biblioteca Central", team: ["Bibliotecária", " ", "Aluno"] }, "AGENTS.md": AGENTS });
     gerarSpecs(raiz);
     expect(ler(raiz, REQUISITOS)).toContain("**Cliente**: Biblioteca Central\n\n**Quem usa**: Bibliotecária, Aluno");
     expect(ler(raiz, "AGENTS.md")).toContain("- **Cliente**: Biblioteca Central\n- **Quem usa**: Bibliotecária, Aluno");
   });
 
-  test("o relatório tem o nome do requisito como título, como no CASE, mesmo sem conceito", () => {
+  test("o relatório tem o nome do requisito como título, como no IACASE, mesmo sem conceito", () => {
     const projeto = mudar(completo(), ({ requirementsDoc }) => {
       const [relatorio] = requirementsDoc.functionalCategories[1].requirements;
       delete relatorio.subConcept;
@@ -249,6 +250,20 @@ describe("o que cada documento diz", () => {
     expect(texto).toContain("- `Reserva.copiaSeparadaId` guarda o `id` de `Exemplar`\n- `Reserva.reservaAnteriorId` guarda o `id` de `Reserva`\n");
   });
 
+  test("classes.md: o id com o nome abreviado da classe, ou com o papel depois dele, também aparece", () => {
+    const texto = gerado(
+      mudar(completo(), ({ classDiagram }) => {
+        classDiagram.nodes.push(
+          classe("n8", "OrdemDeServico", { context: "Circulação", category: "aggregate root", attributes: [atributo("id"), atributo("ordemDaGarantiaId"), atributo("obraDaGarantiaId")] }),
+        );
+        classDiagram.edges.push({ id: "l8", sourceNodeId: "n8", targetNodeId: "n8", type: "reference" });
+      }),
+      CLASSES,
+    );
+    expect(texto).toContain("- `OrdemDeServico.ordemDaGarantiaId` guarda o `id` de `OrdemDeServico`\n");
+    expect(texto).toContain("- `OrdemDeServico.obraDaGarantiaId` guarda o `id` de `Obra` (Acervo)");
+  });
+
   test("classes.md: no modelo conceitual, nenhuma linha tem seta", () => {
     const texto = gerado(mudar(completo(), ({ classDiagram }) => (classDiagram.isConceptual = true)), CLASSES);
     expect(texto).toContain('  Aluno "1" -- "0..*" Emprestimo\n  Emprestimo "*" -- "1" Exemplar\n```');
@@ -267,7 +282,7 @@ describe("o que cada documento diz", () => {
       CLASSES,
     );
     expect(texto).toContain("| `Dinheiro` | value object | — |");
-    expect(texto).toContain("*Falta no VargasCode CASE: a categoria de `Reserva` e o agregado de `Multa` (atividade 05).*");
+    expect(texto).toContain("*Falta no VargasCode IACASE: a categoria de `Reserva` e o agregado de `Multa` (atividade 08).*");
     expect(texto).toContain("Objeto de valor sem agregado, como `Dinheiro`, serve a mais de um.");
   });
 
@@ -290,6 +305,29 @@ describe("o que cada documento diz", () => {
     expect(conferirDocumentos(raiz)).toEqual([]);
   });
 
+  test("o modelo conceitual fica no fim do dominio.md, sem atributo nem seta, e não entra no classes.md", () => {
+    const comConceitual = (como = () => {}) =>
+      mudar(completo(), (projeto) => {
+        projeto.conceptualModel = {
+          isConceptual: true,
+          nodes: [classe("k1", "Aluno"), { ...classe("k2", "Reserva"), context: "Circulação" }],
+          edges: [{ id: "kl", sourceNodeId: "k1", targetNodeId: "k2", type: "association", sourceMultiplicity: "1", targetMultiplicity: "*" }],
+        };
+        como(projeto);
+      });
+    const dominio = gerado(comConceitual(), DOMINIO);
+    expect(dominio).toContain("## 6. Modelo conceitual\n\nO primeiro desenho do domínio");
+    expect(dominio).toContain("O que vale para o código é o `docs/analise/classes.md`");
+    expect(dominio).toContain('  class Aluno\n  class Reserva\n  Aluno "1" -- "*" Reserva\n```');
+    expect(gerado(comConceitual(), CLASSES)).toBe(gerado(completo(), CLASSES));
+    const soConceitual = comConceitual((projeto) => (projeto.classDiagram = { nodes: [], edges: [] }));
+    expect(gerado(soConceitual, DOMINIO)).not.toContain("O que vale para o código");
+    expect(gerado(soConceitual, CLASSES)).toContain("*Falta no VargasCode IACASE: as classes (atividade 08).*");
+    // Sem nenhum dos dois, falta o primeiro. Com as classes prontas, ele não faz falta.
+    expect(gerado(mudar(completo(), (projeto) => (projeto.classDiagram = { nodes: [], edges: [] })), DOMINIO)).toContain("*Falta no VargasCode IACASE: o modelo conceitual (atividade 02).*");
+    expect(gerado(completo(), DOMINIO)).not.toContain("Modelo conceitual");
+  });
+
   test("modelo conceitual, linha que atravessa contextos e classe ainda sem contexto", () => {
     const comLinhas = mudar(completo(), ({ classDiagram }) => {
       classDiagram.nodes.push(classe("n5", "Fornecedor"));
@@ -297,19 +335,19 @@ describe("o que cada documento diz", () => {
     });
     const texto = gerado(comLinhas, CLASSES);
     expect(texto).toContain("troque cada uma pela cópia do identificador:\n\n- de `Exemplar` para `Obra` (Acervo)");
-    expect(texto).toContain("## Classes sem contexto\n\n*Falta no VargasCode CASE: a que contexto, categoria e agregado cada uma destas classes pertence (atividade 05).*");
+    expect(texto).toContain("## Classes sem contexto\n\n*Falta no VargasCode IACASE: a que contexto, categoria e agregado cada uma destas classes pertence (atividade 08).*");
     expect(texto).toContain("Linhas que ficam fora do desenho até as duas classes terem contexto:\n\n- de `Fornecedor` para `Obra` (Acervo)");
     const conceitual = gerado(mudar(completo(), ({ classDiagram }) => (classDiagram.isConceptual = true)), CLASSES);
     expect(conceitual).toContain("O diagrama ainda é o modelo conceitual");
-    expect(conceitual).not.toMatch(/Falta no VargasCode CASE|\| Categoria \|/);
+    expect(conceitual).not.toMatch(/Falta no VargasCode IACASE|\| Categoria \|/);
     const conceitualComLinhas = gerado({ ...comLinhas, classDiagram: { ...comLinhas.classDiagram, isConceptual: true } }, CLASSES);
-    expect(conceitualComLinhas).toContain("Linhas para outros contextos. Na atividade 05, cada uma dá lugar à cópia do identificador:\n\n- de `Exemplar` para `Obra` (Acervo)");
+    expect(conceitualComLinhas).toContain("Linhas para outros contextos. Na atividade 08, cada uma dá lugar à cópia do identificador:\n\n- de `Exemplar` para `Obra` (Acervo)");
     expect(conceitualComLinhas).not.toContain("troque cada uma");
     expect(conceitual).not.toMatch(/-id: String|tomarEmprestado|guarda o `id`/);
   });
 });
 
-describe("o texto do CASE não quebra o Markdown nem o Mermaid", () => {
+describe("o texto do IACASE não quebra o Markdown nem o Mermaid", () => {
   test("barra vertical, quebra de linha e marca de HTML numa célula", () => {
     const projeto = mudar(completo(), ({ domainModel, requirementsDoc }) => {
       domainModel.glossary[0].meaning = "A cópia | física.\nTem <dono> e custa < 100.";
@@ -339,30 +377,30 @@ describe("o texto do CASE não quebra o Markdown nem o Mermaid", () => {
   });
 });
 
-describe("o que ainda falta no CASE", () => {
+describe("o que ainda falta no IACASE", () => {
   test("projeto sem Modelo de Domínio: sai o que o JSON diz, e cada parte que falta traz a atividade", () => {
     const raiz = raizCom({ [JSON_DO_CASE]: antigo(), "AGENTS.md": AGENTS });
     expect(gerarSpecs(raiz).avisos.filter((aviso) => !aviso.includes("RN-07"))).toEqual([]);
     const dominio = ler(raiz, DOMINIO);
-    expect(dominio).toContain("*Falta no VargasCode CASE: os subdomínios (atividade 02).*");
+    expect(dominio).toContain("*Falta no VargasCode IACASE: os subdomínios (atividade 05).*");
     expect(dominio).toContain("| Circulação | — | Empréstimo | — | RN-01 |\n| Acervo | — | Obra | — | — |");
-    expect(dominio).toContain("*Falta no VargasCode CASE: o que possui e o que não possui cada contexto (atividade 02).*");
-    expect(dominio).toContain("*Falta no VargasCode CASE: as ligações entre os contextos (atividade 02).*");
-    expect(dominio).toContain("*Falta no VargasCode CASE: os termos da linguagem ubíqua (atividade 02).*");
+    expect(dominio).toContain("*Falta no VargasCode IACASE: o que possui e o que não possui cada contexto (atividade 05).*");
+    expect(dominio).toContain("*Falta no VargasCode IACASE: as ligações entre os contextos (atividade 05).*");
+    expect(dominio).toContain("*Falta no VargasCode IACASE: os termos da linguagem ubíqua (atividade 05).*");
     expect(ler(raiz, REQUISITOS)).toContain("| `RF13` Emprestar exemplar |");
     expect(ler(raiz, CLASSES)).toContain("## Classes sem contexto");
     expect(ler(raiz, "AGENTS.md")).toContain("| `circulacao` (Circulação) | Empréstimo | — | — |");
-    expect(ler(raiz, "AGENTS.md")).toContain("[completar no VargasCode CASE: os termos da linguagem ubíqua. Atividade 02.]");
+    expect(ler(raiz, "AGENTS.md")).toContain("[completar no VargasCode IACASE: os termos da linguagem ubíqua. Atividade 05.]");
     expect(oQueFaltaNoAgentsMd(raiz)).toMatch(/1 parte por completar.*npm run specs/);
     expect(conferirDocumentos(raiz)).toEqual([]);
   });
 
-  test("projeto só com o Documento de Requisitos, como na atividade 01, já gera os documentos", () => {
+  test("projeto só com o Documento de Requisitos, como na atividade 03, já gera os documentos", () => {
     const { requirementsDoc } = completo();
     const raiz = raizCom({ [JSON_DO_CASE]: { name: "Biblioteca", requirementsDoc, useCases: [] }, "AGENTS.md": AGENTS });
     expect(gerarSpecs(raiz)).toEqual({ lidos: [JSON_DO_CASE], escritas: [], documentos: ["AGENTS.md", ...GERADOS], avisos: [], deFora: 0 });
-    expect(ler(raiz, DOMINIO)).toContain("*Falta no VargasCode CASE: os contextos delimitados (atividade 02).*");
-    expect(ler(raiz, CLASSES)).toContain("*Falta no VargasCode CASE: as classes (atividade 05).*");
+    expect(ler(raiz, DOMINIO)).toContain("*Falta no VargasCode IACASE: os contextos delimitados (atividade 05).*");
+    expect(ler(raiz, CLASSES)).toContain("*Falta no VargasCode IACASE: as classes (atividade 08).*");
     expect(oQueFaltaNoAgentsMd(raiz)).toMatch(/2 partes por completar/);
     expect(conferirCriterios(raiz).falhas).toEqual([]);
   });
@@ -378,16 +416,41 @@ describe("o que ainda falta no CASE", () => {
   });
 });
 
+describe("descricao.md", () => {
+  test("traz para que o sistema serve, o texto do cliente e as perguntas, com a que ainda está sem resposta", () => {
+    const texto = gerado(
+      mudar(completo(), (projeto) => {
+        projeto.systemDescription = {
+          text: "A biblioteca empresta livros.\n\nO balcão fecha às 21h.",
+          questions: [
+            { id: "q1", question: "Quantos livros por aluno?", answer: "Três.", answeredBy: "Chefe do balcão" },
+            { id: "q2", question: "O professor paga multa?" },
+            { id: "q3", question: " " },
+          ],
+        };
+      }),
+      DESCRICAO,
+    );
+    expect(texto).toContain("## 1. Para que serve\n\nEmprestar e devolver exemplares.\n");
+    expect(texto).toContain("## 2. O que o cliente contou\n\nA biblioteca empresta livros.\n\nO balcão fecha às 21h.\n");
+    expect(texto).toContain("| Quantos livros por aluno? | Três. | Chefe do balcão |\n| O professor paga multa? | ainda sem resposta | — |\n");
+  });
+
+  test("sem a descrição, diz o que falta e em que atividade ela se faz", () => {
+    expect(gerado(completo(), DESCRICAO)).toContain("*Falta no VargasCode IACASE: a descrição do sistema (atividade 01).*");
+  });
+});
+
 describe("arquivo escrito à mão", () => {
   test("nunca é sobrescrito: o comando avisa, diz o que fazer e escreve os outros", () => {
     const raiz = raizCom({ [JSON_DO_CASE]: completo(), [DOMINIO]: "# O meu modelo\n" });
     const { documentos, avisos } = gerarSpecs(raiz);
-    expect(documentos).toEqual([CLASSES, REQUISITOS]);
+    expect(documentos).toEqual([CLASSES, DESCRICAO, REQUISITOS]);
     expect(ler(raiz, DOMINIO)).toBe("# O meu modelo\n");
-    expect(avisos).toContainEqual(expect.stringMatching(/docs\/dominio\.md não foi gerado do CASE.*Modelo de Domínio.*apague o arquivo e rode o comando de novo/));
+    expect(avisos).toContainEqual(expect.stringMatching(/docs\/dominio\.md não foi gerado do IACASE.*Modelo de Domínio.*apague o arquivo e rode o comando de novo/));
     expect(conferirDocumentos(raiz)).toEqual([]);
     // O npm run verificar não recusa, mas também não se cala: a marca pode ter sumido sem querer.
-    expect(conferirCriterios(raiz).avisos).toContainEqual(expect.stringMatching(/docs\/dominio\.md não foi gerado do CASE/));
+    expect(conferirCriterios(raiz).avisos).toContainEqual(expect.stringMatching(/docs\/dominio\.md não foi gerado do IACASE/));
   });
 
   test("AGENTS.md sem as marcas fica como está, com o aviso das linhas a pôr; com uma marca só, é falha", () => {
@@ -411,7 +474,7 @@ describe("a conferência", () => {
     escrever(raiz, DOMINIO, ler(raiz, DOMINIO).replace("A cópia física.", "O livro."));
     escrever(raiz, "AGENTS.md", ler(raiz, "AGENTS.md").replace("| Obras |", "| Livros |"));
     const falhas = [
-      expect.stringMatching(/^docs\/dominio\.md, linha \d+: não é o que está em docs\/case\/BIB-Projeto\.json\. O arquivo não se edita: .*VargasCode CASE.*npm run specs/),
+      expect.stringMatching(/^docs\/dominio\.md, linha \d+: não é o que está em docs\/case\/BIB-Projeto\.json\. O arquivo não se edita: .*VargasCode IACASE.*npm run specs/),
       expect.stringMatching(/^AGENTS\.md, linha \d+: .*O trecho entre as marcas \[specs:…\] não se edita/),
     ];
     expect(conferirDocumentos(raiz)).toEqual(falhas);
@@ -421,9 +484,9 @@ describe("a conferência", () => {
     expect(conferirDocumentos(raiz)).toEqual([]);
   });
 
-  test("mudou no CASE e ninguém gerou de novo, ou o arquivo ainda não existe", () => {
+  test("mudou no IACASE e ninguém gerou de novo, ou o arquivo ainda não existe", () => {
     const raiz = raizCom({ [JSON_DO_CASE]: completo() });
-    expect(conferirDocumentos(raiz)).toEqual([REQUISITOS, DOMINIO, CLASSES].map((caminho) => `${caminho} ainda não foi gerado. Rode npm run specs.`));
+    expect(conferirDocumentos(raiz)).toEqual([DESCRICAO, REQUISITOS, DOMINIO, CLASSES].map((caminho) => `${caminho} ainda não foi gerado. Rode npm run specs.`));
     gerarSpecs(raiz);
     escrever(raiz, JSON_DO_CASE, mudar(completo(), ({ classDiagram }) => (classDiagram.nodes[3].label = "Titulo")));
     expect(conferirDocumentos(raiz)).toEqual([expect.stringMatching(/^docs\/analise\/classes\.md, linha/)]);
@@ -459,7 +522,7 @@ describe("de que projeto os documentos saem", () => {
     expect(ler(raiz, REQUISITOS)).toContain("# Requisitos: Exemplo\n");
     expect(oQueFaltaNoAgentsMd(raiz)).toMatch(/ainda são os do exemplo.*npm run specs/);
     escrever(raiz, JSON_DO_CASE, completo());
-    expect(conferirDocumentos(raiz)).toHaveLength(4);
+    expect(conferirDocumentos(raiz)).toHaveLength(GERADOS.length + 1);
     gerarSpecs(raiz);
     for (const caminho of GERADOS) expect(ler(raiz, caminho)).toMatch(/^# .*: Biblioteca\n/);
     expect(ler(raiz, "AGENTS.md")).not.toContain("exemplo-acervo");
@@ -471,12 +534,12 @@ describe("de que projeto os documentos saem", () => {
     const raiz = raizCom({ [JSON_DO_CASE]: completo(), "docs/case/outro.json": { ...completo(), useCases: [casoDeUso({ context: "Acervo" })] }, "AGENTS.md": AGENTS });
     const { escritas, documentos, avisos } = gerarSpecs(raiz);
     expect([escritas.length, documentos]).toEqual([2, []]);
-    const esperado = expect.stringMatching(/mais de um projeto em docs\/case\/: docs\/case\/BIB-Projeto\.json e docs\/case\/outro\.json.*Deixe lá só o Backup JSON mais novo/);
+    const esperado = expect.stringMatching(/mais de um projeto em docs\/case\/: docs\/case\/BIB-Projeto\.json e docs\/case\/outro\.json.*Deixe lá só o do seu projeto/);
     expect(avisos).toContainEqual(esperado);
     expect(conferirDocumentos(raiz)).toEqual([esperado]);
   });
 
-  /** O que o npm run remover:exemplo faz com o CASE e a spec dele. */
+  /** O que o npm run remover:exemplo faz com o IACASE e a spec dele. */
   const tirarExemplo = (raiz) => {
     rmSync(join(raiz, EXEMPLO));
     rmSync(join(raiz, "specs/001-acervo"), { recursive: true });
@@ -486,9 +549,9 @@ describe("de que projeto os documentos saem", () => {
     const raiz = raizCom({ [EXEMPLO]: exemplo(), "AGENTS.md": AGENTS });
     gerarSpecs(raiz);
     tirarExemplo(raiz);
-    expect(conferirDocumentos(raiz)).toEqual([REQUISITOS, DOMINIO, CLASSES, "AGENTS.md"].map((caminho) => expect.stringMatching(new RegExp(`^${caminho}, linha \\d+: saiu de um projeto do CASE que não está mais`))));
-    expect(gerarDocumentos(raiz)).toEqual({ criados: [], editados: [REQUISITOS, DOMINIO, CLASSES, "AGENTS.md"], avisos: [] });
-    expect(ler(raiz, DOMINIO)).toMatch(/^# Modelo de domínio\n\n<!-- Gerado pelo comando npm run specs\.\n[\s\S]*Escreva o Modelo de Domínio no CASE \(atividade 02\)/);
+    expect(conferirDocumentos(raiz)).toEqual([DESCRICAO, REQUISITOS, DOMINIO, CLASSES, "AGENTS.md"].map((caminho) => expect.stringMatching(new RegExp(`^${caminho}, linha \\d+: saiu de um projeto do IACASE que não está mais`))));
+    expect(gerarDocumentos(raiz)).toEqual({ criados: [], editados: [DESCRICAO, REQUISITOS, DOMINIO, CLASSES, "AGENTS.md"], avisos: [] });
+    expect(ler(raiz, DOMINIO)).toMatch(/^# Modelo de domínio\n\n<!-- Gerado pelo comando npm run specs\.\n[\s\S]*escreva o Modelo de Domínio \(atividade 05\)/);
     expect(oQueFaltaNoAgentsMd(raiz)).toMatch(/3 partes por completar/);
     expect(conferirCriterios(raiz).falhas).toEqual([]);
     // E o projeto do aluno entra no lugar, sem apagar nada à mão.
@@ -503,7 +566,7 @@ describe("de que projeto os documentos saem", () => {
     gerarSpecs(raiz);
     escrever(raiz, JSON_DO_CASE, completo());
     tirarExemplo(raiz);
-    expect(gerarDocumentos(raiz).editados).toHaveLength(4);
+    expect(gerarDocumentos(raiz).editados).toHaveLength(GERADOS.length + 1);
     expect(ler(raiz, "AGENTS.md")).toContain("- **Sistema**: Biblioteca\n");
     expect(conferirDocumentos(raiz)).toEqual([]);
   });

@@ -1,5 +1,5 @@
 ---
-description: "O mesmo que o specify: lê um caso de uso e pergunta o que falta nele, sem escrever a spec"
+description: "O mesmo que o specify: pergunta o que falta no caso de uso, sem escrever a spec"
 handoffs:
   - label: Fazer o plano
     agent: speckit.plan
@@ -12,8 +12,7 @@ handoffs:
 $ARGUMENTS
 ```
 
-The original version of this command writes the answers into the spec. In this project nobody writes there: `spec.md` is generated
-from the use case in VargasCode CASE by `npm run specs`, which would erase the answers.
+The user input names one use case, by number (`UC03`) or by name. If it is empty, ask which one. Answer in Brazilian Portuguese.
 
-Read `.specify/presets/les/commands/speckit.specify.md` and do exactly what it says, for the use case in the user input. Do not edit
-any `spec.md`.
+Run `npm run atividade -- 11 UCnn`, read `docs/agente/LEIA-ME.md` and `docs/agente/11-especificar-a-fatia.md`, and follow it from the
+branch to the end of **Parada 1**: only the questions. Never create or edit a `spec.md`: it comes from VargasCode IACASE.

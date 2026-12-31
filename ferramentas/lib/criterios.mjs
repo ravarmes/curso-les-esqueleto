@@ -73,7 +73,7 @@ export function lerCriterios(textoDaSpec) {
   return { casos, erros };
 }
 
-/** UC03, como no VargasCode CASE. */
+/** UC03, como no VargasCode IACASE. */
 export function codigoDe({ numero }) {
   return `UC${String(numero).padStart(2, "0")}`;
 }

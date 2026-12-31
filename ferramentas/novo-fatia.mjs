@@ -1,5 +1,5 @@
 // npm run novo:fatia -- <modulo>/<caso-de-uso> [UCnn] [--sem-rota]: cria a fatia de um caso de uso com um teste vermelho.
-// O método e a rota vêm do contrato, e os critérios, da spec. A regra, os papéis e o que cada teste confere são seus (atividade 09).
+// O método e a rota vêm do contrato, e os critérios, da spec. A regra, os papéis e o que cada teste confere são seus (atividade 12).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { inserirAntes, inserirAntesDoMarcador, quebraDe } from "./lib/marcadores.mjs";
@@ -48,7 +48,7 @@ await comando(async (args) => {
 
   const passos = [`O teste nasceu vermelho. Rode: npm test -- ${fatia.kebab}`, ...avisos];
   passos.push(
-    `O teste traz os critérios do ${caso.codigo} · ${caso.nome}, da spec ${caso.spec}. Complete o primeiro e faça-o passar; depois troque o próximo test.todo por test (atividade 09).`,
+    `O teste traz os critérios do ${caso.codigo} · ${caso.nome}, da spec ${caso.spec}. Complete o primeiro e faça-o passar; depois troque o próximo test.todo por test (atividade 12).`,
   );
   passos.push(
     semRota
@@ -85,7 +85,7 @@ function conferirNomes([modulo, fatia], semRota) {
 function acharCasoDeUso(modulo, fatia, numero, semRota) {
   // O UC01 do exemplo não é o seu UC01.
   const casos = casosDeUso().filter((caso) => !caso.doExemplo || caso.modulo === modulo.kebab);
-  if (casos.length === 0) throw new ErroDeUso("Ainda não há spec do seu projeto, e é dela que saem os critérios do teste. Rode npm run specs (atividade 08). Nada foi alterado.");
+  if (casos.length === 0) throw new ErroDeUso("Ainda não há spec do seu projeto, e é dela que saem os critérios do teste. Rode npm run specs (atividade 11). Nada foi alterado.");
   const doModulo = casos.filter((caso) => caso.modulo === modulo.kebab);
   const candidatos = doModulo.length > 0 ? doModulo : casos;
   const achado = numero
@@ -97,7 +97,7 @@ function acharCasoDeUso(modulo, fatia, numero, semRota) {
     ? `Nenhuma spec tem o ${numero.toUpperCase()}.`
     : doModulo.length > 0
       ? `Nenhum caso de uso do módulo ${modulo.kebab} se chama "${fatia.kebab}".`
-      : `Nenhuma spec é do módulo ${modulo.kebab}. Se falta gerar, rode npm run specs (atividade 08).`;
+      : `Nenhuma spec é do módulo ${modulo.kebab}. Se falta gerar, rode npm run specs (atividade 11).`;
   const chamada = `npm run novo:fatia -- ${modulo.kebab}/${fatia.kebab} ${candidatos[0].codigo}${semRota ? " --sem-rota" : ""}`;
   throw new ErroDeUso(
     `${motivo}\n${!numero && doModulo.length === 0 ? "Se ela já existe, com outro nome, diga" : "Diga"} de qual caso de uso é a fatia, com o número dele:\n` +
@@ -147,7 +147,7 @@ function completarContrato(texto, entrada) {
   const quebra = quebraDe(texto);
   const temEsquema = ({ nome }) => new RegExp(`\\b${nome}Schema\\b`).test(texto);
   const faltam = entrada.filter((e) => !temEsquema(e));
-  // O esquema escrito à mão, na atividade 07, às vezes vem sem o tipo que o handler importa.
+  // O esquema escrito à mão, na atividade 11, às vezes vem sem o tipo que o handler importa.
   const semTipo = entrada.filter((e) => temEsquema(e) && !new RegExp(`\\b(type|interface) ${e.nome}\\b`).test(texto));
   if (faltam.length === 0 && semTipo.length === 0) return texto;
 

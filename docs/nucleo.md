@@ -86,6 +86,25 @@ export function registrarModulos({ app, mediator, db }: ContextoDosModulos): voi
 
 Se a pergunta for feita dentro do `handle`, o núcleo recusa: ela abriria uma transação dentro da outra.
 
+**E quando o módulo que responde também precisa avisar?** As reservas perguntam às salas, e as salas avisam as reservas quando uma sala fecha. Se um módulo
+importasse o outro nos dois sentidos, `npm run deps:check` acusaria um ciclo. Quem avisa declara, no `publico/` dele, a interface do que conta; o outro a cumpre:
+
+```ts
+// Em salas/publico: o que as salas contam, sem saber a quem.
+export interface AvisosDeSalas {
+  salaFechada(aviso: SalaFechada): Promise<void>;
+}
+
+// No handle de fechar-sala, que recebeu `avisos: AvisosDeSalas`:
+afterCommit(() => avisos.salaFechada({ salaId: input.salaId, aPartirDe: input.data }));
+
+// Em modulos.ts, que conhece os dois:
+registrarSalasModule(app, mediator, criarAvisosDeSalasEmReservas(mediator));
+registrarReservasModule(app, mediator, criarSalasFacadeEmProcesso(db));
+```
+
+`criarAvisosDeSalasEmReservas` fica no `publico/` das reservas e executa, pelo mediador, um caso de uso delas. Assim, só as reservas importam as salas.
+
 - *Por que o evento sai depois do `COMMIT`, e não antes?*
 - *O módulo avisado falhou. O que acontece com o que já foi gravado?*
 
@@ -130,9 +149,17 @@ CSRF, que só o seu front conhece.
 ### Identificadores e páginas · `ids.ts` e `cursor.ts`
 
 Os ids são UUIDv7, que crescem com o tempo, então ordenar por id é ordenar por criação. A lista longa vem em páginas: a resposta traz
-um cursor, e a página seguinte começa depois dele.
+os `itens` e um cursor, `nextCursor`, e a página seguinte começa depois dele. O `toPage` a monta, o `paginaDe` a descreve no contrato, e o
+`todasAsPaginas` do front as junta.
 
 - *Na lista paginada por cursor, o que acontece se alguém cadastrar um item enquanto você passa de página?*
+
+### Busca por texto · `search.ts`
+
+Quem procura "fabio" quer achar "Fábio". No repositório, `.where(containsText("nome", termo))` ignora acento, maiúscula e os sinais de um CPF, e aceita as
+palavras em qualquer ordem. No repositório em memória, compare com `forSearch` dos dois lados. A *Lista com busca* do front já faz o mesmo.
+
+- *Por que o teste com o repositório em memória não basta para esta busca?*
 
 ### Dublês · `testing/fakes.ts` · Seções 4.6 e 4.7
 

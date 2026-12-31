@@ -1,6 +1,6 @@
-// Do mesmo projeto do VargasCode CASE de onde saem as specs, os documentos que as pessoas e o agente leem antes do código:
-// docs/requisitos/requisitos.md, docs/dominio.md, docs/analise/classes.md e três trechos do AGENTS.md.
-// Só sai o que está no CASE. O que ainda falta lá vira uma linha que diz a atividade em que se escreve.
+// Do mesmo projeto do VargasCode IACASE de onde saem as specs, os documentos que as pessoas e o agente leem antes do código:
+// docs/requisitos/descricao.md, docs/requisitos/requisitos.md, docs/dominio.md, docs/analise/classes.md e três trechos do AGENTS.md.
+// Só sai o que está no IACASE. O que ainda falta lá vira uma linha que diz a atividade em que se escreve.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -11,11 +11,12 @@ import { quebraDe, trocarTrecho } from "./marcadores.mjs";
 import { emKebab, validarNome } from "./nomes.mjs";
 
 const AGENTES = "AGENTS.md";
-/** Cada documento, com a parte do CASE em que se escreve o que ele diz e a atividade dela. */
+/** Cada documento, com a parte do IACASE em que se escreve o que ele diz e a atividade dela. */
 const DOCUMENTOS = {
-  "docs/requisitos/requisitos.md": { titulo: "Requisitos", noCase: "o Documento de Requisitos", atividade: "01", escrever: escreverRequisitos },
-  "docs/dominio.md": { titulo: "Modelo de domínio", noCase: "o Modelo de Domínio", atividade: "02", escrever: escreverDominio },
-  "docs/analise/classes.md": { titulo: "Classes", noCase: "o Diagrama de Classes", atividade: "05", escrever: escreverClasses },
+  "docs/requisitos/descricao.md": { titulo: "Descrição do sistema", noCase: "a Descrição do Sistema", atividade: "01", escrever: escreverDescricao },
+  "docs/requisitos/requisitos.md": { titulo: "Requisitos", noCase: "o Documento de Requisitos", atividade: "03", escrever: escreverRequisitos },
+  "docs/dominio.md": { titulo: "Modelo de domínio", noCase: "o Modelo de Domínio", atividade: "05", escrever: escreverDominio },
+  "docs/analise/classes.md": { titulo: "Classes", noCase: "o Diagrama de Classes", atividade: "08", escrever: escreverClasses },
 };
 const TRECHOS = {
   visao: { nome: "a visão do sistema", escrever: escreverVisao },
@@ -34,7 +35,7 @@ export function planejarDocumentos(raiz, arquivos, modulos) {
   if (doAluno.length > 1) {
     const aviso =
       `há mais de um projeto em ${PASTA_DO_CASE}/: ${lista(doAluno)}. Os documentos saem de um só, e por isso ${lista([...Object.keys(DOCUMENTOS), AGENTES])} ` +
-      "ficaram como estavam. Deixe lá só o Backup JSON mais novo do seu projeto e rode npm run specs.";
+      "ficaram como estavam. Deixe lá só o do seu projeto e rode npm run specs.";
     return { arquivo: null, itens: [], avisos: [aviso], falhas: [aviso] };
   }
   const arquivo = doAluno[0] ?? arquivos[0] ?? null;
@@ -42,19 +43,19 @@ export function planejarDocumentos(raiz, arquivos, modulos) {
   const [itens, avisos, falhas] = [[], [], []];
   for (const { nome, modulo } of modelo.contextos) {
     const { ok, motivo } = validarNome(modulo);
-    if (!ok) avisos.push(`o contexto ${nome} não pode virar módulo: ${motivo}. Mude o nome dele no Modelo de Domínio, no VargasCode CASE.`);
+    if (!ok) avisos.push(`o contexto ${nome} não pode virar módulo: ${motivo}. Mude o nome dele no Modelo de Domínio, no VargasCode IACASE.`);
   }
 
   for (const [caminho, { titulo, noCase, atividade, escrever }] of Object.entries(DOCUMENTOS)) {
     const atual = existsSync(join(raiz, caminho)) ? lerTexto(join(raiz, caminho)) : null;
     if (atual !== null && !atual.includes(MARCA)) {
-      avisos.push(`${caminho} não foi gerado do CASE, e o npm run specs não apaga o que você escreveu. Leve o que está nele para ${noCase}, no VargasCode CASE, apague o arquivo e rode o comando de novo.`);
+      avisos.push(`${caminho} não foi gerado do IACASE, e o npm run specs não apaga o que você escreveu. Leve o que está nele para ${noCase}, no VargasCode IACASE, apague o arquivo e rode o comando de novo.`);
       continue;
     }
     const corpo = arquivo
       ? escrever(modelo)
-      : `Ainda não há projeto do VargasCode CASE em \`${PASTA_DO_CASE}/\`. Escreva ${noCase} no CASE (atividade ${atividade}), salve o Backup JSON nessa pasta e rode \`npm run specs\`.`;
-    const novo = `# ${titulo}${modelo.nome && `: ${modelo.nome}`}\n\n${MARCA}${aPartirDe(arquivo)}.\n     Não edite: mude no VargasCode CASE, salve o Backup JSON por cima do anterior e rode o comando de novo. -->\n\n${corpo}\n`;
+      : `Ainda não há projeto do VargasCode IACASE em \`${PASTA_DO_CASE}/\`. No IACASE, abra a pasta deste repositório, escreva ${noCase} (atividade ${atividade}) e rode \`npm run specs\`.`;
+    const novo = `# ${titulo}${modelo.nome && `: ${modelo.nome}`}\n\n${MARCA}${aPartirDe(arquivo)}.\n     Não edite: mude no VargasCode IACASE e rode o comando de novo. -->\n\n${corpo}\n`;
     itens.push({ caminho, atual, novo: atual === null ? novo : novo.replaceAll("\n", quebraDe(atual)) });
   }
 
@@ -63,7 +64,7 @@ export function planejarDocumentos(raiz, arquivos, modulos) {
     let novo = atual;
     const semLugar = [];
     for (const [chave, { nome, escrever }] of Object.entries(TRECHOS)) {
-      const abre = `<!-- [specs:${chave}:inicio] Gerado pelo comando npm run specs${aPartirDe(arquivo)}. Não edite até a marca do fim: mude no VargasCode CASE. -->`;
+      const abre = `<!-- [specs:${chave}:inicio] Gerado pelo comando npm run specs${aPartirDe(arquivo)}. Não edite até a marca do fim: mude no VargasCode IACASE. -->`;
       const trocado = trocarTrecho(novo, `specs:${chave}`, `${abre}\n\n${escrever(modelo)}\n\n`);
       if (trocado === null) semLugar.push([chave, nome]);
       else novo = trocado;
@@ -89,16 +90,16 @@ export function escreverDocumentos(mudancas, { itens }) {
   }
 }
 
-/** O que impede os documentos de dizer o mesmo que o CASE. */
+/** O que impede os documentos de dizer o mesmo que o IACASE. */
 export function falhasDosDocumentos({ arquivo, itens, falhas }) {
   return falhas.concat(
     itens.flatMap(({ caminho, atual, novo }) => {
       if (atual === null) return arquivo ? [`${caminho} ainda não foi gerado. Rode npm run specs.`] : [];
       const linha = linhaQueDifere(novo, atual);
       if (linha === null) return [];
-      if (!arquivo) return [`${caminho}, linha ${linha}: saiu de um projeto do CASE que não está mais em ${PASTA_DO_CASE}/. Salve lá o Backup JSON do seu projeto e rode npm run specs.`];
+      if (!arquivo) return [`${caminho}, linha ${linha}: saiu de um projeto do IACASE que não está mais em ${PASTA_DO_CASE}/. Abra a pasta deste repositório no IACASE, salve o projeto nela e rode npm run specs.`];
       const oQue = caminho === AGENTES ? "O trecho entre as marcas [specs:…]" : "O arquivo";
-      return [`${caminho}, linha ${linha}: não é o que está em ${arquivo}. ${oQue} não se edita: mude no VargasCode CASE, salve o Backup JSON e rode npm run specs.`];
+      return [`${caminho}, linha ${linha}: não é o que está em ${arquivo}. ${oQue} não se edita: mude no VargasCode IACASE e rode npm run specs.`];
     }),
   );
 }
@@ -107,7 +108,7 @@ export function falhasDosDocumentos({ arquivo, itens, falhas }) {
 export function oQueFaltaNoAgentsMd(raiz) {
   if (!existsSync(join(raiz, AGENTES))) return null;
   const texto = lerTexto(join(raiz, AGENTES));
-  const comoPreencher = `no VargasCode CASE, salve o Backup JSON em ${PASTA_DO_CASE}/ e rode npm run specs.`;
+  const comoPreencher = `no VargasCode IACASE e rode npm run specs.`;
   if (texto.includes(`npm run specs${aPartirDe(EXEMPLO)}`)) {
     return `Aviso: no ${AGENTES}, a visão, os módulos e o glossário ainda são os do exemplo. Escreva os do seu sistema ${comoPreencher}`;
   }
@@ -124,8 +125,9 @@ function lerModelo(projeto, modulos) {
   const dominio = projeto.domainModel ?? {};
   const modelo = {
     nome: frase(projeto.name),
+    descricao: projeto.systemDescription ?? {},
     documento: projeto.requirementsDoc,
-    // Como no CASE: vale o cadastro do projeto, e o texto do documento só num projeto antigo, de quando ele se escrevia ali.
+    // Como no IACASE: vale o cadastro do projeto, e o texto do documento só num projeto antigo, de quando ele se escrevia ali.
     cliente: limpo(projeto.client) || projeto.requirementsDoc.clientDescription,
     usuarios: (projeto.team ?? []).map(limpo).filter(Boolean).join(", ") || projeto.requirementsDoc.userDescription,
     conceitos: projeto.domainConcepts ?? [],
@@ -135,7 +137,10 @@ function lerModelo(projeto, modulos) {
     maquinas: dominio.stateMachines ?? [],
     classes: (projeto.classDiagram?.nodes ?? []).filter((no) => no.type === "uml_class"),
     ligacoesDasClasses: projeto.classDiagram?.edges ?? [],
+    /** O projeto de antes do modelo conceitual ter um desenho só dele o guardava no lugar do diagrama de classes. */
     conceitual: projeto.classDiagram?.isConceptual === true,
+    classesDoConceitual: (projeto.conceptualModel?.nodes ?? []).filter((no) => no.type === "uml_class"),
+    ligacoesDosConceitos: projeto.conceptualModel?.edges ?? [],
     regras: regrasDoDocumento(projeto),
     naoFuncionais: naoFuncionaisDoDocumento(projeto),
   };
@@ -183,10 +188,26 @@ function oQuePossui(contexto, { conceitos, contextoDe }) {
   return celula(contexto.owns) || conceitos.filter((c) => contextoDe(c.context) === contexto).map((c) => celula(c.name)).join(", ");
 }
 
+// ---- docs/requisitos/descricao.md ----
+
+function escreverDescricao({ descricao, documento }) {
+  const perguntas = (descricao.questions ?? []).filter(({ question }) => limpo(question));
+  return blocos(
+    "## 1. Para que serve",
+    paragrafos(documento.generalVision) || falta("a frase que diz para que o sistema serve", "01"),
+    "## 2. O que o cliente contou",
+    paragrafos(descricao.text) || falta("a descrição do sistema", "01"),
+    "## 3. Perguntas ao cliente",
+    perguntas.length > 0
+      ? tabela(["Pergunta", "Resposta", "Quem respondeu"], perguntas.map((p) => [celula(p.question), celula(p.answer) || "ainda sem resposta", celula(p.answeredBy)]))
+      : "Nenhuma até agora. O que ninguém souber responder entra aqui, pelo VargasCode IACASE.",
+  );
+}
+
 // ---- docs/requisitos/requisitos.md ----
 
 const TIPOS_DE_CAMPO = {
-  text: "texto", number: "número", date: "data", select: "lista, uma opção", "select-filter": "lista com busca, uma opção",
+  text: "texto", number: "número", date: "data", datetime: "data e hora", select: "lista, uma opção", "select-filter": "lista com busca, uma opção",
   "multi-select": "lista, várias opções", "multi-select-detail": "lista, várias opções com um texto em cada", boolean: "sim ou não",
   textarea: "texto longo", email: "e-mail", image: "imagem",
 };
@@ -207,18 +228,9 @@ function escreverRequisitos({ documento, cliente, usuarios, conceitos, regras, n
     "## 1. Visão geral",
     ...(visao.length > 0 ? visao : [falta("a visão geral, o cliente e quem usa", "01")]),
     "## 2. Requisitos funcionais",
-    ...(categorias.length > 0 ? categorias.flatMap((categoria) => escreverCategoria(categoria, conceitos)) : [falta("os requisitos funcionais", "01")]),
+    ...(categorias.length > 0 ? categorias.flatMap((categoria) => escreverCategoria(categoria, conceitos)) : [falta("os requisitos funcionais", "03")]),
     semRequisito.length > 0 && `### Conceitos ainda sem requisito\n\n${semRequisito.map((c) => `- ${sobreOConceito(c, `**${frase(c.name)}**`)}`).join("\n")}`,
-    "## 3. Regras de negócio",
-    regras.size > 0
-      ? tabela(
-          ["Regra", "O que diz", "Tipo", ...(comOrigem ? ["De onde vem"] : []), "Requisitos"],
-          [...regras].sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, { enunciado, tipo, origem }]) => [
-            codigo(id), celula(enunciado), tipo, ...(comOrigem ? [celula(origem)] : []), requisitos.filter((r) => regrasDoRequisito(r).includes(id)).map((r) => r.id).join(", "),
-          ]),
-        )
-      : falta("as regras de negócio", "01"),
-    "## 4. Requisitos não funcionais",
+    "## 3. Requisitos não funcionais",
     naoFuncionais.length > 0
       ? tabela(
           ["Requisito", "O que garante", "Como se confere", "Vale para"],
@@ -227,7 +239,16 @@ function escreverRequisitos({ documento, cliente, usuarios, conceitos, regras, n
             celula(`${texto}.`), medida && celula(`${medida}.`), paraTodos ? "o sistema todo" : ligados.join(", ") || "ainda não diz",
           ]),
         )
-      : falta("os requisitos não funcionais", "01"),
+      : falta("os requisitos não funcionais", "04"),
+    "## 4. Regras de negócio",
+    regras.size > 0
+      ? tabela(
+          ["Regra", "O que diz", "Tipo", ...(comOrigem ? ["De onde vem"] : []), "Requisitos"],
+          [...regras].sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, { enunciado, tipo, origem }]) => [
+            codigo(id), celula(enunciado), tipo, ...(comOrigem ? [celula(origem)] : []), requisitos.filter((r) => regrasDoRequisito(r).includes(id)).map((r) => r.id).join(", "),
+          ]),
+        )
+      : falta("as regras de negócio", "04"),
   );
 }
 
@@ -263,7 +284,7 @@ function escreverCategoria(categoria, conceitos) {
         requisitos.length > 0 &&
           tabela(
             ["Requisito", "Ator", "Para quê", "Regras", "Não funcionais"],
-            requisitos.map((r) => [`${codigo(r.id)} ${celula(r.name)}`, celula(r.actor), celula(r.purpose), regrasDoRequisito(r).join(", "), (r.supplementaryIds ?? []).join(", ")]),
+            requisitos.map((r) => [`${codigo(r.id)} ${celula(r.name)}${r.postponed === true ? " *(fica para depois)*" : ""}`, celula(r.actor), celula(r.purpose), regrasDoRequisito(r).join(", "), (r.supplementaryIds ?? []).join(", ")]),
           ),
         requisitos.flatMap(observacoesDe).join("\n"),
         campos.length > 0 && `**Campos${titulo && ` de ${frase(titulo)}`}**`,
@@ -286,7 +307,7 @@ function observacoesDe({ id, nonFunctionalNotes, reportDictionary: relatorio }) 
 }
 
 function escreverCampos(campos) {
-  // Na coluna de um relatório, o CASE guarda no mesmo lugar os valores que aparecem no protótipo. O campo que era lista e virou
+  // Na coluna de um relatório, o IACASE guarda no mesmo lugar os valores que aparecem no protótipo. O campo que era lista e virou
   // texto ainda tem as opções antigas guardadas, e a ferramenta não as mostra: elas não entram no documento.
   const valores = ({ type, reportUsage, options }) => {
     if (!limpo(options)) return "";
@@ -306,21 +327,21 @@ function escreverCampos(campos) {
 // ---- docs/dominio.md ----
 
 function escreverDominio(modelo) {
-  const { subdominios, contextos, termos, maquinas } = modelo;
+  const { subdominios, contextos, termos, maquinas, classesDoConceitual, ligacoesDosConceitos, classes } = modelo;
   const semFronteira = contextos.filter((c) => !limpo(c.owns) && !limpo(c.doesNotOwn)).map((c) => frase(c.nome));
   return blocos(
     "## 1. Subdomínios",
     subdominios.length > 0
       ? tabela(["Subdomínio", "Responsabilidade", "Classificação", "Justificativa"], subdominios.map((s) => [celula(s.name), celula(s.responsibility), limpo(s.type).toLowerCase(), celula(s.justification)]))
-      : falta("os subdomínios", "02"),
+      : falta("os subdomínios", "05"),
     "## 2. Contextos delimitados",
     contextos.length > 0
       ? tabela(
           ["Contexto", "Subdomínio", "Possui", "Não possui", "Regras (RN)"],
           contextos.map((c) => [celula(c.nome), celula(subdominios.find(({ id }) => id === c.subdomainId)?.name), oQuePossui(c, modelo), celula(c.doesNotOwn), [...c.regras].sort().join(", ")]),
         )
-      : falta("os contextos delimitados", "02"),
-    semFronteira.length > 0 && falta(`o que possui e o que não possui ${semFronteira.length === contextos.length ? "cada contexto" : `cada um destes contextos: ${lista(semFronteira)}`}`, "02"),
+      : falta("os contextos delimitados", "05"),
+    semFronteira.length > 0 && falta(`o que possui e o que não possui ${semFronteira.length === contextos.length ? "cada contexto" : `cada um destes contextos: ${lista(semFronteira)}`}`, "05"),
     "## 3. Mapa de contexto",
     ...escreverMapa(modelo),
     "## 4. Linguagem ubíqua",
@@ -329,16 +350,24 @@ function escreverDominio(modelo) {
           ["Termo", "Contexto", "Significado", "Nome no código", "Não use"],
           termos.map((t) => [celula(t.term), celula(t.context), celula(t.meaning), limpo(t.codeName) && codigo(t.codeName), celula(t.forbidden)]),
         )
-      : falta("os termos da linguagem ubíqua", "02"),
+      : falta("os termos da linguagem ubíqua", "05"),
     "## 5. Estados",
     ...(maquinas.length > 0
       ? maquinas.flatMap(escreverEstados)
-      : ["Nenhuma entidade tem estados no modelo. Se alguma muda de situação, os estados dela entram pelo VargasCode CASE (atividade 02)."]),
+      : ["Nenhuma entidade tem estados no modelo. Se alguma muda de situação, os estados dela entram pelo VargasCode IACASE (atividade 05)."]),
+    // Com as classes prontas, o projeto que nunca teve o primeiro desenho não precisa mais dele.
+    (classesDoConceitual.length > 0 || classes.length === 0) && "## 6. Modelo conceitual",
+    classesDoConceitual.length > 0
+      ? [
+          `O primeiro desenho do domínio, só com o nome das classes e as multiplicidades.${classes.length > 0 ? " O que vale para o código é o `docs/analise/classes.md`, que partiu dele." : ""}`,
+          desenharClasses(classesDoConceitual, ligacoesDosConceitos, true),
+        ]
+      : classes.length === 0 && falta("o modelo conceitual", "02"),
   );
 }
 
 function escreverMapa({ contextos, externos, relacoes }) {
-  if (contextos.length === 0 && externos.length === 0) return [falta("os contextos e as ligações entre eles", "02")];
+  if (contextos.length === 0 && externos.length === 0) return [falta("os contextos e as ligações entre eles", "05")];
   const idDe = identificadores();
   const ids = new Map();
   const caixas = [
@@ -362,7 +391,7 @@ function escreverMapa({ contextos, externos, relacoes }) {
           ["Quem fornece", "Quem usa", "O que passa", "Pergunta ou aviso", "Entre os times", "Na fronteira", "Por quê"],
           relacoes.map((r) => [lado(r.de), lado(r.para), celula(r.passes), limpo(r.channel).toLowerCase(), limpo(r.teams).toLowerCase(), limpo(r.form).toLowerCase(), celula(r.reason)]),
         )
-      : contextos.length + externos.length > 1 && falta("as ligações entre os contextos", "02"),
+      : contextos.length + externos.length > 1 && falta("as ligações entre os contextos", "05"),
     externos.some((e) => limpo(e.description)) &&
       `Sistemas externos:\n\n${externos.map((e) => `- **${frase(e.name)}**${limpo(e.description) && `: ${frase(e.description)}`}`).join("\n")}`,
   ];
@@ -384,18 +413,18 @@ function escreverEstados({ entity, context, states, transitions }) {
           ...setas.map((t) => `${t.from ? ids.get(t.from) : "[*]"} --> ${ids.get(t.to)}${descricao(t) && ` : ${semSinais(descricao(t), /[#;:"<>`\\]/g)}`}`),
           ...finais.map(({ id }) => `${ids.get(id)} --> [*]`),
         ])
-      : falta(`os estados de ${frase(entity)}`, "02"),
+      : falta(`os estados de ${frase(entity)}`, "05"),
   ];
 }
 
 // ---- docs/analise/classes.md ----
 
-// `reference` é a seta tracejada do CASE: sai da classe que guarda o id e vai até a raiz de outro agregado do mesmo contexto.
+// `reference` é a seta tracejada do IACASE: sai da classe que guarda o id e vai até a raiz de outro agregado do mesmo contexto.
 const LIGACOES = { generalization: "--|>", aggregation: "o--", composition: "*--", association_class_connector: "..", reference: "..>" };
 const PROFUNDIDADE = { "aggregate root": 0, entity: 1, "value object": 2 };
 
 function escreverClasses({ classes, ligacoesDasClasses, conceitual, contextos, contextoDe }) {
-  if (classes.length === 0) return falta("as classes", "05");
+  if (classes.length === 0) return falta("as classes", "08");
   const porId = new Map(classes.map((classe) => [classe.id, classe]));
   const grupos = [...contextos, null].map((contexto) => ({ contexto, dele: classes.filter((classe) => contextoDe(classe.context) === contexto) }));
   // Enquanto há classe sem contexto, não dá para dizer que um contexto está vazio.
@@ -421,15 +450,15 @@ function escreverClasses({ classes, ligacoesDasClasses, conceitual, contextos, c
       const soltas = emOrdem.filter((c) => c.category === "value object" && !raizDe(c));
       return [
         `## ${contexto ? frase(contexto.nome) : "Classes sem contexto"}`,
-        !contexto && falta("a que contexto, categoria e agregado cada uma destas classes pertence", "05"),
+        !contexto && falta("a que contexto, categoria e agregado cada uma destas classes pertence", "08"),
         contexto && !conceitual && tabela(["Classe", "Categoria", "Agregado"], emOrdem.map((c) => [codigo(c.label), limpo(c.category), raizDe(c) && codigo(raizDe(c).label)])),
-        contexto && !conceitual && semLugar.length > 0 && falta(semLugar.join(" e "), "05"),
+        contexto && !conceitual && semLugar.length > 0 && falta(semLugar.join(" e "), "08"),
         contexto && soltas.length > 0 && `Objeto de valor sem agregado, como ${codigo(soltas[0].label)}, serve a mais de um.`,
         desenharClasses(emOrdem, internas, conceitual, raizDe),
         referencias.length > 0 && `Identificadores de outro agregado deste contexto, com a seta tracejada no diagrama e chave estrangeira no banco:\n\n${referencias.join("\n")}`,
         copias.length > 0 && `Identificadores de outro contexto, sem linha no diagrama e sem chave estrangeira no banco:\n\n${copias.join("\n")}`,
         queAtravessam.length > 0 &&
-          `${conceitual ? "Linhas para outros contextos. Na atividade 05, cada uma dá lugar à cópia do identificador" : "Linhas que saem do contexto. No VargasCode CASE, troque cada uma pela cópia do identificador"}:\n\n${linhasPara(queAtravessam)}`,
+          `${conceitual ? "Linhas para outros contextos. Na atividade 08, cada uma dá lugar à cópia do identificador" : "Linhas que saem do contexto. No VargasCode IACASE, troque cada uma pela cópia do identificador"}:\n\n${linhasPara(queAtravessam)}`,
         semSaber.length > 0 && `Linhas que ficam fora do desenho até as duas classes terem contexto:\n\n${linhasPara(semSaber)}`,
       ];
     }),
@@ -437,15 +466,20 @@ function escreverClasses({ classes, ligacoesDasClasses, conceitual, contextos, c
   );
 }
 
-/** `Exemplar.obraId` guarda o `id` da `Obra`: o nome do atributo é o da classe de outro contexto, mais "Id" ou "Ids". */
+/**
+ * `Exemplar.obraId` guarda o `id` da `Obra`: o nome do atributo começa com o da classe de outro contexto e termina em "Id" ou "Ids". No meio pode
+ * vir o papel dela, como em `pecaDaGarantiaId`.
+ */
 function copiasDe(classes, todas, contexto, contextoDe) {
-  const chave = (texto) => (emKebab(limpo(texto), Infinity) ?? "").replaceAll("-", "");
+  const chave = (texto) => emKebab(limpo(texto), Infinity) ?? "";
   const deFora = new Map(todas.filter((c) => contextoDe(c.context) && contextoDe(c.context) !== contexto).map((c) => [chave(c.label), c]));
   const daqui = new Set(classes.map((c) => chave(c.label)));
   return classes.flatMap((classe) =>
     (classe.attributes ?? []).flatMap(({ name }) => {
-      const alvo = /^(.+?)ids?$/.exec(chave(name))?.[1];
-      return deFora.has(alvo) && !daqui.has(alvo) ? [`- ${codigo(`${limpo(classe.label)}.${limpo(name)}`)} guarda o \`id\` de ${doContexto(deFora.get(alvo), contextoDe)}`] : [];
+      const palavras = /^(.+)-ids?$/.exec(chave(name))?.[1].split("-") ?? [];
+      // O nome mais comprido vence: `itemDoPedidoId` é de `ItemDoPedido`, e não de `Item`
+      const alvo = palavras.map((_, i) => palavras.slice(0, palavras.length - i).join("-")).find((nome) => deFora.has(nome) || daqui.has(nome));
+      return alvo && !daqui.has(alvo) ? [`- ${codigo(`${limpo(classe.label)}.${limpo(name)}`)} guarda o \`id\` de ${doContexto(deFora.get(alvo), contextoDe)}`] : [];
     }),
   );
 }
@@ -458,7 +492,9 @@ function referenciasDe(classe, alvo, papel) {
   const palavras = (texto) => (emKebab(limpo(texto), Infinity) ?? "").split("-");
   const ids = (classe.attributes ?? []).map(({ name }) => ({ name, nome: palavras(name) })).filter(({ nome }) => /^ids?$/.test(nome.at(-1)));
   const doPapel = limpo(papel) ? ids.filter(({ nome }) => nome.slice(0, -1).join("-") === palavras(papel).join("-")) : [];
-  const atributos = doPapel.length > 0 ? doPapel : ids.filter(({ nome }) => palavras(alvo.label).every((palavra) => nome.includes(palavra)));
+  const doNome = ids.filter(({ nome }) => palavras(alvo.label).every((palavra) => nome.includes(palavra)));
+  // `ordemDaGarantiaId` é de `OrdemDeServico`: basta a primeira palavra, quando nenhum outro atributo serve
+  const atributos = [doPapel, doNome, ids.filter(({ nome }) => nome[0] === palavras(alvo.label)[0])].find((achados) => achados.length > 0) ?? [];
   const origens = atributos.length > 0 ? atributos.map(({ name }) => `${limpo(classe.label)}.${limpo(name)}`) : [classe.label];
   return origens.map((origem) => `- ${codigo(origem)} guarda o \`id\` de ${codigo(alvo.label)}`);
 }
@@ -479,10 +515,10 @@ function desenharClasses(classes, ligacoes, conceitual, raizDe) {
     const abre = `class ${id}${id === limpo(classe.label) ? "" : `[${rotulo(classe.label)}]`}`;
     return membros.length > 0 ? [`${abre} {`, ...membros.map((m) => `  ${m}`), "}"] : [abre];
   };
-  // O papel fica ao lado da multiplicidade, como no desenho do CASE.
+  // O papel fica ao lado da multiplicidade, como no desenho do IACASE.
   const ponta = (...partes) => (partes.some((parte) => limpo(parte)) ? `${rotulo(partes.map(limpo).filter(Boolean).join(" "))} ` : "");
   const porId = new Map(classes.map((classe) => [classe.id, classe]));
-  /** Como no CASE: dentro do agregado, a associação aponta da raiz para a parte. O modelo conceitual não tem seta. */
+  /** Como no IACASE: dentro do agregado, a associação aponta da raiz para a parte. O modelo conceitual não tem seta. */
   const tracoDe = (l) => {
     if (conceitual && l.type === "reference") return "--";
     const [de, para] = [porId.get(l.sourceNodeId), porId.get(l.targetNodeId)];
@@ -507,7 +543,7 @@ function escreverVisao({ nome, documento, cliente, usuarios }) {
 
 function escreverModulos(modelo) {
   const { contextos, relacoes } = modelo;
-  if (contextos.length === 0) return completar("os contextos delimitados, que viram os módulos", "02");
+  if (contextos.length === 0) return completar("os contextos delimitados, que viram os módulos", "05");
   const nomeDe = ({ externo, nome, modulo }) => (externo ? `${celula(nome)} (sistema externo)` : codigo(modulo));
   const com = (canal, deste, outro, contexto) =>
     relacoes.filter((r) => r.channel === canal && r[deste].id === contexto.id).map((r) => `${nomeDe(r[outro])}${limpo(r.passes) && `: ${celula(r.passes)}`}`).join("<br>");
@@ -518,7 +554,7 @@ function escreverModulos(modelo) {
 }
 
 function escreverGlossario({ termos, contextoDe }) {
-  if (termos.length === 0) return completar("os termos da linguagem ubíqua", "02");
+  if (termos.length === 0) return completar("os termos da linguagem ubíqua", "05");
   return tabela(
     ["Termo", "Módulo", "Nome no código", "Não use"],
     termos.map((t) => [celula(t.term), contextoDe(t.context) && codigo(contextoDe(t.context).modulo), limpo(t.codeName) && codigo(t.codeName), celula(t.forbidden)]),
@@ -528,8 +564,8 @@ function escreverGlossario({ termos, contextoDe }) {
 // ---- Markdown e Mermaid ----
 
 const blocos = (...partes) => partes.flat(Infinity).filter(Boolean).join("\n\n");
-const falta = (oQue, atividade) => `*Falta no VargasCode CASE: ${oQue} (atividade ${atividade}).*`;
-const completar = (oQue, atividade) => `[completar no VargasCode CASE: ${oQue}. Atividade ${atividade}.]`;
+const falta = (oQue, atividade) => `*Falta no VargasCode IACASE: ${oQue} (atividade ${atividade}).*`;
+const completar = (oQue, atividade) => `[completar no VargasCode IACASE: ${oQue}. Atividade ${atividade}.]`;
 const codigo = (texto) => `\`${limpo(texto).replaceAll("`", "'")}\``;
 /** "<nome>" no meio do texto sumiria da página do GitHub, como se fosse HTML. */
 const semHtml = (texto) => texto.replace(/<(?=[a-z!/?])/gi, "\\<");

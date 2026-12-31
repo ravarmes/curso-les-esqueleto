@@ -155,7 +155,7 @@ export function porQueNaoAchou(operationId, modulo, raiz = RAIZ) {
   return arquivo
     ? `A operação ${operationId} está em contracts/openapi/paths/${arquivo}, mas o openapi.yaml não aponta para ela.\n` +
         `Acrescente a rota em \`paths:\`, no arquivo contracts/openapi/openapi.yaml.`
-    : `O contrato não tem a operação ${operationId}, e no curso o contrato vem antes do código (atividade 07).\n` +
+    : `O contrato não tem a operação ${operationId}, e no curso o contrato vem antes do código (atividade 11).\n` +
         `Declare-a em contracts/openapi/paths/${modulo}.yaml, ligue a rota em contracts/openapi/openapi.yaml e rode de novo.\n` +
         `Se esta fatia não tem rota, porque reage a um evento de outro módulo, use --sem-rota.`;
 }

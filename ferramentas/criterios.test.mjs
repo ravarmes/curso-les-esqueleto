@@ -117,7 +117,7 @@ describe("a conferência", () => {
     expect([cobertos, total]).toEqual([2, 3]);
   });
 
-  test("com todos os testes passa, e avisa do critério que não existe e do caso de uso que já pode ser marcado", () => {
+  test("com todos os testes passa, e avisa do critério que não existe e do caso de uso construído, que já pode ir à atividade 14", () => {
     const { falhas, avisos } = conferirCriterios(
       projeto({
         "specs/002-circulacao/spec.md": SPEC,
@@ -125,7 +125,26 @@ describe("a conferência", () => {
       }),
     );
     expect(falhas).toEqual([]);
-    expect(avisos).toEqual([expect.stringMatching(/\[9\.9\]/), expect.stringMatching(/UC02.*Implementada.*atividade 11, depois da tela/)]);
+    expect(avisos).toEqual([expect.stringMatching(/\[9\.9\]/), expect.stringMatching(/UC02 está construído.*atividade 14.*Implementada/)]);
+  });
+
+  test("o caso de uso com tarefa por fazer não está construído, mesmo que o número de todo critério já apareça num teste", () => {
+    const comTarefas = (marca) => projeto({
+      "specs/002-circulacao/spec.md": SPEC,
+      "specs/002-circulacao/tasks.md": `## UC02 · Devolver\n\n### Atividade 12: o código\n\n- [x] T001 domínio\n\n### Atividade 13: a tela\n\n- [${marca}] T002 tela\n\n### Atividade 14: a verificação\n\n- [ ] T003 revisão\n`,
+      [TESTE]: `describe("spec 002", () => { test("[1.1] [1.2] [1.3] [2.1] a", () => {}); });`,
+    });
+    expect(conferirCriterios(comTarefas(" ")).avisos).toEqual([]);
+    expect(conferirCriterios(comTarefas("x")).avisos).toEqual([expect.stringMatching(/UC02 está construído/)]);
+  });
+
+  test("com as tarefas fora dos títulos das atividades, não dá para dizer que está construído", () => {
+    const { avisos } = conferirCriterios(projeto({
+      "specs/002-circulacao/spec.md": SPEC,
+      "specs/002-circulacao/tasks.md": "## UC02 · Devolver\n\n- [x] T001 domínio\n- [ ] T002 tela\n",
+      [TESTE]: `describe("spec 002", () => { test("[1.1] [1.2] [1.3] [2.1] a", () => {}); });`,
+    }));
+    expect(avisos).toEqual([]);
   });
 
   test("no verificar, só conta o teste que rodou e passou", () => {
@@ -137,6 +156,18 @@ describe("a conferência", () => {
     const passaram = criteriosQuePassaram({ testResults: [{ assertionResults: [caso("[1.1] [1.3] a", "passed"), caso("[1.2] b", "skipped")] }] });
     expect(conferirCriterios(raiz).falhas).toEqual([]);
     expect(conferirCriterios(raiz, passaram).falhas).toEqual([expect.stringMatching(/\[1\.2\] não rodou ou não passou/)]);
+  });
+
+  test("o critério que só o teste da tela cita conta, mas vira aviso: a API dele é de mentira", () => {
+    const { falhas, avisos } = conferirCriterios(
+      projeto({
+        "specs/002-circulacao/spec.md": SPEC,
+        [TESTE]: `describe("spec 002", () => { test("[1.1] [1.3] a", () => {}); });`,
+        "apps/web/src/paginas/Emprestimo.test.tsx": `describe("spec 002", () => { test("[1.1] [1.2] b", () => {}); });`,
+      }),
+    );
+    expect(falhas).toEqual([]);
+    expect(avisos).toEqual([expect.stringMatching(/spec 002: só o teste da tela cita \[1\.2\]/)]);
   });
 
   test("o caso de uso Especificada mostra quantos critérios já têm teste e, se já começou, quais faltam", () => {

@@ -1,4 +1,4 @@
-// npm run novo:modulo -- <nome>: cria o módulo de um contexto (atividade 07), com a role e o schema dele no banco.
+// npm run novo:modulo -- <nome> <nome>…: cria o módulo de cada contexto (atividade 10), com a role e o schema dele no banco.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { inserirAntesDoMarcador, quebraDe } from "./lib/marcadores.mjs";
@@ -6,24 +6,21 @@ import { formas, validarNome } from "./lib/nomes.mjs";
 import { comando, ErroDeUso, mostrarMudancas, Mudancas, RAIZ, rodar, rodarNpm } from "./lib/projeto.mjs";
 
 await comando(async (args) => {
-  if (args.length !== 1) throw new ErroDeUso("Use: npm run novo:modulo -- <nome>\nExemplo: npm run novo:modulo -- circulacao");
-  const conferido = validarNome(args[0]);
-  if (!conferido.ok) {
-    const dica = conferido.sugestao ? `\nTente: npm run novo:modulo -- ${conferido.sugestao}` : "";
-    throw new ErroDeUso(`"${args[0]}" não serve como nome de módulo: ${conferido.motivo}.${dica}`);
-  }
-  const nome = formas(conferido.nome);
-  if (existsSync(join(RAIZ, "packages/modules", nome.kebab))) {
-    throw new ErroDeUso(`O módulo ${nome.kebab} já existe em packages/modules/${nome.kebab}. Nada foi alterado.`);
-  }
+  if (args.length === 0) throw new ErroDeUso("Use: npm run novo:modulo -- <nome> <nome>…\nExemplo: npm run novo:modulo -- circulacao acervo");
+  const modulos = args.map(conferirNome);
+  const repetido = modulos.find(({ kebab }, i) => modulos.findIndex((outro) => outro.kebab === kebab) !== i);
+  if (repetido) throw new ErroDeUso(`O nome ${repetido.kebab} veio duas vezes. Nada foi alterado.`);
 
   const mudancas = new Mudancas();
-  const migration = `contracts/db/migrations/${proximaMigration()}_${nome.snake}.sql`;
-  criarArquivos(mudancas, nome, migration);
-  ligarNoProjeto(mudancas, nome);
+  const primeira = proximaMigration();
+  const migrations = modulos.map((nome, i) => `contracts/db/migrations/${String(primeira + i).padStart(4, "0")}_${nome.snake}.sql`);
+  modulos.forEach((nome, i) => {
+    criarArquivos(mudancas, nome, migrations[i]);
+    ligarNoProjeto(mudancas, nome);
+  });
   mostrarMudancas(mudancas.gravar());
 
-  console.log("\nLigando o pacote novo (npm install)...");
+  console.log(`\nLigando ${modulos.length === 1 ? "o pacote novo" : "os pacotes novos"} (npm install)...`);
   const { codigo, saida } = await rodarNpm(["install", "--no-audit", "--no-fund"]);
   if (codigo !== 0) throw new ErroDeUso(`O npm install falhou; rode-o de novo antes de seguir.\n\n${saida}`);
   console.log("Conferindo o projeto inteiro (npm run verificar)...");
@@ -31,18 +28,31 @@ await comando(async (args) => {
   console.log(verificacao.codigo === 0 ? "Tudo verde." : `\n${verificacao.saida}`);
 
   console.log(`
-O módulo ${nome.kebab} está criado. Agora:
-  1. Escreva as tabelas em ${migration} (atividade 07) e confira o SQL com: npm test -- migrations
-     O modelo do banco sai com: npm run banco
-  2. Declare as operações em contracts/openapi/paths/${nome.kebab}.yaml e ligue as rotas em contracts/openapi/openapi.yaml.
-  3. Confira a linha dele na tabela Módulos do AGENTS.md. Ela sai do contexto no VargasCode CASE, com npm run specs.
-  4. Crie a primeira fatia: npm run novo:fatia -- ${nome.kebab}/<caso-de-uso>`);
+${modulos.length === 1 ? `O módulo ${modulos[0].kebab} está criado` : `${modulos.length} módulos criados: ${modulos.map(({ kebab }) => kebab).join(", ")}`}. Agora:
+  1. Escreva as tabelas (atividade 10) em:
+${migrations.map((caminho) => `       ${caminho}`).join("\n")}
+     Confira o SQL com npm test -- migrations. O modelo do banco sai com npm run banco.
+  2. As rotas da API entram uma fatia por vez, na atividade 11, em contracts/openapi/paths/<modulo>.yaml.
+  3. Cada módulo é um contexto do VargasCode IACASE, com o mesmo nome. Confira na tabela Módulos do AGENTS.md.`);
   return verificacao.codigo;
 });
 
+function conferirNome(texto) {
+  const conferido = validarNome(texto);
+  if (!conferido.ok) {
+    const dica = conferido.sugestao ? `\nTente: ${conferido.sugestao}` : "";
+    throw new ErroDeUso(`"${texto}" não serve como nome de módulo: ${conferido.motivo}. Nada foi alterado.${dica}`);
+  }
+  const nome = formas(conferido.nome);
+  if (existsSync(join(RAIZ, "packages/modules", nome.kebab))) {
+    throw new ErroDeUso(`O módulo ${nome.kebab} já existe em packages/modules/${nome.kebab}. Nada foi alterado.`);
+  }
+  return nome;
+}
+
 function proximaMigration() {
   const numeros = readdirSync(join(RAIZ, "contracts/db/migrations")).map((arquivo) => Number(/^(\d{4})_/.exec(arquivo)?.[1] ?? 0));
-  return String(Math.max(0, ...numeros) + 1).padStart(4, "0");
+  return Math.max(0, ...numeros) + 1;
 }
 
 function criarArquivos(mudancas, nome, migration) {
@@ -184,13 +194,14 @@ GRANT USAGE ON SCHEMA ${nome.snake} TO ${role};
 GRANT USAGE ON SCHEMA auditoria TO ${role};
 GRANT INSERT ON auditoria.eventos TO ${role};
 
--- As tabelas do módulo entram aqui, com o schema no nome e a concessão do que as fatias usam:
+-- As tabelas do módulo entram aqui, com o schema no nome e a concessão só do que as fatias usam: UPDATE onde uma delas muda a linha, e
+-- DELETE onde uma a apaga de verdade.
 --
 -- CREATE TABLE ${nome.snake}.<tabela> (
 --   id        uuid        PRIMARY KEY,
 --   criado_em timestamptz NOT NULL DEFAULT now()
 -- );
--- GRANT SELECT, INSERT, UPDATE ON ${nome.snake}.<tabela> TO ${role};
+-- GRANT SELECT, INSERT ON ${nome.snake}.<tabela> TO ${role};
 `,
   );
 }

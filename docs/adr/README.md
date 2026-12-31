@@ -1,4 +1,4 @@
-# Decisões de arquitetura (atividade 06)
+# Decisões de arquitetura (atividade 09)
 
 Uma decisão por arquivo, em `NNNN-titulo-em-kebab-case.md`, a partir de [`modelo.md`](modelo.md). ADR aceita não se edita: quando a
 decisão muda, escreva outra que a substitui e marque a antiga.
