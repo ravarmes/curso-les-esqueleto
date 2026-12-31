@@ -13,7 +13,7 @@ const PROBLEMAS_DO_NUCLEO = {
   forbidden: { status: 403, title: "Acesso negado" },
   "csrf-invalid": { status: 403, title: "Token CSRF inválido ou ausente" },
   "not-found": { status: 404, title: "Recurso não encontrado" },
-  "version-conflict": { status: 409, title: "Conflito de versão" },
+  "version-conflict": { status: 409, title: "Outra pessoa mudou isto enquanto você gravava. Abra de novo e confira" },
   "email-ja-cadastrado": { status: 409, title: "E-mail já cadastrado" },
   "service-unavailable": { status: 503, title: "Serviço indisponível" },
   "internal-error": { status: 500, title: "Erro interno" },

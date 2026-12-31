@@ -31,6 +31,7 @@ export {
   type ProblemOptions,
 } from "./http/problems.ts";
 export { newUuidV7 } from "./ids.ts";
+export { containsText, forSearch } from "./search.ts";
 export {
   Mediator,
   type AfterCommitAction,

@@ -7,7 +7,8 @@ info:
     A fonte da verdade da API: a spec, o código e o front obedecem a estes arquivos. Convenções: prefixo
     `/api/v1`, rotas, JSON e parâmetros com os nomes do negócio em português sem acento (`camelCase` no JSON),
     ids UUIDv7, datas ISO-8601 em UTC, dinheiro em centavos inteiros, erros RFC 9457 com `type` estável
-    (`/problems/<código>`) e paginação por cursor opaco (`limit`, `cursor`, `nextCursor`).
+    (`/problems/<código>`) e paginação por cursor opaco (`limit` e `cursor` no pedido; `itens` e `nextCursor` na
+    resposta).
 
     Autenticação: no navegador, o cookie `HttpOnly` `sessao`, com proteção anti-CSRF pelo cookie `csrf` devolvido
     no header `X-CSRF-Token` em toda escrita; fora do navegador, ou com o front em outro endereço,

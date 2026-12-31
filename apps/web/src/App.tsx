@@ -24,7 +24,7 @@ export function App() {
     );
   }, []);
 
-  if (sessao.situacao === "carregando") return null;
+  if (sessao.situacao === "carregando") return <main><p role="status">Carregando…</p></main>;
   if (sessao.situacao === "fora") {
     return <Login aviso={sessao.aviso} aoEntrar={(principal) => setSessao({ situacao: "dentro", principal })} />;
   }
@@ -55,6 +55,7 @@ export function App() {
         {/* [exemplo:inicio] */}
         <Acervo principal={principal} />
         {/* [exemplo:fim] */}
+        {/* Este recado é para quem programa. Apague-o quando a primeira tela do sistema entrar. */}
         {import.meta.env.DEV && (
           <p className="dica">
             As telas do seu sistema ficam em <code>apps/web/src/paginas/</code> e entram aqui, no <code>App.tsx</code>.

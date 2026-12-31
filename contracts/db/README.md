@@ -11,6 +11,8 @@ O schema de cada módulo, em arquivos SQL numerados. O servidor aplica os que fa
 - Todo nome de tabela vem com o schema na frente: `vendas.pedidos`, nunca só `pedidos`.
 - O `id` de outra tabela do mesmo módulo é chave estrangeira, com `REFERENCES`, seja do mesmo agregado ou de outro.
 - Onde o diagrama de classes diz *no máximo um* do lado de quem guarda o `id`, a coluna leva também `UNIQUE`.
+- A restrição que garante uma regra tem o número dela no nome: `CONSTRAINT rn04_devolve_depois_de_emprestar CHECK (…)`. O nome aparece no
+  *Modelo do Banco* do VargasCode IACASE e no erro que o código traduz.
 - Referência a outro módulo é só o identificador, sem `REFERENCES`.
 - A migration de um módulo cria a role e o schema dele e concede só o necessário.
 

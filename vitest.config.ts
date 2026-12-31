@@ -1,4 +1,5 @@
 // Um projeto só: tudo roda em Node, sem navegador e sem banco instalado (o PGlite sobe em memória).
+// O teste de uma tela pede um navegador simulado na primeira linha dele: `// @vitest-environment jsdom`.
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({

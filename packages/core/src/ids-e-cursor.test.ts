@@ -1,4 +1,6 @@
+import { IdSchema, paginaDe } from "@projeto/contract";
 import { describe, expect, test } from "vitest";
+import { z } from "zod";
 import { decodeCursor, encodeCursor, toPage } from "./cursor.ts";
 import { newUuidV7 } from "./ids.ts";
 
@@ -13,9 +15,11 @@ describe("identificadores e paginação", () => {
   test("a página corta no limite e devolve o cursor; a última não tem próximo", () => {
     const linhas = [{ id: newUuidV7() }, { id: newUuidV7() }, { id: newUuidV7() }];
     const pagina = toPage(linhas, 2);
-    expect(pagina.items).toEqual(linhas.slice(0, 2));
+    expect(pagina.itens).toEqual(linhas.slice(0, 2));
     expect(decodeCursor(pagina.nextCursor!)).toEqual({ id: linhas[1]!.id });
     expect(toPage(linhas, 3).nextCursor).toBeNull();
+    // O front lê a página pelo contrato: os nomes têm de ser os mesmos
+    expect(paginaDe(z.object({ id: IdSchema })).parse(pagina)).toEqual(pagina);
   });
 
   test("cursor adulterado é 400", () => {

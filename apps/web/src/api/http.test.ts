@@ -71,6 +71,9 @@ describe("a camada de API do front", () => {
     const { chamarApi } = await import("./http.ts");
     resposta = () => new Response("<html>502</html>", { status: 502 });
     expect((await erroDe(chamarApi("GET", "/api/v1/x"))).message).toMatch(/HTTP 502.*no ar/);
+    // A hospedagem que só tem o front devolve a página dele, com 200, para qualquer endereço
+    resposta = () => new Response("<!doctype html>", { status: 200 });
+    expect((await erroDe(chamarApi("GET", "/api/v1/x"))).message).toMatch(/HTTP 200.*no ar/);
     resposta = () => {
       throw new TypeError("Failed to fetch");
     };

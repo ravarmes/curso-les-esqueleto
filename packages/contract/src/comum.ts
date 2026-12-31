@@ -7,9 +7,12 @@ import { RoleSchema } from "./papeis.ts";
 // O limite sem mensagem escrita é explicado em português.
 z.config(ptBR());
 
-export const IdSchema = z.string().uuid({ message: "identificador UUID inválido" });
-export const TimestampSchema = z.string().datetime({ message: "data e hora ISO-8601 UTC inválidas" });
-export const DateOnlySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "data deve seguir AAAA-MM-DD");
+// A mensagem de cada campo do pedido é a que a pessoa lê na tela. O id que ela escolhe numa lista leva a sua:
+// `z.string("escolha a peça").uuid("escolha a peça")`. O número também: `z.number("informe a quantidade em número inteiro, como 2")`.
+export const IdSchema = z.string().uuid({ message: "identificador inválido" });
+// O campo de data em branco chega como "", e a tela mostra dia, mês e ano: a mensagem não fala do formato que vai no pedido.
+export const TimestampSchema = z.iso.datetime("informe a data e a hora");
+export const DateOnlySchema = z.iso.date("informe a data, com um dia que existe");
 
 export const LimitQuerySchema = z.coerce
   .number()
@@ -21,6 +24,13 @@ export const LimitQuerySchema = z.coerce
 export const CursorQuerySchema = z.string().min(1).max(512).optional();
 
 export const PaginationQuerySchema = z.object({ limit: LimitQuerySchema, cursor: CursorQuerySchema }).strict();
+
+/** A resposta de toda consulta em páginas: `paginaDe(PecaSchema)`. O `toPage` do núcleo a monta, e o `todasAsPaginas` do front a lê. */
+export const paginaDe = <Item extends z.ZodType>(item: Item) => z.object({ itens: z.array(item), nextCursor: z.string().nullable() });
+export interface Pagina<Item> {
+  readonly itens: readonly Item[];
+  readonly nextCursor: string | null;
+}
 
 export const ResultadoDaAuditoriaSchema = z.enum(["sucesso", "negado", "erro"]);
 export type ResultadoDaAuditoria = z.infer<typeof ResultadoDaAuditoriaSchema>;

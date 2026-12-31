@@ -2,7 +2,7 @@
 import { ProblemError } from "./http/problems.ts";
 
 export interface PageResult<T> {
-  readonly items: readonly T[];
+  readonly itens: readonly T[];
   readonly nextCursor: string | null;
 }
 
@@ -26,14 +26,15 @@ export function decodeCursor(cursor: string): { readonly id: string } {
   }
 }
 
+/** A página como o contrato a descreve, em `paginaDe`: os `itens` e o cursor da próxima. Busque uma linha a mais que o limite: é ela que diz se há outra. */
 export function toPage<T extends { readonly id: string }>(rows: readonly T[], limit: number): PageResult<T> {
   if (rows.length <= limit) {
-    return { items: rows, nextCursor: null };
+    return { itens: rows, nextCursor: null };
   }
-  const items = rows.slice(0, limit);
-  const last = items[items.length - 1];
+  const itens = rows.slice(0, limit);
+  const last = itens[itens.length - 1];
   return {
-    items,
+    itens,
     nextCursor: last ? encodeCursor(last.id) : null,
   };
 }

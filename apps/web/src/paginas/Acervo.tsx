@@ -2,23 +2,36 @@
 import type { ObraDto, Principal } from "@projeto/contract";
 import { type FormEvent, useState } from "react";
 import { catalogarObra, consultarObra } from "../api/acervo.ts";
+import { Aviso } from "../componentes/Aviso.tsx";
 import { Campo } from "../componentes/Campo.tsx";
 import { useEnvio } from "../componentes/useEnvio.ts";
 import { dataEHora } from "../datas.ts";
 
 export function Acervo({ principal }: { principal: Principal }) {
   const [catalogada, setCatalogada] = useState<ObraDto | null>(null);
+  const [obra, setObra] = useState<ObraDto | null>(null);
+
+  function aoCatalogar(nova: ObraDto) {
+    setCatalogada(nova);
+    setObra(nova);
+  }
+
   return (
     <>
       <h1>Acervo</h1>
       <div className="colunas">
         {principal.role === "administrador" ? (
-          <Catalogar aoCatalogar={setCatalogada} />
+          <Catalogar aoCatalogar={aoCatalogar} />
         ) : (
           <p className="cartao">Só o administrador cataloga. Peça a ele o identificador da obra para consultar.</p>
         )}
-        {/* A chave recomeça a consulta a cada obra catalogada, já com o identificador dela no campo. */}
-        <Consultar key={catalogada?.id} catalogada={catalogada} />
+        <section className="cartao">
+          <h2>Consultar uma obra</h2>
+          {/* A chave recomeça a consulta a cada obra catalogada, já com o identificador dela no campo. */}
+          <Consultar key={catalogada?.id} obraId={catalogada?.id} aoConsultar={setObra} />
+          {/* Fora do que a chave recomeça: o leitor de tela só anuncia o que entra numa região que já estava na página. */}
+          <div role="status">{obra && <Dados obra={obra} />}</div>
+        </section>
       </div>
     </>
   );
@@ -48,15 +61,11 @@ function Catalogar({ aoCatalogar }: { aoCatalogar: (obra: ObraDto) => void }) {
   return (
     <form className="cartao" onSubmit={aoEnviar} noValidate>
       <h2>Catalogar uma obra</h2>
-      {falha.geral && (
-        <p className="aviso" role="alert">
-          {falha.geral}
-        </p>
-      )}
       <Campo rotulo="Título" name="titulo" erro={falha.campos["titulo"]} />
       <Campo rotulo="Autores" name="autores" linhas={2} dica="Um por linha." erro={falha.campos["autores"]} />
       <Campo rotulo="Assunto" name="assunto" erro={falha.campos["assunto"]} />
       <Campo rotulo="ISBN (opcional)" name="isbn" dica="Com ou sem hífens." erro={falha.campos["isbn"]} />
+      <Aviso texto={falha.geral} />
       <button type="submit" disabled={enviando}>
         {enviando ? "Catalogando…" : "Catalogar"}
       </button>
@@ -64,49 +73,42 @@ function Catalogar({ aoCatalogar }: { aoCatalogar: (obra: ObraDto) => void }) {
   );
 }
 
-function Consultar({ catalogada }: { catalogada: ObraDto | null }) {
-  const [obra, setObra] = useState(catalogada);
+function Consultar({ obraId, aoConsultar }: { obraId: string | undefined; aoConsultar: (obra: ObraDto | null) => void }) {
   const { enviando, falha, enviar } = useEnvio(["obraId"], { "not-found": "obraId" });
 
   function aoEnviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    const obraId = String(new FormData(evento.currentTarget).get("obraId")).trim();
+    const procurada = String(new FormData(evento.currentTarget).get("obraId")).trim();
     void enviar(async () => {
-      setObra(null);
-      setObra(await consultarObra(obraId));
+      aoConsultar(null);
+      aoConsultar(await consultarObra(procurada));
     });
   }
 
   return (
-    <section className="cartao">
-      <h2>Consultar uma obra</h2>
-      {falha.geral && (
-        <p className="aviso" role="alert">
-          {falha.geral}
-        </p>
-      )}
-      <form onSubmit={aoEnviar} noValidate>
-        <Campo rotulo="Identificador" name="obraId" defaultValue={catalogada?.id} erro={falha.campos["obraId"]} />
-        <button type="submit" className="secundario" disabled={enviando}>
-          {enviando ? "Consultando…" : "Consultar"}
-        </button>
-      </form>
-      <div role="status">
-        {obra && (
-          <dl>
-            <dt>Título</dt>
-            <dd>{obra.titulo}</dd>
-            <dt>Autores</dt>
-            <dd>{obra.autores.join(", ")}</dd>
-            <dt>Assunto</dt>
-            <dd>{obra.assunto}</dd>
-            <dt>ISBN</dt>
-            <dd>{obra.isbn ?? "não informado"}</dd>
-            <dt>Catalogada em</dt>
-            <dd>{dataEHora(obra.criadoEm)}</dd>
-          </dl>
-        )}
-      </div>
-    </section>
+    <form onSubmit={aoEnviar} noValidate>
+      <Campo rotulo="Identificador" name="obraId" defaultValue={obraId} erro={falha.campos["obraId"]} />
+      <Aviso texto={falha.geral} />
+      <button type="submit" className="secundario" disabled={enviando}>
+        {enviando ? "Consultando…" : "Consultar"}
+      </button>
+    </form>
+  );
+}
+
+function Dados({ obra }: { obra: ObraDto }) {
+  return (
+    <dl>
+      <dt>Título</dt>
+      <dd>{obra.titulo}</dd>
+      <dt>Autores</dt>
+      <dd>{obra.autores.join(", ")}</dd>
+      <dt>Assunto</dt>
+      <dd>{obra.assunto}</dd>
+      <dt>ISBN</dt>
+      <dd>{obra.isbn ?? "não informado"}</dd>
+      <dt>Catalogada em</dt>
+      <dd>{dataEHora(obra.criadoEm)}</dd>
+    </dl>
   );
 }

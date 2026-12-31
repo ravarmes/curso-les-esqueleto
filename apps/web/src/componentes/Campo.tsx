@@ -28,7 +28,8 @@ export function Campo({ rotulo, dica, erro, ...controle }: Comum & (Texto | Text
   if (controle.opcoes !== undefined) {
     const { opcoes, linhas: _, ...resto } = controle;
     elemento = (
-      <select defaultValue="" {...resto} {...acessivel}>
+      // Quem passa `value` controla a escolha; os outros começam em "Escolha…"
+      <select {...(resto.value === undefined ? { defaultValue: "" } : {})} {...resto} {...acessivel}>
         <option value="">Escolha…</option>
         {opcoes.map(({ valor, texto }) => (
           <option key={valor} value={valor}>

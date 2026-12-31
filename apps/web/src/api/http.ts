@@ -23,6 +23,11 @@ export class ApiProblemError extends Error {
   }
 }
 
+/** Para o que a API não teria como apontar, como o campo que vai no endereço: vazio, o pedido seria de outra rota. */
+export function faltou(campo: string, mensagem: string): ApiProblemError {
+  return new ApiProblemError({ type: "/problems/validation-error", title: "Dados inválidos", status: 400, errors: [{ field: campo, message: mensagem }] });
+}
+
 let aoPerderASessao: () => void = () => {};
 /** O App registra aqui o que fazer quando a sessão vence no meio do uso. */
 export function quandoPerderASessao(acao: () => void): void {
@@ -61,7 +66,12 @@ export async function chamarApi<T>(metodo: "GET" | "POST" | "PUT" | "PATCH" | "D
   if (resposta.ok) {
     // O contrato pode declarar sucesso sem corpo: 204, ou 201 só com o status.
     const texto = await resposta.text();
-    return (texto === "" ? undefined : JSON.parse(texto)) as T;
+    try {
+      return (texto === "" ? undefined : JSON.parse(texto)) as T;
+    } catch {
+      // Quem respondeu foi a hospedagem do front, com a página dela no lugar da API.
+      throw foraDoContrato(resposta.status);
+    }
   }
   const erro = await lerErro(resposta);
   if (erro.codigo === "unauthenticated" && !caminho.startsWith("/api/v1/auth/")) aoPerderASessao();
@@ -77,8 +87,10 @@ async function lerErro(resposta: Response): Promise<ApiProblemError> {
   } catch {
     // A resposta não é JSON: quem respondeu foi um proxy, e não a API.
   }
-  return semContrato(resposta.status, `A API não respondeu como o contrato prevê (HTTP ${resposta.status}). Ela está no ar?`);
+  return foraDoContrato(resposta.status);
 }
+
+const foraDoContrato = (status: number) => semContrato(status, `A API não respondeu como o contrato prevê (HTTP ${status}). Ela está no ar?`);
 
 function semContrato(status: number, detail: string): ApiProblemError {
   return new ApiProblemError({ type: "/problems/internal-error", title: "Erro interno", status, detail });
