@@ -20,6 +20,10 @@ describe("configuração da API", () => {
     expect(() => lerConfiguracao({}, true)).toThrow(/\.env.*npm run conta:criar/s);
   });
 
+  test("em produção, a conexão agrupada para a partida antes de tocar no banco", () => {
+    expect(() => lerConfiguracao({ DATABASE_URL: "postgresql://dono:x@ep-1-pooler.neon.tech/neondb" }, true)).toThrow(/-pooler/);
+  });
+
   test("em produção, escuta todos os endereços, na porta que a hospedagem mandar", () => {
     const config = lerConfiguracao({ DATABASE_URL: "postgresql://dono:x@banco/projeto", PORT: "10000" }, true);
     expect(config).toMatchObject({ endereco: "0.0.0.0", porta: 10000 });

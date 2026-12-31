@@ -44,6 +44,7 @@ describe("conta:criar", () => {
     for (const env of [{}, { DATABASE_URL: " " }, { DATABASE_URL: "pglite://memory" }]) {
       expect(() => lerBanco(env)).toThrow(/DATABASE_URL.*\.env/s);
     }
+    expect(() => lerBanco({ DATABASE_URL: "psql postgresql://a@b/c" })).toThrow(/DATABASE_URL/);
     expect(lerBanco({ DATABASE_URL: "postgresql://a@b/c" })).toBe("postgresql://a@b/c");
   });
 });

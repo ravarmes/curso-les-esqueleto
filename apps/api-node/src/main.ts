@@ -2,6 +2,7 @@
 import { serve } from "@hono/node-server";
 import { isPGliteUrl } from "@projeto/core";
 import { criarApp } from "./app.ts";
+import { explicarFalha } from "./conexao.ts";
 import { lerConfiguracao } from "./configuracao.ts";
 import { CONTAS_DE_TESTE, SENHA_DE_TESTE } from "./contas-de-teste.ts";
 
@@ -32,6 +33,6 @@ try {
   process.on("SIGINT", encerrar);
   process.on("SIGTERM", encerrar);
 } catch (error) {
-  console.error(`A API não subiu. ${(error as Error).message}`);
+  console.error(`A API não subiu. ${explicarFalha(error)}`);
   process.exit(1);
 }

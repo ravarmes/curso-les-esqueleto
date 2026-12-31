@@ -1,4 +1,4 @@
-// npm run conta:criar: cria uma conta no banco de DATABASE_URL, da sua máquina (atividade 12).
+// npm run conta:criar: cria uma conta no banco de DATABASE_URL, da sua máquina (atividade 15).
 // Pergunta os dados, ou lê --email, --nome e --papel e a variável SENHA, para rodar sem perguntas.
 import { existsSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -7,6 +7,7 @@ import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 import { PAPEIS, type Role } from "@projeto/contract";
 import { createManagedDatabase, criarConta, isPGliteUrl, ProblemError } from "@projeto/core";
+import { conferirConexao, explicarFalha } from "./conexao.ts";
 
 const RAIZ = resolve(import.meta.dirname, "../../..");
 
@@ -53,7 +54,7 @@ export function lerBanco(env: Readonly<Record<string, string | undefined>>): str
         "Na sua máquina não é preciso criar conta: `npm run dev` já traz uma para cada papel.",
     );
   }
-  return databaseUrl;
+  return conferirConexao(databaseUrl);
 }
 
 /**
@@ -71,7 +72,7 @@ export async function criarNoBanco(databaseUrl: string, dados: DadosDaConta): Pr
   } catch (error) {
     // Falta a role `app` (22023), o schema (3F000) ou a tabela (42P01): é a API que os cria, na primeira partida.
     if (["22023", "3F000", "42P01"].includes((error as { code?: string }).code ?? "")) {
-      throw new Error("O banco ainda não tem as tabelas do sistema. Implante a API primeiro: ela as cria ao subir (atividade 12).");
+      throw new Error("O banco ainda não tem as tabelas do sistema. Implante a API primeiro: ela as cria ao subir (atividade 15).");
     }
     throw error;
   }
@@ -115,7 +116,7 @@ function explicar(error: unknown): string {
     const campos = (error.errors ?? []).map((e) => `  ${e.field}: ${e.message}`);
     return [error.detail ?? error.message, ...campos].join("\n");
   }
-  return (error as Error).message;
+  return explicarFalha(error);
 }
 
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(import.meta.filename)) {
