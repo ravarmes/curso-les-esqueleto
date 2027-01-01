@@ -23,8 +23,8 @@ O livro como título: o que ele é, e não o volume na estante. Contexto: Acervo
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF01` Catalogar obra | Administrador | Registrar uma obra no acervo, com título, autores, assunto e, se houver, o ISBN. | RN-01, RN-02 | RNF01 |
-| `RF02` Consultar obra | Usuário | Ver os dados de uma obra do acervo. | — | — |
+| `RF01` Incluir Obra | Administrador | Registrar uma obra no acervo, com título, autores, assunto e, se houver, o ISBN. | RN-01, RN-02 | RNF01 |
+| `RF02` Visualizar Obra | Usuário | Ver os dados de uma obra do acervo. | — | — |
 
 **Campos de Obra**
 

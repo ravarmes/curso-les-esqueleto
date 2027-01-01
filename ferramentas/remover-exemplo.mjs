@@ -111,7 +111,7 @@ function recusarSeAlguemUsa() {
   const usam = arquivos(["packages/modules", "apps"], /\.tsx?$/).filter(
     (caminho) =>
       !DO_EXEMPLO.some((doExemplo) => caminho === doExemplo || caminho.startsWith(`${doExemplo}/`)) &&
-      /@projeto\/module-acervo|\b(ObraDto|CatalogarObraRequest)\b|["'][^"']*\/acervo\.ts["']|\/Acervo\.tsx["']/.test(cortarExemplo(ler(caminho), caminho)),
+      /@projeto\/module-acervo|\b(ObraDto|IncluirObraRequest)\b|["'][^"']*\/acervo\.ts["']|\/Acervo\.tsx["']/.test(cortarExemplo(ler(caminho), caminho)),
   );
   if (usam.length > 0) {
     throw new ErroDeUso(`O exemplo ainda é usado em:\n${usam.map((c) => `  ${c}`).join("\n")}\nTire esse uso e rode de novo. Nada foi alterado.`);

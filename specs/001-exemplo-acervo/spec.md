@@ -8,7 +8,7 @@
 
 ## Casos de uso
 
-### UC01 · Catalogar obra
+### UC01 · Incluir Obra
 
 **Situação**: Implementada  
 **Ator**: Administrador  
@@ -48,7 +48,7 @@
 - **[1.3]** **Dada** uma obra que já está no acervo com um ISBN, **quando** o administrador cataloga outra com o mesmo ISBN, com ou sem hífens, **então** o sistema recusa e avisa que o ISBN já está cadastrado; duas obras sem ISBN são aceitas (`RN-02`; fluxo 3a).
 - **[1.4]** **Dada** uma pessoa que entrou com o papel Usuário, **quando** ela tenta catalogar uma obra, **então** o sistema recusa, e a tentativa fica na auditoria (fluxo 1a).
 
-### UC02 · Consultar obra
+### UC02 · Visualizar Obra
 
 **Situação**: Implementada  
 **Ator**: Usuário (secundário: Administrador)  

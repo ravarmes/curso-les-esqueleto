@@ -118,7 +118,7 @@
         "requirements": [
           {
             "id": "RF01",
-            "name": "Catalogar obra",
+            "name": "Incluir Obra",
             "actor": "Administrador",
             "purpose": "Registrar uma obra no acervo, com título, autores, assunto e, se houver, o ISBN.",
             "subConcept": "Obra",
@@ -135,7 +135,7 @@
           },
           {
             "id": "RF02",
-            "name": "Consultar obra",
+            "name": "Visualizar Obra",
             "actor": "Usuário",
             "purpose": "Ver os dados de uma obra do acervo.",
             "subConcept": "Obra",
@@ -180,7 +180,7 @@
     {
       "id": "DCU01",
       "code": "UC01",
-      "name": "Catalogar obra",
+      "name": "Incluir Obra",
       "summary": "O administrador registra uma obra no acervo, para que ela possa ser consultada.",
       "primaryActor": "Administrador",
       "actors": [
@@ -294,7 +294,7 @@
     {
       "id": "DCU02",
       "code": "UC02",
-      "name": "Consultar obra",
+      "name": "Visualizar Obra",
       "summary": "Quem entrou no sistema vê os dados de uma obra do acervo.",
       "primaryActor": "Usuário",
       "secondaryActor": "Administrador",
@@ -383,7 +383,7 @@
         "y": 95,
         "width": 180,
         "height": 70,
-        "label": "Catalogar obra",
+        "label": "Incluir Obra",
         "linkedEntityId": "DCU01"
       },
       {
@@ -393,7 +393,7 @@
         "y": 275,
         "width": 180,
         "height": 70,
-        "label": "Consultar obra",
+        "label": "Visualizar Obra",
         "linkedEntityId": "DCU02"
       }
     ],

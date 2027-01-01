@@ -6,7 +6,7 @@
 
 ## Elaborar
 
-**A branch.** Está na `main`, sem nada fora de um commit? Rode `git pull`, se há remoto, e `git switch -c uc01-emprestar-exemplar`, com o número e o nome do
+**A branch.** Está na `main`, sem nada fora de um commit? Rode `git pull`, se há remoto, e `git switch -c uc01-incluir-emprestimo`, com o número e o nome do
 caso de uso. Está na branch de outra fatia? Pare e diga: ela termina antes, na atividade 14.
 
 **Parada 1: as perguntas.** Não escreva nada ainda. Procure o que falta no caso de uso, nesta ordem:

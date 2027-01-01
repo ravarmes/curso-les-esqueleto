@@ -1,15 +1,15 @@
-// Caso de uso acervo.consultar-obra (spec 001, UC02).
+// Caso de uso acervo.visualizar-obra (spec 001, UC02).
 import { ProblemError, type UseCase } from "@projeto/core";
 import type { ObraProps } from "../../dominio/obra.ts";
 import { ACERVO_SCOPE, type ObraRepositoryFactory } from "../compartilhado.ts";
 
-export interface ConsultarObraQuery {
+export interface VisualizarObraQuery {
   readonly obraId: string;
 }
 
-export function criarConsultarObraHandler(repositoryFor: ObraRepositoryFactory): UseCase<ConsultarObraQuery, ObraProps> {
+export function criarVisualizarObraHandler(repositoryFor: ObraRepositoryFactory): UseCase<VisualizarObraQuery, ObraProps> {
   return {
-    name: "acervo.consultar-obra",
+    name: "acervo.visualizar-obra",
     scope: ACERVO_SCOPE,
     readOnly: true,
     allowedRoles: ["administrador", "usuario"],

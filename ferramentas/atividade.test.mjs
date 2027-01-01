@@ -42,8 +42,8 @@ const pronto = () => ({
     functionalCategories: [{
       id: "k", name: "Processos", conceptFields: { Empréstimo: [{ id: "f", name: "Aluno", type: "text" }], Exemplar: [{ id: "g", name: "Código", type: "text" }] },
       requirements: [
-        { id: "RF01", name: "Emprestar exemplar", actor: "Bibliotecária", subConcept: "Empréstimo" },
-        { id: "RF02", name: "Incluir exemplar", actor: "Bibliotecária", subConcept: "Exemplar" },
+        { id: "RF01", name: "Incluir Empréstimo", actor: "Bibliotecária", subConcept: "Empréstimo" },
+        { id: "RF02", name: "Incluir Exemplar", actor: "Bibliotecária", subConcept: "Exemplar" },
       ],
     }],
     businessRules: [{ id: "RN-01", statement: "No máximo 3.", source: "A confirmar: são três?" }],
@@ -60,10 +60,10 @@ const pronto = () => ({
   domainModel: { contexts: [{ id: "x", name: "Circulação" }], relations: [], glossary: [{ id: "g", term: "Exemplar" }] },
   resources: [{ id: "r", name: "Ana" }],
   scheduleTasks: [
-    { id: "t2", name: "Incluir exemplar", linkedRequirementIds: ["RF02"], assignedResourceIds: ["r"], startDate: "2027-03-01" },
-    { id: "t1", name: "Emprestar exemplar", linkedRequirementIds: ["RF01"], assignedResourceIds: ["r"], startDate: "2027-03-08" },
+    { id: "t2", name: "Incluir Exemplar", linkedRequirementIds: ["RF02"], assignedResourceIds: ["r"], startDate: "2027-03-01" },
+    { id: "t1", name: "Incluir Empréstimo", linkedRequirementIds: ["RF01"], assignedResourceIds: ["r"], startDate: "2027-03-08" },
   ],
-  useCases: [caso(1, "Emprestar exemplar"), caso(2, "Incluir exemplar")],
+  useCases: [caso(1, "Incluir Empréstimo"), caso(2, "Incluir Exemplar")],
   classDiagram: { nodes: [{ id: "m1", type: "uml_class", label: "Exemplar", context: "Circulação", category: "aggregate root" }], edges: [] },
 });
 const mudar = (projeto, mudanca) => (mudanca(projeto), projeto);
@@ -104,8 +104,8 @@ describe("a situação de cada atividade", () => {
     ["05", (p) => delete p.domainConcepts[1].context, "1 conceito sem contexto: Exemplar"],
     ["05", (p) => p.domainModel.contexts.push({ id: "y", name: "Acervo" }), "as ligações entre os contextos"],
     ["06", (p) => p.scheduleTasks.pop(), "1 requisito sem tarefa: RF01"],
-    ["06", (p) => (p.scheduleTasks[0].assignedResourceIds = []), "1 tarefa sem ninguém: Incluir exemplar"],
-    ["07", (p) => p.useCases.pop(), "Circulação, 1 requisito sem caso de uso: RF02 Incluir exemplar"],
+    ["06", (p) => (p.scheduleTasks[0].assignedResourceIds = []), "1 tarefa sem ninguém: Incluir Exemplar"],
+    ["07", (p) => p.useCases.pop(), "Circulação, 1 requisito sem caso de uso: RF02 Incluir Exemplar"],
     ["07", (p) => (p.useCases[1].acceptanceCriteria = []), "1 caso de uso sem critério: UC02"],
     ["08", (p) => delete p.classDiagram.nodes[0].category, "1 classe sem categoria: Exemplar"],
     ["08", (p) => (p.classDiagram.nodes[0].category = "entity"), "1 entidade sem raiz: Exemplar"],
@@ -143,7 +143,7 @@ describe("a situação de cada atividade", () => {
 
   test("06: no projeto antigo, o número no nome da tarefa também conta; e o requisito que nenhum caso de uso cita falta na 07", () => {
     const projeto = mudar(pronto(), (p) => {
-      p.scheduleTasks[0] = { id: "t2", name: "[RF02] - Incluir exemplar", assignedResourceIds: ["r"], startDate: "2027-03-01" };
+      p.scheduleTasks[0] = { id: "t2", name: "[RF02] - Incluir Exemplar", assignedResourceIds: ["r"], startDate: "2027-03-01" };
       // O que o requisito guarda do caso de uso pode ter ficado para trás: vale o que o caso de uso diz
       p.requirementsDoc.functionalCategories[0].requirements[1].linkedUseCaseIds = ["DCU01"];
       p.useCases.pop();
@@ -248,10 +248,10 @@ describe("a situação de cada atividade", () => {
   });
 });
 
-const PLANO = "# Plano\n\n## UC02 · Incluir exemplar\n";
+const PLANO = "# Plano\n\n## UC02 · Incluir Exemplar\n";
 const TAREFAS = `# Tarefas
 
-## UC02 · Incluir exemplar
+## UC02 · Incluir Exemplar
 
 ### Atividade 12: o código, com o teste antes
 
@@ -292,8 +292,8 @@ describe("as fatias", () => {
   test("a próxima é a primeira do cronograma, e a que começou vem antes dela", () => {
     const raiz = raizComFatias();
     expect(lerAtividades(raiz).agora).toMatchObject({ atividade: "11", caso: "UC02", frase: "Elabore a atividade 11 do UC02" });
-    escrever(raiz, "specs/001-circulacao/plan.md", PLANO.replace("UC02 · Incluir", "UC01 · Emprestar"));
-    escrever(raiz, "specs/001-circulacao/tasks.md", TAREFAS.replace("UC02 · Incluir", "UC01 · Emprestar"));
+    escrever(raiz, "specs/001-circulacao/plan.md", PLANO.replace("UC02 · Incluir Exemplar", "UC01 · Incluir Empréstimo"));
+    escrever(raiz, "specs/001-circulacao/tasks.md", TAREFAS.replace("UC02 · Incluir Exemplar", "UC01 · Incluir Empréstimo"));
     expect(lerAtividades(raiz).agora.frase).toBe("Elabore a atividade 12 do UC01");
     // Uma pendência das primeiras não tira a equipe da fatia que ela já começou: a tabela continua a mostrá-la
     const atrasado = mudar(JSON.parse(readFileSync(join(raiz, JSON_DO_CASE), "utf8")), (p) => Object.assign(p, { endDate: "2027-03-01", scheduleTasks: p.scheduleTasks.map((t) => ({ ...t, endDate: "2027-03-20" })) }));
@@ -347,12 +347,12 @@ describe("as fatias", () => {
     escrever(raiz, "contracts/db/migrations/0002_circulacao.sql", "");
     const lidas = lerAtividades(raiz);
     const texto = escreverUma(lidas, prepararAtividade(lidas, "12", "UC02"), raiz);
-    expect(texto).toContain("Atividade 12 · Implementar a fatia com TDD: UC02 Incluir exemplar, do contexto Circulação\n");
+    expect(texto).toContain("Atividade 12 · Implementar a fatia com TDD: UC02 Incluir Exemplar, do contexto Circulação\n");
     expect(texto).toContain("Branch: uc02-incluir-exemplar   Fatia: circulacao/incluir-exemplar   Nos testes: spec 001\n");
     expect(texto).toContain("Situação: 1 de 2 tarefas feitas; a próxima é a T002\n");
     expect(texto).toContain("Leia: specs/001-circulacao/spec.md, specs/001-circulacao/plan.md, specs/001-circulacao/tasks.md, contracts/openapi/paths/circulacao.yaml, contracts/db/migrations/0002_circulacao.sql, docs/nucleo.md\n");
     expect(texto).toContain("Roteiro: docs/agente/12-implementar-a-fatia.md");
-    expect(escreverTodas(lidas)).toMatch(/UC02 Incluir exemplar\s+\[x\]\s+1\/2\s+0\/1\s+\[ \]\n\s+UC01 Emprestar exemplar\s+\[ \]/);
+    expect(escreverTodas(lidas)).toMatch(/UC02 Incluir Exemplar\s+\[x\]\s+1\/2\s+0\/1\s+\[ \]\n\s+UC01 Incluir Empréstimo\s+\[ \]/);
   });
 });
 

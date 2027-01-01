@@ -103,10 +103,10 @@ Os três primeiros dizem tudo o que você precisa do IACASE. Os PDF, PNG e HTML 
 
 ## Nomes
 
-- **Negócio em português**, sem acento nem cedilha, igual no contrato, no código e no banco: `Emprestimo`, `emprestarExemplar`,
+- **Negócio em português**, sem acento nem cedilha, igual no contrato, no código e no banco: `Emprestimo`, `incluirEmprestimo`,
   `/problems/multa-pendente`.
 - **Padrão e infraestrutura técnica em inglês**: `ExemplarRepository`, `CirculacaoFacade`, `EmprestimoDto`, `Mediator`.
-- Pasta, arquivo e caso de uso em kebab-case (`emprestar-exemplar`); tabela e coluna em snake_case.
+- Pasta, arquivo e caso de uso em kebab-case (`incluir-emprestimo`); tabela e coluna em snake_case.
 - Estado em kebab-case, igual no código, no contrato e no banco: "Recebido em parte", no modelo, é `recebido-em-parte`.
 - Coluna que só serve ao banco, como `criado_em`, não entra no diagrama de classes. A `versao`, que detecta duas
   gravações ao mesmo tempo, é opcional nele. No código, ela vai nos dados da raiz, e o repositório a confere ao gravar.

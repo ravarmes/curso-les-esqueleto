@@ -1,9 +1,9 @@
 # Acervo: o módulo de exemplo (spec 001, role mod_acervo, schema acervo).
 obras:
   post:
-    operationId: catalogarObra
+    operationId: incluirObra
     tags: [acervo]
-    summary: Cadastra uma obra no acervo
+    summary: Inclui uma obra no acervo
     description: |
       Restrito ao `administrador`. Guarda o ISBN sem espaços nem hífens, confere o dígito verificador e recusa o
       repetido (`/problems/isbn-ja-cadastrado`). Registra `obra.catalogada` na auditoria.
@@ -18,7 +18,7 @@ obras:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/CatalogarObraRequest
+            $ref: ../components/schemas.yaml#/IncluirObraRequest
     responses:
       '201':
         description: Obra cadastrada.
@@ -46,9 +46,9 @@ obra:
   parameters:
     - $ref: ../components/common.yaml#/parameters/ObraId
   get:
-    operationId: consultarObra
+    operationId: visualizarObra
     tags: [acervo]
-    summary: Consulta uma obra pelo id
+    summary: Visualiza uma obra pelo id
     security:
       - cookieAuth: []
       - bearerAuth: []

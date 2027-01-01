@@ -10,11 +10,11 @@
 - **Do sistema todo**: `RNF02`. As duas rotas ficam fora da lista de rotas públicas, e o teste de `apps/api-node/src/app.e2e.test.ts` chama cada uma
   sem login e espera `401`.
 
-## UC01 · Catalogar obra
+## UC01 · Incluir Obra
 
 ### Contrato
 
-- `catalogarObra`, `POST /api/v1/acervo/obras`, só do administrador
+- `incluirObra`, `POST /api/v1/acervo/obras`, só do administrador
 - grava em `acervo.obras`
 
 ### Estrutura
@@ -38,11 +38,11 @@
 
 **Valores-limite**: título com 200 e 201 caracteres; 0, 20 e 21 autores; ISBN com 12, 13 e 14 dígitos; ISBN-10 terminado em `x`.
 
-## UC02 · Consultar obra
+## UC02 · Visualizar Obra
 
 ### Contrato
 
-- `consultarObra`, `GET /api/v1/acervo/obras/{obraId}`, dos dois papéis
+- `visualizarObra`, `GET /api/v1/acervo/obras/{obraId}`, dos dois papéis
 - lê `acervo.obras`
 
 ### Estrutura

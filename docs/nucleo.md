@@ -53,9 +53,9 @@ repetição sem fazer o trabalho duas vezes.
 Um caso de uso que pergunta a outro módulo fica assim:
 
 ```ts
-export function criarReservarSalaHandler(salas: SalasFacade, repositorio: ReservaRepositoryFactory): UseCase<ReservarSalaCommand, ReservaDto, ResumoDaSala> {
+export function criarIncluirReservaHandler(salas: SalasFacade, repositorio: ReservaRepositoryFactory): UseCase<IncluirReservaCommand, ReservaDto, ResumoDaSala> {
   return {
-    name: "reservas.reservar-sala",
+    name: "reservas.incluir-reserva",
     scope: RESERVAS_SCOPE,
     allowedRoles: ["professor"],
     // Antes da transação. O que volta daqui chega ao handle em `prepared`.

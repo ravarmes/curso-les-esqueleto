@@ -44,7 +44,7 @@ const daPessoa = () => ({
 const categoriasDaPessoa = () => [
   {
     name: "Processos de Negócio",
-    requirements: [{ name: "Emprestar exemplar", actor: "Bibliotecária", purpose: "Registrar a saída de um exemplar, com a data prevista de devolução.", subConcept: "Empréstimo" }],
+    requirements: [{ name: "Incluir Empréstimo", actor: "Bibliotecária", purpose: "Registrar a saída de um exemplar, com a data prevista de devolução.", subConcept: "Empréstimo" }],
     conceptFields: {
       "Empréstimo": [
         { name: "Matrícula do aluno", type: "text", required: true },
@@ -172,11 +172,11 @@ describe("o que ele completa", () => {
     const projeto = rascunho();
     projeto.useCases = [];
     completarRascunho(projeto);
-    projeto.scheduleTasks = [{ id: "01", name: "Circulação · Emprestar exemplar", linkedRequirementIds: ["RF01"] }];
+    projeto.scheduleTasks = [{ id: "01", name: "Circulação · Incluir Empréstimo", linkedRequirementIds: ["RF01"] }];
     const [processos] = projeto.requirementsDoc.functionalCategories;
-    processos.requirements.unshift({ name: "Renovar empréstimo", actor: "Bibliotecária", purpose: "Dar mais prazo.", subConcept: "emprestimo" });
+    processos.requirements.unshift({ name: "Renovar Empréstimo", actor: "Bibliotecária", purpose: "Dar mais prazo.", subConcept: "emprestimo" });
     expect(errosDe(projeto)).toEqual([]);
-    expect(processos.requirements.map((r) => [r.id, r.name])).toEqual([["RF01", "Renovar empréstimo"], ["RF02", "Emprestar exemplar"]]);
+    expect(processos.requirements.map((r) => [r.id, r.name])).toEqual([["RF01", "Renovar Empréstimo"], ["RF02", "Incluir Empréstimo"]]);
     expect(projeto.scheduleTasks[0].linkedRequirementIds).toEqual(["RF02"]);
     expect(processos.requirements[0].subConcept).toBe("Empréstimo");
   });
@@ -187,7 +187,7 @@ describe("o que ele completa", () => {
       p.systemDescription = { text: "", questions: [{ id: "p", question: "O RF01 vale para professor? E o RF010?", answer: "Só o RF01." }] };
       Object.assign(p.requirementsDoc, { generalVision: "Começa pelo RF01." });
       p.requirementsDoc.businessRules[0].source = "A confirmar: veio do RF01";
-      p.requirementsDoc.functionalCategories[0].requirements.unshift({ name: "Renovar empréstimo", actor: "Bibliotecária", purpose: "Dar mais prazo.", subConcept: "Empréstimo" });
+      p.requirementsDoc.functionalCategories[0].requirements.unshift({ name: "Renovar Empréstimo", actor: "Bibliotecária", purpose: "Dar mais prazo.", subConcept: "Empréstimo" });
     });
     expect(errosDe(projeto)).toEqual([]);
     expect(projeto.systemDescription.questions[0]).toMatchObject({ question: "O RF02 vale para professor? E o RF010?", answer: "Só o RF02." });
@@ -197,7 +197,7 @@ describe("o que ele completa", () => {
   test("apagar todos os casos de uso não solta os números dos requisitos", () => {
     const projeto = pronto((p) => {
       Object.assign(p, { useCases: [], lastUseCaseNumber: 1 });
-      p.requirementsDoc.functionalCategories[0].requirements.unshift({ name: "Renovar empréstimo", actor: "Bibliotecária", purpose: "Dar mais prazo.", subConcept: "Empréstimo" });
+      p.requirementsDoc.functionalCategories[0].requirements.unshift({ name: "Renovar Empréstimo", actor: "Bibliotecária", purpose: "Dar mais prazo.", subConcept: "Empréstimo" });
     });
     expect(errosDe(projeto)).toEqual([]);
     expect(projeto.requirementsDoc.functionalCategories.map((c) => c.requirements.map((r) => r.id))).toEqual([["RF03", "RF01"], ["RF02"]]);
@@ -206,7 +206,7 @@ describe("o que ele completa", () => {
   test("com casos de uso, o número do requisito não muda mais, e o novo recebe o próximo que ninguém teve", () => {
     const projeto = pronto((p) => {
       p.lastRequirementNumber = 5;
-      p.requirementsDoc.functionalCategories[0].requirements.unshift({ name: "Renovar empréstimo", actor: "Bibliotecária", purpose: "Dar mais prazo.", subConcept: "Empréstimo" });
+      p.requirementsDoc.functionalCategories[0].requirements.unshift({ name: "Renovar Empréstimo", actor: "Bibliotecária", purpose: "Dar mais prazo.", subConcept: "Empréstimo" });
     });
     expect(errosDe(projeto)).toEqual([]);
     expect(projeto.requirementsDoc.functionalCategories.map((c) => c.requirements.map((r) => r.id))).toEqual([["RF06", "RF01"], ["RF02"]]);
@@ -302,12 +302,12 @@ describe("o que é da pessoa não some nem muda de dono", () => {
   test("o projeto antigo guarda o requisito no nome da tarefa e num campo só, e os dois acompanham o número", () => {
     const projeto = pronto((p) => {
       p.useCases = [];
-      p.scheduleTasks = [{ id: "01", name: "[RF01] - Emprestar exemplar", linkedRequirementId: "RF01" }];
+      p.scheduleTasks = [{ id: "01", name: "[RF01] - Incluir Empréstimo", linkedRequirementId: "RF01" }];
       const [categoria] = p.requirementsDoc.functionalCategories;
-      categoria.requirements.unshift({ name: "Devolver exemplar", actor: "Bibliotecária", purpose: "Receber de volta.", subConcept: "Empréstimo" });
+      categoria.requirements.unshift({ name: "Incluir Devolução", actor: "Bibliotecária", purpose: "Receber de volta.", subConcept: "Empréstimo" });
     });
     expect(errosDe(projeto)).toEqual([]);
-    expect(projeto.scheduleTasks[0]).toMatchObject({ name: "[RF02] - Emprestar exemplar", linkedRequirementId: "RF02" });
+    expect(projeto.scheduleTasks[0]).toMatchObject({ name: "[RF02] - Incluir Empréstimo", linkedRequirementId: "RF02" });
   });
 
   test("a categoria com outra grafia ainda é a raiz do agregado", () => {
@@ -321,20 +321,20 @@ describe("o que ele recusa, com o lugar e o que se aceita", () => {
     ["regra que não existe", (p) => (p.useCases[0].acceptanceCriteria[0].rules = "RN-09"), /Critério \[1\.1\]: cita a RN-09/],
     ["atributo sem tipo", (p) => (p.classDiagram.nodes[0].attributes = [{ name: "dataPrevista" }]), /atributo "dataPrevista": falta "type"/],
     ["método sem nome", (p) => (p.classDiagram.nodes[0].methods = [{ returnType: "void" }]), /método: falta "name"/],
-    ["contexto que não existe", (p) => (p.useCases[0].context = "Balcão"), /UC01 \(Emprestar exemplar\): o contexto "Balcão" não está/],
+    ["contexto que não existe", (p) => (p.useCases[0].context = "Balcão"), /UC01 \(Incluir Empréstimo\): o contexto "Balcão" não está/],
     ["ligação para quem não está no mapa", (p) => (p.domainModel.relations[0].supplierId = "Catálogo"), /não há contexto nem sistema externo com esse nome/],
     ["desvio de um passo que o fluxo não tem", (p) => (p.useCases[0].alternativeFlows[0].refStepNumber = 7), /"refStepNumber" é 7, e o fluxo principal tem 3 passos/],
-    ["requisito sem conceito", (p) => (p.requirementsDoc.functionalCategories[0].requirements[0].subConcept = "Locação"), /RF01 \(Emprestar exemplar\): "subConcept" é "Locação"/],
+    ["requisito sem conceito", (p) => (p.requirementsDoc.functionalCategories[0].requirements[0].subConcept = "Locação"), /RF01 \(Incluir Empréstimo\): "subConcept" é "Locação"/],
     ["número de regra repetido", (p) => p.requirementsDoc.businessRules.push({ id: "RN-2", statement: "Outra." }), /o número RN-02 aparece duas vezes/],
     ["atributo no modelo conceitual", (p) => (p.conceptualModel.nodes[0].attributes = ["id: String"]), /Classe "Exemplar" do modelo conceitual: ali só vão o nome e as linhas/],
     ["linha do modelo conceitual para uma classe que só está no outro desenho", (p) => (p.conceptualModel.edges[0].targetNodeId = "Aluno"), /do modelo conceitual: "targetNodeId" aponta para "Aluno", e não há classe com esse nome/],
     ["classe com acento", (p) => (p.classDiagram.nodes[1].label = "Empréstimo"), /Classe "Empréstimo": o nome não pode ter acento/],
-    ["dois requisitos com o nome do caso de uso", (p) => p.requirementsDoc.functionalCategories[1].requirements.push({ name: "Emprestar exemplar", actor: "Bibliotecária", purpose: "Ver os do dia." }), /há 2 requisitos com esse nome \(RF01 e RF03\)/],
+    ["dois requisitos com o nome do caso de uso", (p) => p.requirementsDoc.functionalCategories[1].requirements.push({ name: "Incluir Empréstimo", actor: "Bibliotecária", purpose: "Ver os do dia." }), /há 2 requisitos com esse nome \(RF01 e RF03\)/],
     ["dois conceitos com o mesmo nome", (p) => p.domainConcepts.push({ name: "empréstimo", category: "Processo" }), /Há dois conceitos chamados "empréstimo"/],
     ["dois passos com o mesmo número", (p) => (p.useCases[0].mainFlow = [{ stepNumber: 1, action: "Um." }, { stepNumber: 2, action: "Dois." }, { stepNumber: 2, action: "Novo." }]), /há dois passos com o número 2/],
     ["texto onde vai um item", (p) => p.domainConcepts.push("Multa"), /"domainConcepts" de "Biblioteca" tem "Multa" onde vai um item com campos/],
-    ["texto onde vai uma lista", (p) => (p.useCases[0].mainFlow = "Emprestar."), /"mainFlow" de "Emprestar exemplar" precisa ser uma lista/],
-    ["vazio no meio dos passos", (p) => p.useCases[0].mainFlow.push(null), /"mainFlow" de "Emprestar exemplar" tem null/],
+    ["texto onde vai uma lista", (p) => (p.useCases[0].mainFlow = "Emprestar."), /"mainFlow" de "Incluir Empréstimo" precisa ser uma lista/],
+    ["vazio no meio dos passos", (p) => p.useCases[0].mainFlow.push(null), /"mainFlow" de "Incluir Empréstimo" tem null/],
     ["texto nas predecessoras", (p) => (p.scheduleTasks = [{ name: "Contratos", predecessors: "Outra" }]), /"predecessors" de "Contratos" precisa ser uma lista/],
     ["atributo que não se entende", (p) => p.classDiagram.nodes[0].attributes.push("data prevista"), /não entendi o atributo "data prevista"/],
   ])("%s", (_, estragar, mensagem) => {
@@ -413,7 +413,7 @@ describe("o arquivo em docs/case/", () => {
 
     const depois = mudar(structuredClone(antes), (p) => {
       p.requirementsDoc.functionalCategories[1].requirements.pop();
-      p.requirementsDoc.functionalCategories[0].requirements.push({ name: "Renovar empréstimo", actor: "Bibliotecária", purpose: "Dar mais prazo.", subConcept: "Empréstimo" });
+      p.requirementsDoc.functionalCategories[0].requirements.push({ name: "Renovar Empréstimo", actor: "Bibliotecária", purpose: "Dar mais prazo.", subConcept: "Empréstimo" });
       p.useCases = [];
     });
     const raiz = raizCom({ [ARQUIVO]: depois });

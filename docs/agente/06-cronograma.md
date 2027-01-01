@@ -8,7 +8,7 @@
 É dela: só a equipe sabe quem pode, quanto e quando. Diga o caminho:
 
 1. dizer para quando o sistema é, no projeto, e quantas horas por semana cada pessoa trabalha nele, em *Recursos & Custo/Hora*;
-2. **Gerar Tarefas de Documentação** e **Gerar Tarefas por Requisitos**: uma por fatia, e cada operação é uma fatia (*Emprestar exemplar*, *Consultar obras*);
+2. **Gerar Tarefas de Documentação** e **Gerar Tarefas por Requisitos**: uma por fatia, e cada operação é uma fatia (*Incluir Empréstimo*, *Visualizar Obra*);
 3. dizer quem faz cada uma e em quantas horas, na própria tabela, e ver no *Relatório de Alocação de Recursos* se as horas de cada um cabem até a data. Não coube?
    Cortar agora, com o cliente: a tarefa sai, e o requisito fica marcado com **Fica para depois**;
 4. pôr na frente o processo que é o coração do sistema e, depois, os que têm mais regras. O cadastro que eles usam pode vir depois: até lá, registros de teste.
