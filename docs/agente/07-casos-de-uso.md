@@ -32,7 +32,7 @@ escreveu fica como está, e os seus seguem o jeito dele. O que o botão do IACAS
 
 ```json
 {
-  "name": "Incluir Empréstimo", "context": "Circulação", "summary": "Registrar a saída de um exemplar para o aluno.",
+  "name": "Inserir Empréstimo", "context": "Circulação", "summary": "Registrar a saída de um exemplar para o aluno.",
   "primaryActor": "Bibliotecária", "secondaryActor": "Aluno",
   "preConditions": ["O aluno tem matrícula ativa."], "postConditions": ["O exemplar está emprestado, com a data prevista."],
   "mainFlow": ["A bibliotecária informa o aluno e o exemplar.", "O sistema confere os empréstimos ativos do aluno (RN-02).", "O sistema registra o empréstimo e mostra a data prevista."],

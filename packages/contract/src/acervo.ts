@@ -12,7 +12,7 @@ export const ObraSchema = z.object({
 });
 export type ObraDto = z.infer<typeof ObraSchema>;
 
-export const IncluirObraRequestSchema = z
+export const InserirObraRequestSchema = z
   .object({
     titulo: z.string().trim().min(1, "título é obrigatório").max(200, "título tem no máximo 200 caracteres"),
     autores: z
@@ -23,6 +23,6 @@ export const IncluirObraRequestSchema = z
     isbn: z.string().trim().min(10, "ISBN inválido").max(20, "ISBN inválido").nullable().optional(),
   })
   .strict();
-export type IncluirObraRequest = z.infer<typeof IncluirObraRequestSchema>;
+export type InserirObraRequest = z.infer<typeof InserirObraRequestSchema>;
 
 export const ObraIdParamsSchema = z.object({ obraId: IdSchema }).strict();

@@ -46,7 +46,7 @@ await comando(async (args) => {
   const linha = (comandoDoSpecKit, exemplo, frase) => `  ${`${agente.prefixo}${comandoDoSpecKit} ${exemplo}`.padEnd(42)}${frase}`;
   console.log(`
 Pronto para o ${agente.nome}. Estes comandos seguem os mesmos roteiros das frases do chat; use o que preferir:
-${linha("specify", "UC01 Incluir Empréstimo", "as perguntas da atividade 11")}
+${linha("specify", "UC01 Inserir Empréstimo", "as perguntas da atividade 11")}
 ${linha("plan", "UC01", "o contrato e o plano da atividade 11")}
 ${linha("tasks", "UC01", "as tarefas da atividade 11")}
 ${linha("implement", "T002", "uma tarefa da atividade 12 ou da 13")}

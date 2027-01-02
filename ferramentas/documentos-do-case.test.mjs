@@ -19,7 +19,7 @@ const trecho = (nome) => `<!-- [specs:${nome}:inicio] -->\n<!-- [specs:${nome}:f
 const AGENTS = `# AGENTS.md\n\n## Visão do sistema\n\n${trecho("visao")}\n## Módulos\n\n${trecho("modulos")}\n## Glossário\n\n${trecho("glossario")}\n## Regras\n\nAs nossas.\n`;
 
 const casoDeUso = (extra = {}) => ({
-  id: "DCU03", code: "UC03", name: "Incluir Empréstimo", summary: "", primaryActor: "Bibliotecária", context: "Circulação",
+  id: "DCU03", code: "UC03", name: "Inserir Empréstimo", summary: "", primaryActor: "Bibliotecária", context: "Circulação",
   mainFlow: [{ stepNumber: 1, action: "O sistema grava." }], alternativeFlows: [], linkedRequirementIds: ["RF13"],
   acceptanceCriteria: [{ number: 1, origin: "main", given: "um aluno", when: "empresta", then: "grava", rules: "RN-01" }],
   ...extra,
@@ -39,7 +39,7 @@ const completo = () => ({
       {
         id: "k1", name: "Processos", description: "O que acontece no balcão.",
         conceptFields: { Empréstimo: [{ id: "f1", name: "Situação", type: "select", required: true, readOnly: true, options: "Ativo, Devolvido" }, { id: "f2", name: "Observação", type: "textarea", required: false, readOnly: false, options: "Era, Lista" }] },
-        requirements: [{ id: "RF13", name: "Incluir Empréstimo", actor: "Bibliotecária", purpose: "Registrar a saída.", subConcept: "Empréstimo", businessRuleIds: ["RN-01"], supplementaryIds: ["RNF01"] }],
+        requirements: [{ id: "RF13", name: "Inserir Empréstimo", actor: "Bibliotecária", purpose: "Registrar a saída.", subConcept: "Empréstimo", businessRuleIds: ["RN-01"], supplementaryIds: ["RNF01"] }],
       },
       {
         id: "k2", name: "Relatórios", description: "",
@@ -133,7 +133,7 @@ describe("o que cada documento diz", () => {
     expect(texto).toMatch(/^# Requisitos: Biblioteca\n\n<!-- Gerado pelo comando npm run specs, a partir de docs\/case\/BIB-Projeto\.json\.\n {5}Não edite: /);
     expect(texto).toContain("## 1. Visão geral\n\nEmprestar e devolver exemplares.\n\n**Cliente**: A biblioteca da universidade.\n\n**Quem usa**: Alunos e bibliotecária.");
     expect(texto).toContain("### Processos\n\nO que acontece no balcão.\n\n#### Empréstimo\n\nDa saída até a devolução. Contexto: Circulação.");
-    expect(texto).toContain("| `RF13` Incluir Empréstimo | Bibliotecária | Registrar a saída. | RN-01 | RNF01 |");
+    expect(texto).toContain("| `RF13` Inserir Empréstimo | Bibliotecária | Registrar a saída. | RN-01 | RNF01 |");
     expect(texto).toContain("**Campos de Empréstimo**\n\n| Campo | Tipo | Uso | Observação |\n|---|---|---|---|\n| Situação | lista, uma opção | obrigatório, só leitura | Opções: Ativo, Devolvido. |\n| Observação | texto longo | opcional | — |");
     // A observação já foi uma lista: as opções que o IACASE ainda guarda, e não mostra, ficam de fora.
     // O relatório tem os campos pela reportKey, e o que o IACASE guarda na coluna é um exemplo, e não uma opção.
@@ -387,7 +387,7 @@ describe("o que ainda falta no IACASE", () => {
     expect(dominio).toContain("*Falta no VargasCode IACASE: o que possui e o que não possui cada contexto (atividade 05).*");
     expect(dominio).toContain("*Falta no VargasCode IACASE: as ligações entre os contextos (atividade 05).*");
     expect(dominio).toContain("*Falta no VargasCode IACASE: os termos da linguagem ubíqua (atividade 05).*");
-    expect(ler(raiz, REQUISITOS)).toContain("| `RF13` Incluir Empréstimo |");
+    expect(ler(raiz, REQUISITOS)).toContain("| `RF13` Inserir Empréstimo |");
     expect(ler(raiz, CLASSES)).toContain("## Classes sem contexto");
     expect(ler(raiz, "AGENTS.md")).toContain("| `circulacao` (Circulação) | Empréstimo | — | — |");
     expect(ler(raiz, "AGENTS.md")).toContain("[completar no VargasCode IACASE: os termos da linguagem ubíqua. Atividade 05.]");

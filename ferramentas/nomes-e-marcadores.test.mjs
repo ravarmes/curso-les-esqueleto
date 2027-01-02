@@ -12,7 +12,7 @@ describe("nomes", () => {
   });
 
   test("recusa e sugere a forma certa", () => {
-    const casos = { "Incluir Empréstimo": "incluir-emprestimo", Empréstimo: "emprestimo", incluirEmprestimo: "incluir-emprestimo", ordem_servico: "ordem-servico", "-pedidos-": "pedidos" };
+    const casos = { "Inserir Empréstimo": "inserir-emprestimo", Empréstimo: "emprestimo", inserirEmprestimo: "inserir-emprestimo", ordem_servico: "ordem-servico", "-pedidos-": "pedidos" };
     for (const [errado, certo] of Object.entries(casos)) {
       expect(validarNome(errado), errado).toMatchObject({ ok: false, sugestao: certo });
     }

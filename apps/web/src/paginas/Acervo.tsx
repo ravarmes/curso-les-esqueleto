@@ -1,18 +1,18 @@
-// A tela do exemplo (spec 001): incluir e visualizar, com cada recusa da API no lugar dela.
+// A tela do exemplo (spec 001): inserir e visualizar, com cada recusa da API no lugar dela.
 import type { ObraDto, Principal } from "@projeto/contract";
 import { type FormEvent, useState } from "react";
-import { incluirObra, visualizarObra } from "../api/acervo.ts";
+import { inserirObra, visualizarObra } from "../api/acervo.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { Campo } from "../componentes/Campo.tsx";
 import { useEnvio } from "../componentes/useEnvio.ts";
 import { dataEHora } from "../datas.ts";
 
 export function Acervo({ principal }: { principal: Principal }) {
-  const [incluida, setIncluida] = useState<ObraDto | null>(null);
+  const [inserida, setInserida] = useState<ObraDto | null>(null);
   const [obra, setObra] = useState<ObraDto | null>(null);
 
-  function aoIncluir(nova: ObraDto) {
-    setIncluida(nova);
+  function aoInserir(nova: ObraDto) {
+    setInserida(nova);
     setObra(nova);
   }
 
@@ -21,14 +21,14 @@ export function Acervo({ principal }: { principal: Principal }) {
       <h1>Acervo</h1>
       <div className="colunas">
         {principal.role === "administrador" ? (
-          <Incluir aoIncluir={aoIncluir} />
+          <Inserir aoInserir={aoInserir} />
         ) : (
-          <p className="cartao">Só o administrador inclui obras. Peça a ele o identificador da obra para vê-la.</p>
+          <p className="cartao">Só o administrador insere obras. Peça a ele o identificador da obra para vê-la.</p>
         )}
         <section className="cartao">
           <h2>Visualizar obra</h2>
-          {/* A chave recomeça a consulta a cada obra incluída, já com o identificador dela no campo. */}
-          <Visualizar key={incluida?.id} obraId={incluida?.id} aoVisualizar={setObra} />
+          {/* A chave recomeça a consulta a cada obra inserida, já com o identificador dela no campo. */}
+          <Visualizar key={inserida?.id} obraId={inserida?.id} aoVisualizar={setObra} />
           {/* Fora do que a chave recomeça: o leitor de tela só anuncia o que entra numa região que já estava na página. */}
           <div role="status">{obra && <Dados obra={obra} />}</div>
         </section>
@@ -37,7 +37,7 @@ export function Acervo({ principal }: { principal: Principal }) {
   );
 }
 
-function Incluir({ aoIncluir }: { aoIncluir: (obra: ObraDto) => void }) {
+function Inserir({ aoInserir }: { aoInserir: (obra: ObraDto) => void }) {
   const { enviando, falha, enviar } = useEnvio(["titulo", "autores", "assunto", "isbn"], { "isbn-ja-cadastrado": "isbn" });
 
   function aoEnviar(evento: FormEvent<HTMLFormElement>) {
@@ -46,8 +46,8 @@ function Incluir({ aoIncluir }: { aoIncluir: (obra: ObraDto) => void }) {
     const dados = new FormData(formulario);
     const texto = (campo: string) => String(dados.get(campo)).trim();
     void enviar(async () => {
-      aoIncluir(
-        await incluirObra({
+      aoInserir(
+        await inserirObra({
           titulo: texto("titulo"),
           autores: texto("autores").split("\n").map((autor) => autor.trim()).filter((autor) => autor !== ""),
           assunto: texto("assunto"),
@@ -60,14 +60,14 @@ function Incluir({ aoIncluir }: { aoIncluir: (obra: ObraDto) => void }) {
 
   return (
     <form className="cartao" onSubmit={aoEnviar} noValidate>
-      <h2>Incluir obra</h2>
+      <h2>Inserir obra</h2>
       <Campo rotulo="Título" name="titulo" erro={falha.campos["titulo"]} />
       <Campo rotulo="Autores" name="autores" linhas={2} dica="Um por linha." erro={falha.campos["autores"]} />
       <Campo rotulo="Assunto" name="assunto" erro={falha.campos["assunto"]} />
       <Campo rotulo="ISBN (opcional)" name="isbn" dica="Com ou sem hífens." erro={falha.campos["isbn"]} />
       <Aviso texto={falha.geral} />
       <button type="submit" disabled={enviando}>
-        {enviando ? "Incluindo…" : "Incluir"}
+        {enviando ? "Inserindo…" : "Inserir"}
       </button>
     </form>
   );
@@ -107,7 +107,7 @@ function Dados({ obra }: { obra: ObraDto }) {
       <dd>{obra.assunto}</dd>
       <dt>ISBN</dt>
       <dd>{obra.isbn ?? "não informado"}</dd>
-      <dt>Incluída em</dt>
+      <dt>Inserida em</dt>
       <dd>{dataEHora(obra.criadoEm)}</dd>
     </dl>
   );

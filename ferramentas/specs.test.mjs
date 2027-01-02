@@ -10,7 +10,7 @@ const criterio = (number, origin, extra = {}) => ({ number, origin, given: "um a
 const casoDeUso = (numero, extra = {}) => ({
   id: `DCU${numero}`,
   code: `UC${numero}`,
-  name: "Incluir Empréstimo",
+  name: "Inserir Empréstimo",
   summary: "Registra a retirada.",
   primaryActor: "Bibliotecária",
   actors: ["Bibliotecária", "Aluno"],
@@ -33,7 +33,7 @@ const projetoDoCase = (useCases, extra = {}) =>
     name: "Biblioteca",
     requirementsDoc: {
       functionalCategories: [
-        { requirements: [{ id: "RF13", nonFunctionalNotes: "RN-01 — aluno com multa não retira exemplar.\nRN-02 — no máximo 3 empréstimos." }, { id: "RF14", nonFunctionalNotes: "RN-01 (enunciado em Incluir Empréstimo)" }] },
+        { requirements: [{ id: "RF13", nonFunctionalNotes: "RN-01 — aluno com multa não retira exemplar.\nRN-02 — no máximo 3 empréstimos." }, { id: "RF14", nonFunctionalNotes: "RN-01 (enunciado em Inserir Empréstimo)" }] },
       ],
     },
     useCases,
@@ -58,13 +58,13 @@ const ler = (raiz, caminho = SPEC) => readFileSync(join(raiz, caminho), "utf8");
 const implementada = (spec) => spec.replace("**Situação**: Especificada", "**Situação**: Implementada");
 
 test("cada contexto vira uma pasta, com o caso de uso inteiro e os critérios com o número do IACASE", () => {
-  const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03"), casoDeUso("07", { name: "Incluir Obra", context: "Acervo" })]) });
+  const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03"), casoDeUso("07", { name: "Inserir Obra", context: "Acervo" })]) });
   const { escritas, avisos } = gerarSpecs(raiz);
   expect(escritas).toEqual([SPEC, "specs/002-acervo/spec.md"]);
   const spec = ler(raiz);
   expect(spec).toContain("# Especificação: Circulação\n");
   expect(spec).toContain("Não edite");
-  expect(spec).toContain("### UC03 · Incluir Empréstimo\n\n**Situação**: Especificada");
+  expect(spec).toContain("### UC03 · Inserir Empréstimo\n\n**Situação**: Especificada");
   expect(spec).toContain("**Ator**: Bibliotecária");
   expect(spec).toContain("**Requisitos**: RF13");
   expect(spec).toContain("1. Para cada exemplar:\n   - 1.1. A bibliotecária lê o código.\n2. O sistema registra o empréstimo.");
@@ -73,7 +73,7 @@ test("cada contexto vira uma pasta, com o caso de uso inteiro e os critérios co
   expect(spec).toContain("- **[3.2]** **Dada** uma multa pendente, **quando** ela empresta, **então** recusa (`RN-01`; fluxo 2a).");
   expect(spec).toContain("- `RN-01`: aluno com multa não retira exemplar.");
   expect(spec).not.toContain("RN-02");
-  expect(lerCriterios(spec)).toMatchObject({ erros: [], casos: [{ numero: 3, titulo: "Incluir Empréstimo", situacao: "Especificada", criterios: [{ id: "3.1" }, { id: "3.2" }] }] });
+  expect(lerCriterios(spec)).toMatchObject({ erros: [], casos: [{ numero: 3, titulo: "Inserir Empréstimo", situacao: "Especificada", criterios: [{ id: "3.1" }, { id: "3.2" }] }] });
   expect(avisos).toEqual([expect.stringMatching(/RN-02.*nenhum critério/)]);
 });
 
@@ -237,8 +237,8 @@ test("o npm run novo:fatia recebe cada caso de uso com a spec, o módulo e a fra
       modulo: "circulacao",
       doExemplo: false,
       codigo: "UC03",
-      nome: "Incluir Empréstimo",
-      fatia: "incluir-emprestimo",
+      nome: "Inserir Empréstimo",
+      fatia: "inserir-emprestimo",
       criterios: [
         { id: "3.1", frase: "dado um aluno sem multa, quando ela empresta, então grava" },
         { id: "3.2", frase: "dada uma multa pendente, quando ela empresta, então recusa" },
@@ -255,7 +255,7 @@ test("uma spec escrita à mão nunca é sobrescrita", () => {
   }
 });
 
-const outroCaso = (extra = {}) => casoDeUso("04", { name: "Incluir Devolução", ...extra });
+const outroCaso = (extra = {}) => casoDeUso("04", { name: "Inserir Devolução", ...extra });
 const vazio = criterio(3, "main", { given: "", when: "", then: "" });
 
 test("o caso de uso que já está na spec nunca some dela por causa de um critério incompleto", () => {
@@ -301,7 +301,7 @@ test("o caso de uso que saiu do IACASE é avisado: o arquivo pode ser antigo", (
 });
 
 test("dois projetos na pasta: o mesmo número num e noutro não se misturam, nem quando o arquivo muda de nome", () => {
-  const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03")]), "docs/case/exemplo-acervo.json": projetoDoCase([casoDeUso("03", { name: "Incluir Obra", context: "Acervo" })]) });
+  const raiz = projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03")]), "docs/case/exemplo-acervo.json": projetoDoCase([casoDeUso("03", { name: "Inserir Obra", context: "Acervo" })]) });
   gerarSpecs(raiz);
   escrever(raiz, SPEC, implementada(ler(raiz)));
   rmSync(join(raiz, JSON_DO_CASE));
@@ -355,13 +355,13 @@ test("dois fluxos com o mesmo código não se cobrem um ao outro", () => {
   const caso = casoDeUso("03");
   caso.alternativeFlows.push({ id: "FA2", code: "2a", refStepNumber: 3, title: "Limite atingido", steps: [{ stepNumber: 1, action: "O sistema recusa." }] });
   const { avisos } = gerarSpecs(projeto({ [JSON_DO_CASE]: projetoDoCase([caso]) }));
-  expect(avisos.filter((aviso) => aviso.includes("ainda não tem critério"))).toEqual(["no UC03 (Incluir Empréstimo), o fluxo 2a (Limite atingido) ainda não tem critério."]);
+  expect(avisos.filter((aviso) => aviso.includes("ainda não tem critério"))).toEqual(["no UC03 (Inserir Empréstimo), o fluxo 2a (Limite atingido) ainda não tem critério."]);
 });
 
 test("caso de uso sem passos no fluxo principal ganha um aviso", () => {
   const { avisos, escritas } = gerarSpecs(projeto({ [JSON_DO_CASE]: projetoDoCase([casoDeUso("03", { mainFlow: [{ stepNumber: 1, action: " " }] })]) }));
   expect(escritas).toEqual([SPEC]);
-  expect(avisos).toContain("no UC03 (Incluir Empréstimo), o fluxo principal ainda não tem passos.");
+  expect(avisos).toContain("no UC03 (Inserir Empréstimo), o fluxo principal ainda não tem passos.");
 });
 
 test("o Dado concorda com o que vem depois e não se repete", () => {
@@ -374,7 +374,7 @@ test("o Dado concorda com o que vem depois e não se repete", () => {
 
 const EXEMPLO = "docs/case/exemplo-acervo.json";
 const EXEMPLO_NA_SPEC = "specs/001-exemplo-acervo/spec.md";
-const doExemplo = () => projetoDoCase([casoDeUso("01", { name: "Incluir Obra", context: "Acervo", acceptanceCriteria: [criterio(1, "main"), criterio(2, "FA1")] })]);
+const doExemplo = () => projetoDoCase([casoDeUso("01", { name: "Inserir Obra", context: "Acervo", acceptanceCriteria: [criterio(1, "main"), criterio(2, "FA1")] })]);
 /** Como o esqueleto nasce: a spec do exemplo na pasta 001-exemplo-acervo. */
 function comOExemplo(outros = {}) {
   const raiz = projeto({ [EXEMPLO]: doExemplo() });

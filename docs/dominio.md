@@ -27,6 +27,7 @@ flowchart LR
 | Termo | Contexto | Significado | Nome no código | Não use |
 |---|---|---|---|---|
 | Obra | Acervo | O livro como título: o que ele é, e não o volume na estante. | `Obra` | livro, volume |
+| Catalogar | Acervo | Registrar no acervo um título que ainda não está nele. No sistema, é inserir uma obra. | `inserirObra` | — |
 | ISBN | Acervo | O número que identifica a edição de um livro, com 10 ou 13 dígitos. | `Isbn` | — |
 
 ## 5. Estados

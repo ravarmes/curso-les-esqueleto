@@ -161,7 +161,7 @@ Uma fatia é um caso de uso, da rota à tela. Com o UC01 como exemplo:
 quem vai reservar uma, os registros vão para `dados-de-teste.ts`, e a tela do cadastro fica para depois. No ar, o que está em
 `dados-de-teste.ts` não existe: faça as telas dos cadastros antes de entregar o sistema ao cliente.
 
-**Prefere escrever você?** `npm run novo:fatia -- circulacao/incluir-emprestimo` tira a rota do contrato e os critérios da spec e cria um teste que falha.
+**Prefere escrever você?** `npm run novo:fatia -- circulacao/inserir-emprestimo` tira a rota do contrato e os critérios da spec e cria um teste que falha.
 Complete o primeiro critério, veja-o falhar, faça-o passar e repita com o próximo.
 
 <!-- [exemplo:inicio] -->

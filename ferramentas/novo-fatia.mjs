@@ -9,7 +9,7 @@ import { comando, ErroDeUso, mostrarMudancas, Mudancas, RAIZ, temOpcao } from ".
 import { casosDeUso } from "./lib/specs.mjs";
 
 const USO = `Use: npm run novo:fatia -- <modulo>/<caso-de-uso>
-Exemplo: npm run novo:fatia -- circulacao/incluir-emprestimo
+Exemplo: npm run novo:fatia -- circulacao/inserir-emprestimo
 Se a fatia não tem o nome do caso de uso, diga o número dele: npm run novo:fatia -- circulacao/novo-emprestimo UC01
 Sem rota, para a fatia que reage a um evento de outro módulo: npm run novo:fatia -- <modulo>/<caso-de-uso> --sem-rota`;
 

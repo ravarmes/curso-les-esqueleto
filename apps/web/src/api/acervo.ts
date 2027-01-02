@@ -1,7 +1,7 @@
-import type { IncluirObraRequest, ObraDto } from "@projeto/contract";
+import type { InserirObraRequest, ObraDto } from "@projeto/contract";
 import { chamarApi, faltou } from "./http.ts";
 
-export function incluirObra(obra: IncluirObraRequest): Promise<ObraDto> {
+export function inserirObra(obra: InserirObraRequest): Promise<ObraDto> {
   return chamarApi("POST", "/api/v1/acervo/obras", obra);
 }
 

@@ -22,7 +22,8 @@ Esta atividade se faz **uma vez só**, para todos os contextos. As rotas da API 
      `CONSTRAINT rn04_devolve_depois_de_emprestar CHECK (…)`. É por esse nome que a pessoa a reconhece no IACASE. "No máximo um que ainda vale" é um índice único com `WHERE`.
    - Dinheiro é inteiro, em centavos. O dia é `date`; quando a hora decide, `timestamptz`.
    - A tabela que duas pessoas podem mudar ao mesmo tempo tem a coluna `versao integer NOT NULL DEFAULT 1`.
-   - Cada tabela leva o seu `GRANT SELECT, INSERT`, com `UPDATE` só onde um caso de uso muda a linha e `DELETE` só onde um a apaga de verdade.
+   - Cada tabela leva o seu `GRANT SELECT, INSERT`, com `UPDATE` só onde um caso de uso muda a linha, inclusive o *Excluir*, que tira de uso e guarda quem e por quê, e `DELETE` só onde um a
+     apaga de verdade.
    - O dado que precisa existir no primeiro dia entra com um `INSERT` na mesma migration.
 4. **Rode** `npm test -- migrations contrato`, `npm run banco` e `npm run typecheck`. O `npm run banco` escreve `docs/analise/banco.md` e leva as tabelas ao
    projeto do IACASE. Corrija os avisos dele: `id` do mesmo contexto sem chave estrangeira e chave estrangeira que sai do schema. O atributo sem coluna é uma pergunta:

@@ -11,8 +11,8 @@
 3. **Nomear** cada contexto com uma palavra do negócio e escrever o que ele possui e o que não possui;
 4. **Ligar:** quem fornece, quem usa, o que passa e se é *pergunta* (quem usa vai buscar) ou *aviso* (quem fornece conta o que aconteceu).
 
-Depois vem a *Linguagem Ubíqua*, com o nome que cada termo tem no código: substantivo para o que é, `Emprestimo`; verbo para o que se faz, `incluirDevolucao`. Quem usa o
-sistema fala outra palavra? Ela é o termo, e a definição aponta para o nome do requisito: "**Devolver**: trazer o exemplar de volta. No sistema, é incluir uma
+Depois vem a *Linguagem Ubíqua*, com o nome que cada termo tem no código: substantivo para o que é, `Emprestimo`; verbo para o que se faz, `inserirDevolucao`. Quem usa o
+sistema fala outra palavra? Ela é o termo, e a definição aponta para o nome do requisito: "**Devolver**: trazer o exemplar de volta. No sistema, é inserir uma
 devolução". Por fim, os *Estados* de quem muda de situação. Termine com: **Confira a atividade 05**.
 
 ## Conferir

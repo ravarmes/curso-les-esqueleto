@@ -10,11 +10,11 @@
 - **Do sistema todo**: `RNF02`. As duas rotas ficam fora da lista de rotas públicas, e o teste de `apps/api-node/src/app.e2e.test.ts` chama cada uma
   sem login e espera `401`.
 
-## UC01 · Incluir Obra
+## UC01 · Inserir Obra
 
 ### Contrato
 
-- `incluirObra`, `POST /api/v1/acervo/obras`, só do administrador
+- `inserirObra`, `POST /api/v1/acervo/obras`, só do administrador
 - grava em `acervo.obras`
 
 ### Estrutura

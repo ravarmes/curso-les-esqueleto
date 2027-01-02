@@ -43,7 +43,7 @@ que arquivos ler.
    sugere. A pessoa responde pelo número. *Siga* aceita as suas sugestões, e cada uma vira uma suposição anotada.
 2. **Não invente regra do cliente.** As fontes são `docs/requisitos/descricao.md` e o que a pessoa responder. O que você supôs vira uma pergunta na lista
    *Perguntas ao cliente*, `questions` em `systemDescription`, com o número do que depende dela e a suposição:
-   `{ "question": "UC04: quem renova com atraso paga a multa antes? Supus que sim." }`. É o único lugar das dúvidas: nada de *A confirmar* no caso de uso.
+   `{ "question": "UC09: quem renova com atraso paga a multa antes? Supus que sim." }`. É o único lugar das dúvidas: nada de *A confirmar* no caso de uso.
 3. **O que a pessoa escreveu fica.** Acrescente. Para mudar algo dela, diga o que é e por quê, e espere. O modelo conceitual é a primeira versão dela: nele
    você não mexe nunca.
 4. **Ela vai explicar o resultado sem você por perto.** O que ela não consegue explicar não serve, por mais completo que pareça. Prefira o simples.
@@ -96,7 +96,7 @@ Só com a frase, e só do que você mostrou. A exceção é a saída do módulo 
 1. O IACASE pode ter mudado desde então: rode `npm run specs`, nas atividades 01 a 08.
 2. `git status --short`. Entram os arquivos da atividade, com o que a pessoa corrigiu neles. Há outro mudado? Pergunte antes de incluí-lo.
 3. `git add` com o nome de cada pasta ou arquivo, e o commit. A mensagem é em inglês, no formato do `AGENTS.md`: `docs(requirements): add the loan rules`,
-   `docs(circulacao): plan the lend copy slice`, `feat(circulacao): refuse the fourth active loan [1.2]`.
+   `docs(circulacao): plan the inserir-emprestimo slice`, `feat(circulacao): refuse the fourth active loan [1.2]`.
 4. Nunca `git push`, `--force`, `reset --hard` nem `--no-verify`. O `push` só acontece na atividade 14, que o pede.
 5. Responda com a mensagem do commit, quantos arquivos entraram e a próxima frase, que o `npm run atividade` diz.
 

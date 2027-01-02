@@ -7,7 +7,7 @@ import { criteriosNosTestes, criteriosQuePassaram, lerCriterios } from "./lib/cr
 
 const SPEC = `# Especificação
 
-### UC01 · Incluir Empréstimo
+### UC01 · Inserir Empréstimo
 
 **Situação**: Implementada
 
@@ -15,7 +15,7 @@ const SPEC = `# Especificação
 - **[1.2]** **Dado** …
 - **[1.3]** **Dado** …
 
-### UC02 · Incluir Devolução
+### UC02 · Inserir Devolução
 
 **Situação**: Especificada
 
@@ -34,8 +34,8 @@ describe("os critérios da spec", () => {
       const { casos, erros } = lerCriterios(texto);
       expect(erros).toEqual([]);
       expect(casos.map((c) => [c.numero, c.titulo, c.situacao])).toEqual([
-        [1, "Incluir Empréstimo", "Implementada"],
-        [2, "Incluir Devolução", "Especificada"],
+        [1, "Inserir Empréstimo", "Implementada"],
+        [2, "Inserir Devolução", "Especificada"],
       ]);
       expect(casos[0].criterios.map((c) => c.id)).toEqual(["1.1", "1.2", "1.3"]);
     }

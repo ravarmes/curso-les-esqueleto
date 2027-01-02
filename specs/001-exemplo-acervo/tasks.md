@@ -2,13 +2,13 @@
 
 **Entrada**: [spec.md](spec.md) e [plan.md](plan.md)
 
-## UC01 · Incluir Obra
+## UC01 · Inserir Obra
 
 ### Atividade 12: o código, com o teste antes
 
 - [x] T001 Teste e código de `Obra`, `TituloDaObra` e `Isbn` em `packages/modules/acervo/dominio/` (`[1.1]`, `[1.2]`)
 - [x] T002 Repositório em Kysely e em memória, com o teste no banco (`[1.1]`, `[1.3]`)
-- [x] T003 Fatia `incluir-obra`: teste, handler e endpoint (`[1.1]` a `[1.4]`)
+- [x] T003 Fatia `inserir-obra`: teste, handler e endpoint (`[1.1]` a `[1.4]`)
 
 ### Atividade 13: a tela
 

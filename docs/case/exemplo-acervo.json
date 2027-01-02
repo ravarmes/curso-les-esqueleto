@@ -2,7 +2,7 @@
   "id": "proj-exemplo-acervo",
   "acronym": "EXEMPLO",
   "name": "Acervo (exemplo do esqueleto)",
-  "description": "Os dois casos de uso que o módulo de exemplo do esqueleto implementa. Abra no VargasCode CASE para ver como cada parte vira uma parte da spec.",
+  "description": "Os dois casos de uso que o módulo de exemplo do esqueleto implementa. Abra no VargasCode IACASE para ver como cada parte vira uma parte da spec.",
   "client": "Biblioteca universitária",
   "responsible": "Laboratório de Engenharia de Software",
   "team": [],
@@ -58,6 +58,14 @@
         "meaning": "O livro como título: o que ele é, e não o volume na estante.",
         "codeName": "Obra",
         "forbidden": "livro, volume"
+      },
+      {
+        "id": "termo-catalogar",
+        "term": "Catalogar",
+        "context": "Acervo",
+        "meaning": "Registrar no acervo um título que ainda não está nele. No sistema, é inserir uma obra.",
+        "codeName": "inserirObra",
+        "forbidden": ""
       },
       {
         "id": "termo-isbn",
@@ -118,7 +126,7 @@
         "requirements": [
           {
             "id": "RF01",
-            "name": "Incluir Obra",
+            "name": "Inserir Obra",
             "actor": "Administrador",
             "purpose": "Registrar uma obra no acervo, com título, autores, assunto e, se houver, o ISBN.",
             "subConcept": "Obra",
@@ -180,7 +188,7 @@
     {
       "id": "DCU01",
       "code": "UC01",
-      "name": "Incluir Obra",
+      "name": "Inserir Obra",
       "summary": "O administrador registra uma obra no acervo, para que ela possa ser consultada.",
       "primaryActor": "Administrador",
       "actors": [
@@ -383,7 +391,7 @@
         "y": 95,
         "width": 180,
         "height": 70,
-        "label": "Incluir Obra",
+        "label": "Inserir Obra",
         "linkedEntityId": "DCU01"
       },
       {

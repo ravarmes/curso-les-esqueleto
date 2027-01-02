@@ -8,7 +8,7 @@
 
 ## Casos de uso
 
-### UC01 · Incluir Obra
+### UC01 · Inserir Obra
 
 **Situação**: Implementada  
 **Ator**: Administrador  

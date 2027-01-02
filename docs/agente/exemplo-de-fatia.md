@@ -2,7 +2,7 @@
 
 <!-- Gerado por node ferramentas/exemplo-de-fatia.mjs, do módulo de exemplo. Não edite. -->
 
-É o caso de uso *Incluir Obra*, do módulo de exemplo do esqueleto. O módulo sai do projeto na atividade 07, e o código dele fica guardado aqui. Leia só a
+É o caso de uso *Inserir Obra*, do módulo de exemplo do esqueleto. O módulo sai do projeto na atividade 07, e o código dele fica guardado aqui. Leia só a
 parte da sua tarefa. Copie o jeito, e não os nomes: `Obra`, `acervo` e a `spec 001` são do exemplo.
 
 | Parte | O que olhar |
@@ -194,15 +194,15 @@ export interface ObraRepository {
 
 ## A fatia
 
-### `packages/modules/acervo/fatias/incluir-obra/incluir-obra.test.ts`
+### `packages/modules/acervo/fatias/inserir-obra/inserir-obra.test.ts`
 
 ```ts
 import type { Principal } from "@projeto/contract";
 import { aPrincipal, createTestApi } from "@projeto/core/testing";
 import { describe, expect, test } from "vitest";
 import { InMemoryObraRepository } from "../../infraestrutura/in-memory-obra-repository.ts";
-import { registrarIncluirObraEndpoint } from "./endpoint.ts";
-import { criarIncluirObraHandler } from "./handler.ts";
+import { registrarInserirObraEndpoint } from "./endpoint.ts";
+import { criarInserirObraHandler } from "./handler.ts";
 
 const DDD = { titulo: "Domain-Driven Design", autores: ["Eric Evans"], assunto: "Arquitetura", isbn: "978-0-321-12521-7" };
 
@@ -212,16 +212,16 @@ const ANA = aPrincipal({ role: "administrador" });
 function montar(principal: Principal | null = ANA) {
   const obras = new InMemoryObraRepository();
   const { app, mediator, audit } = createTestApi(principal);
-  registrarIncluirObraEndpoint(app, mediator, criarIncluirObraHandler(() => obras));
-  const incluir = (corpo: unknown) =>
+  registrarInserirObraEndpoint(app, mediator, criarInserirObraHandler(() => obras));
+  const inserir = (corpo: unknown) =>
     app.request("/api/v1/acervo/obras", { method: "POST", body: JSON.stringify(corpo) });
-  return { incluir, obras, audit };
+  return { inserir, obras, audit };
 }
 
-describe("spec 001 · incluir-obra", () => {
+describe("spec 001 · inserir-obra", () => {
   test("[1.1] cataloga, devolve 201 com o endereço da obra e registra quem fez", async () => {
-    const { incluir, obras, audit } = montar();
-    const res = await incluir(DDD);
+    const { inserir, obras, audit } = montar();
+    const res = await inserir(DDD);
     expect(res.status).toBe(201);
     const obra = (await res.json()) as { id: string; isbn: string };
     expect(obra).toMatchObject({ titulo: "Domain-Driven Design", isbn: "9780321125217" });
@@ -233,14 +233,14 @@ describe("spec 001 · incluir-obra", () => {
   });
 
   test("[1.2] ISBN inválido, campo que falta e campo que o contrato não declara são 400, e nada é gravado", async () => {
-    const { incluir, obras } = montar();
+    const { inserir, obras } = montar();
     const casos = [
       { corpo: { ...DDD, isbn: "978-0-321-12521-0" }, campo: "isbn" },
       { corpo: { ...DDD, autores: [] }, campo: "autores" },
       { corpo: { ...DDD, preco: 10 }, campo: "preco" },
     ];
     for (const { corpo, campo } of casos) {
-      const res = await incluir(corpo);
+      const res = await inserir(corpo);
       expect(res.status, campo).toBe(400);
       expect(await res.json()).toMatchObject({ type: "/problems/validation-error", errors: [{ field: campo }] });
     }
@@ -248,18 +248,18 @@ describe("spec 001 · incluir-obra", () => {
   });
 
   test("[1.3] o mesmo ISBN, escrito de outro jeito, é 409; duas obras sem ISBN podem", async () => {
-    const { incluir } = montar();
-    await incluir(DDD);
-    const repetida = await incluir({ ...DDD, titulo: "Outra edição", isbn: "9780321125217" });
+    const { inserir } = montar();
+    await inserir(DDD);
+    const repetida = await inserir({ ...DDD, titulo: "Outra edição", isbn: "9780321125217" });
     expect(repetida.status).toBe(409);
     expect(await repetida.json()).toMatchObject({ type: "/problems/isbn-ja-cadastrado" });
-    expect((await incluir({ ...DDD, isbn: null })).status).toBe(201);
-    expect((await incluir({ ...DDD, isbn: null })).status).toBe(201);
+    expect((await inserir({ ...DDD, isbn: null })).status).toBe(201);
+    expect((await inserir({ ...DDD, isbn: null })).status).toBe(201);
   });
 
   test("[1.4] quem não é administrador recebe 403, e a tentativa fica na auditoria", async () => {
-    const { incluir, obras, audit } = montar(aPrincipal({ role: "usuario" }));
-    const res = await incluir(DDD);
+    const { inserir, obras, audit } = montar(aPrincipal({ role: "usuario" }));
+    const res = await inserir(DDD);
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ type: "/problems/forbidden" });
     expect(obras.quantidade).toBe(0);
@@ -267,24 +267,24 @@ describe("spec 001 · incluir-obra", () => {
   });
 
   test("quem não entrou recebe 401", async () => {
-    expect((await montar(null).incluir(DDD)).status).toBe(401);
+    expect((await montar(null).inserir(DDD)).status).toBe(401);
   });
 });
 ```
 
-### `packages/modules/acervo/fatias/incluir-obra/handler.ts`
+### `packages/modules/acervo/fatias/inserir-obra/handler.ts`
 
 ```ts
-// Caso de uso acervo.incluir-obra (spec 001, UC01).
+// Caso de uso acervo.inserir-obra (spec 001, UC01).
 import type { UseCase } from "@projeto/core";
 import { type CatalogarObraInput, Obra, type ObraProps } from "../../dominio/obra.ts";
 import { ACERVO_SCOPE, type ObraRepositoryFactory } from "../compartilhado.ts";
 
-export type IncluirObraCommand = CatalogarObraInput;
+export type InserirObraCommand = CatalogarObraInput;
 
-export function criarIncluirObraHandler(repositoryFor: ObraRepositoryFactory): UseCase<IncluirObraCommand, ObraProps> {
+export function criarInserirObraHandler(repositoryFor: ObraRepositoryFactory): UseCase<InserirObraCommand, ObraProps> {
   return {
-    name: "acervo.incluir-obra",
+    name: "acervo.inserir-obra",
     scope: ACERVO_SCOPE,
     allowedRoles: ["administrador"],
     handle: async ({ input, trx, emit }) => {
@@ -302,23 +302,23 @@ export function criarIncluirObraHandler(repositoryFor: ObraRepositoryFactory): U
 }
 ```
 
-### `packages/modules/acervo/fatias/incluir-obra/endpoint.ts`
+### `packages/modules/acervo/fatias/inserir-obra/endpoint.ts`
 
 ```ts
-// POST /api/v1/acervo/obras (operationId incluirObra).
-import { IncluirObraRequestSchema } from "@projeto/contract";
+// POST /api/v1/acervo/obras (operationId inserirObra).
+import { InserirObraRequestSchema } from "@projeto/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf, readJsonBody, type UseCase } from "@projeto/core";
 import type { ObraProps } from "../../dominio/obra.ts";
 import { paraObraDto } from "../compartilhado.ts";
-import type { IncluirObraCommand } from "./handler.ts";
+import type { InserirObraCommand } from "./handler.ts";
 
-export function registrarIncluirObraEndpoint(
+export function registrarInserirObraEndpoint(
   app: ApiRouter,
   mediator: Mediator,
-  handler: UseCase<IncluirObraCommand, ObraProps>,
+  handler: UseCase<InserirObraCommand, ObraProps>,
 ): void {
   app.post("/api/v1/acervo/obras", async (c) => {
-    const body = parseInput(IncluirObraRequestSchema, await readJsonBody(c));
+    const body = parseInput(InserirObraRequestSchema, await readJsonBody(c));
     const obra = await mediator.send(handler, body, { principal: principalOf(c), requestId: c.get("requestId") });
     return c.json(paraObraDto(obra), 201, { Location: `/api/v1/acervo/obras/${obra.id}` });
   });
@@ -557,8 +557,8 @@ export function criarAcervoFacadeEmProcesso(db: AnyDatabase): AcervoFacade {
 ```ts
 // A composição do módulo: liga cada fatia à sua rota e escolhe o repositório de verdade.
 import type { ApiRouter, Mediator } from "@projeto/core";
-import { registrarIncluirObraEndpoint } from "./fatias/incluir-obra/endpoint.ts";
-import { criarIncluirObraHandler } from "./fatias/incluir-obra/handler.ts";
+import { registrarInserirObraEndpoint } from "./fatias/inserir-obra/endpoint.ts";
+import { criarInserirObraHandler } from "./fatias/inserir-obra/handler.ts";
 import type { ObraRepositoryFactory } from "./fatias/compartilhado.ts";
 import { registrarVisualizarObraEndpoint } from "./fatias/visualizar-obra/endpoint.ts";
 import { criarVisualizarObraHandler } from "./fatias/visualizar-obra/handler.ts";
@@ -568,7 +568,7 @@ import { KyselyObraRepository } from "./infraestrutura/kysely-obra-repository.ts
 const repositorioDeObras: ObraRepositoryFactory = (trx) => new KyselyObraRepository(trx);
 
 export function registrarAcervoModule(app: ApiRouter, mediator: Mediator): void {
-  registrarIncluirObraEndpoint(app, mediator, criarIncluirObraHandler(repositorioDeObras));
+  registrarInserirObraEndpoint(app, mediator, criarInserirObraHandler(repositorioDeObras));
   registrarVisualizarObraEndpoint(app, mediator, criarVisualizarObraHandler(repositorioDeObras));
   // [novo:fatia] registros: o comando acrescenta acima desta linha
 }
@@ -579,10 +579,10 @@ export function registrarAcervoModule(app: ApiRouter, mediator: Mediator): void 
 ### `apps/web/src/api/acervo.ts`
 
 ```ts
-import type { IncluirObraRequest, ObraDto } from "@projeto/contract";
+import type { InserirObraRequest, ObraDto } from "@projeto/contract";
 import { chamarApi, faltou } from "./http.ts";
 
-export function incluirObra(obra: IncluirObraRequest): Promise<ObraDto> {
+export function inserirObra(obra: InserirObraRequest): Promise<ObraDto> {
   return chamarApi("POST", "/api/v1/acervo/obras", obra);
 }
 
@@ -617,13 +617,13 @@ const OBRA: ObraDto = {
 };
 const pessoa = (role: Principal["role"]): Principal => ({ userId: ID, role, displayName: "Rita Campos", email: "rita@exemplo.br" });
 
-async function incluir(isbn: string) {
+async function inserir(isbn: string) {
   const usuario = userEvent.setup();
   await usuario.type(screen.getByLabelText("Título"), "Domain-Driven Design");
   await usuario.type(screen.getByLabelText("Autores"), "Eric Evans");
   await usuario.type(screen.getByLabelText("Assunto"), "Engenharia de software");
   if (isbn) await usuario.type(screen.getByLabelText("ISBN (opcional)"), isbn);
-  await usuario.click(screen.getByRole("button", { name: "Incluir" }));
+  await usuario.click(screen.getByRole("button", { name: "Inserir" }));
 }
 async function visualizar(id: string) {
   const usuario = userEvent.setup();
@@ -635,13 +635,13 @@ async function visualizar(id: string) {
 const campoComErro = (rotulo: string, mensagem: RegExp) => screen.findByRole("textbox", { name: rotulo, description: mensagem });
 
 describe("spec 001 · a tela do Acervo", () => {
-  test("[1.1] o administrador inclui a obra e vê os dados da obra que foi gravada", async () => {
+  test("[1.1] o administrador insere a obra e vê os dados da obra que foi gravada", async () => {
     const api = apiDeMentira();
     api.responde<ObraDto>("POST", OBRAS, OBRA, 201);
     render(<Acervo principal={pessoa("administrador")} />);
     // O leitor de tela só anuncia o que entra numa região que já estava na página.
     const resultado = screen.getByRole("status");
-    await incluir(" 978-0-321-12521-7 ");
+    await inserir(" 978-0-321-12521-7 ");
     expect(await within(resultado).findByText("9780321125217")).toBeTruthy();
     expect(screen.getByLabelText("Identificador")).toHaveProperty("value", ID);
     expect(api.pedidos).toEqual([
@@ -657,7 +657,7 @@ describe("spec 001 · a tela do Acervo", () => {
   test("[1.2] o dado fora das regras é apontado no campo dele, e nada do que foi digitado se perde", async () => {
     apiDeMentira().recusa("POST", OBRAS, "validation-error", { errors: [{ field: "isbn", message: "o dígito verificador não confere" }] });
     render(<Acervo principal={pessoa("administrador")} />);
-    await incluir("9780321125218");
+    await inserir("9780321125218");
     expect(document.activeElement).toBe(await campoComErro("ISBN (opcional)", /o dígito verificador não confere/));
     expect(screen.getByLabelText("Título")).toHaveProperty("value", "Domain-Driven Design");
   });
@@ -665,25 +665,25 @@ describe("spec 001 · a tela do Acervo", () => {
   test("[1.3] o ISBN repetido aparece no campo do ISBN, com a mensagem da API", async () => {
     apiDeMentira().recusa("POST", OBRAS, "isbn-ja-cadastrado", { detail: "Já existe uma obra com este ISBN." });
     render(<Acervo principal={pessoa("administrador")} />);
-    await incluir("9780321125217");
+    await inserir("9780321125217");
     expect(await campoComErro("ISBN (opcional)", /Já existe uma obra com este ISBN/)).toBeTruthy();
   });
 
   test("a recusa que não é de um campo aparece logo acima do botão e recebe o foco, para não ficar fora da vista", async () => {
     apiDeMentira().recusa("POST", OBRAS, "service-unavailable", { detail: "O catálogo nacional não respondeu." });
     render(<Acervo principal={pessoa("administrador")} />);
-    await incluir("9780321125217");
+    await inserir("9780321125217");
     const aviso = await screen.findByRole("alert");
     expect(aviso.textContent).toBe("O catálogo nacional não respondeu.");
     expect(document.activeElement).toBe(aviso);
-    expect(aviso.nextElementSibling).toBe(screen.getByRole("button", { name: "Incluir" }));
+    expect(aviso.nextElementSibling).toBe(screen.getByRole("button", { name: "Inserir" }));
   });
 
   test("[1.4] quem não é administrador não vê o formulário, e a tela diz a quem pedir", () => {
     apiDeMentira();
     render(<Acervo principal={pessoa("usuario")} />);
-    expect(screen.queryByRole("button", { name: "Incluir" })).toBeNull();
-    expect(screen.getByText(/Só o administrador inclui/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Inserir" })).toBeNull();
+    expect(screen.getByText(/Só o administrador insere/)).toBeTruthy();
   });
 
   test("[2.1] qualquer pessoa que entrou visualiza a obra e vê o título, os autores, o assunto e o ISBN", async () => {
@@ -721,21 +721,21 @@ describe("spec 001 · a tela do Acervo", () => {
 ### `apps/web/src/paginas/Acervo.tsx`
 
 ```tsx
-// A tela do exemplo (spec 001): incluir e visualizar, com cada recusa da API no lugar dela.
+// A tela do exemplo (spec 001): inserir e visualizar, com cada recusa da API no lugar dela.
 import type { ObraDto, Principal } from "@projeto/contract";
 import { type FormEvent, useState } from "react";
-import { incluirObra, visualizarObra } from "../api/acervo.ts";
+import { inserirObra, visualizarObra } from "../api/acervo.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { Campo } from "../componentes/Campo.tsx";
 import { useEnvio } from "../componentes/useEnvio.ts";
 import { dataEHora } from "../datas.ts";
 
 export function Acervo({ principal }: { principal: Principal }) {
-  const [incluida, setIncluida] = useState<ObraDto | null>(null);
+  const [inserida, setInserida] = useState<ObraDto | null>(null);
   const [obra, setObra] = useState<ObraDto | null>(null);
 
-  function aoIncluir(nova: ObraDto) {
-    setIncluida(nova);
+  function aoInserir(nova: ObraDto) {
+    setInserida(nova);
     setObra(nova);
   }
 
@@ -744,14 +744,14 @@ export function Acervo({ principal }: { principal: Principal }) {
       <h1>Acervo</h1>
       <div className="colunas">
         {principal.role === "administrador" ? (
-          <Incluir aoIncluir={aoIncluir} />
+          <Inserir aoInserir={aoInserir} />
         ) : (
-          <p className="cartao">Só o administrador inclui obras. Peça a ele o identificador da obra para vê-la.</p>
+          <p className="cartao">Só o administrador insere obras. Peça a ele o identificador da obra para vê-la.</p>
         )}
         <section className="cartao">
           <h2>Visualizar obra</h2>
-          {/* A chave recomeça a consulta a cada obra incluída, já com o identificador dela no campo. */}
-          <Visualizar key={incluida?.id} obraId={incluida?.id} aoVisualizar={setObra} />
+          {/* A chave recomeça a consulta a cada obra inserida, já com o identificador dela no campo. */}
+          <Visualizar key={inserida?.id} obraId={inserida?.id} aoVisualizar={setObra} />
           {/* Fora do que a chave recomeça: o leitor de tela só anuncia o que entra numa região que já estava na página. */}
           <div role="status">{obra && <Dados obra={obra} />}</div>
         </section>
@@ -760,7 +760,7 @@ export function Acervo({ principal }: { principal: Principal }) {
   );
 }
 
-function Incluir({ aoIncluir }: { aoIncluir: (obra: ObraDto) => void }) {
+function Inserir({ aoInserir }: { aoInserir: (obra: ObraDto) => void }) {
   const { enviando, falha, enviar } = useEnvio(["titulo", "autores", "assunto", "isbn"], { "isbn-ja-cadastrado": "isbn" });
 
   function aoEnviar(evento: FormEvent<HTMLFormElement>) {
@@ -769,8 +769,8 @@ function Incluir({ aoIncluir }: { aoIncluir: (obra: ObraDto) => void }) {
     const dados = new FormData(formulario);
     const texto = (campo: string) => String(dados.get(campo)).trim();
     void enviar(async () => {
-      aoIncluir(
-        await incluirObra({
+      aoInserir(
+        await inserirObra({
           titulo: texto("titulo"),
           autores: texto("autores").split("\n").map((autor) => autor.trim()).filter((autor) => autor !== ""),
           assunto: texto("assunto"),
@@ -783,14 +783,14 @@ function Incluir({ aoIncluir }: { aoIncluir: (obra: ObraDto) => void }) {
 
   return (
     <form className="cartao" onSubmit={aoEnviar} noValidate>
-      <h2>Incluir obra</h2>
+      <h2>Inserir obra</h2>
       <Campo rotulo="Título" name="titulo" erro={falha.campos["titulo"]} />
       <Campo rotulo="Autores" name="autores" linhas={2} dica="Um por linha." erro={falha.campos["autores"]} />
       <Campo rotulo="Assunto" name="assunto" erro={falha.campos["assunto"]} />
       <Campo rotulo="ISBN (opcional)" name="isbn" dica="Com ou sem hífens." erro={falha.campos["isbn"]} />
       <Aviso texto={falha.geral} />
       <button type="submit" disabled={enviando}>
-        {enviando ? "Incluindo…" : "Incluir"}
+        {enviando ? "Inserindo…" : "Inserir"}
       </button>
     </form>
   );
@@ -830,7 +830,7 @@ function Dados({ obra }: { obra: ObraDto }) {
       <dd>{obra.assunto}</dd>
       <dt>ISBN</dt>
       <dd>{obra.isbn ?? "não informado"}</dd>
-      <dt>Incluída em</dt>
+      <dt>Inserida em</dt>
       <dd>{dataEHora(obra.criadoEm)}</dd>
     </dl>
   );

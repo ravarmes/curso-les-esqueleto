@@ -8,7 +8,7 @@ Uma pasta por **contexto delimitado**, como "Circulação", numerada em sequênc
 | `plan.md` | como será construído: contratos, fronteiras, o que a API responde e onde cada critério é testado | o agente escreve na atividade 11, você confere |
 | `tasks.md` | em que ordem | o agente escreve na atividade 11, você confere |
 
-O `plan.md` e o `tasks.md` são um por contexto, com uma seção para cada caso de uso: `## UC01 · Incluir Empréstimo`. É por essas seções e pelas tarefas marcadas
+O `plan.md` e o `tasks.md` são um por contexto, com uma seção para cada caso de uso: `## UC01 · Inserir Empréstimo`. É por essas seções e pelas tarefas marcadas
 que o `npm run atividade` sabe em que ponto está cada um.
 
 ## Mudou alguma coisa?
@@ -35,10 +35,10 @@ continua `Implementada`, e o comando avisa para você conferir o código.
 `[3.2]` é o critério 2 do UC03: no IACASE, na spec, no plano, na tarefa e no nome do teste.
 
 ```text
-IACASE        UC03 Incluir Devolução, critério [3.2], do fluxo alternativo 2a
+IACASE        UC03 Inserir Devolução, critério [3.2], do fluxo alternativo 2a
 spec.md     - **[3.2]** **Dado** um exemplar com 3 dias de atraso, **quando** ele é devolvido, **então** nasce uma multa de R$ 3,00 …
 plan.md     | `[3.2]` | `200`, com a multa | …
-teste       describe("spec 002 · incluir-devolucao (UC03)", …)
+teste       describe("spec 002 · inserir-devolucao (UC03)", …)
               test("[3.2] três dias de atraso geram multa de R$ 3,00", …)
 ```
 

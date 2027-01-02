@@ -122,13 +122,13 @@ export {};
 #     /api/v1/${nome.kebab}:             (ou /api/v1/${nome.kebab}/<recurso>, se o módulo tiver mais de um)
 #       $ref: ./paths/${nome.kebab}.yaml#/<chave>
 #
-# Cada operação leva um operationId com o nome do caso de uso: a fatia incluir-emprestimo procura incluirEmprestimo.
+# Cada operação leva um operationId com o nome do caso de uso: a fatia inserir-emprestimo procura inserirEmprestimo.
 #
 # Uma operação inteira, para copiar. Tire o # e troque os nomes; os esquemas ficam em components/schemas.yaml.
 #
 #emprestimos:
 #  post:
-#    operationId: incluirEmprestimo
+#    operationId: inserirEmprestimo
 #    tags: [${nome.kebab}]
 #    summary: Empresta um exemplar a um aluno
 #    description: |
@@ -144,7 +144,7 @@ export {};
 #      content:
 #        application/json:
 #          schema:
-#            $ref: ../components/schemas.yaml#/IncluirEmprestimoRequest
+#            $ref: ../components/schemas.yaml#/InserirEmprestimoRequest
 #    responses:
 #      '201':
 #        description: Empréstimo registrado.

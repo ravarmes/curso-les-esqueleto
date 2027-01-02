@@ -9,7 +9,7 @@ export const DOCUMENTO = "docs/agente/exemplo-de-fatia.md";
 const MODULO = "packages/modules/acervo";
 const PARTES = [
   ["O domínio", "O construtor é privado, `catalogar` confere as regras, e o objeto de valor recusa o que não serve.", [`${MODULO}/dominio/obra.test.ts`, `${MODULO}/dominio/obra.ts`, `${MODULO}/dominio/obra-repository.ts`]],
-  ["A fatia", "O teste vai da rota ao repositório em memória. O handler não conhece HTTP, e o endpoint não conhece regra.", [`${MODULO}/fatias/incluir-obra/incluir-obra.test.ts`, `${MODULO}/fatias/incluir-obra/handler.ts`, `${MODULO}/fatias/incluir-obra/endpoint.ts`, `${MODULO}/fatias/compartilhado.ts`]],
+  ["A fatia", "O teste vai da rota ao repositório em memória. O handler não conhece HTTP, e o endpoint não conhece regra.", [`${MODULO}/fatias/inserir-obra/inserir-obra.test.ts`, `${MODULO}/fatias/inserir-obra/handler.ts`, `${MODULO}/fatias/inserir-obra/endpoint.ts`, `${MODULO}/fatias/compartilhado.ts`]],
   ["O banco", "O teste de integração confere só o que depende do banco: a ida e a volta, a unicidade e o que a role pode.", [`${MODULO}/infraestrutura/acervo.integration.test.ts`, `${MODULO}/infraestrutura/kysely-obra-repository.ts`, `${MODULO}/infraestrutura/in-memory-obra-repository.ts`]],
   ["O módulo por fora", "A fachada diz o que outro módulo pode perguntar, e o `module.ts` liga as fatias às rotas.", [`${MODULO}/publico/index.ts`, `${MODULO}/module.ts`]],
   ["A tela", "O teste confere o pedido que sai e cada recusa, com a API de mentira.", ["apps/web/src/api/acervo.ts", "apps/web/src/paginas/Acervo.test.tsx", "apps/web/src/paginas/Acervo.tsx"]],
@@ -22,7 +22,7 @@ export function escreverExemplo(raiz = RAIZ) {
     "",
     "<!-- Gerado por node ferramentas/exemplo-de-fatia.mjs, do módulo de exemplo. Não edite. -->",
     "",
-    "É o caso de uso *Incluir Obra*, do módulo de exemplo do esqueleto. O módulo sai do projeto na atividade 07, e o código dele fica guardado aqui. Leia só a",
+    "É o caso de uso *Inserir Obra*, do módulo de exemplo do esqueleto. O módulo sai do projeto na atividade 07, e o código dele fica guardado aqui. Leia só a",
     "parte da sua tarefa. Copie o jeito, e não os nomes: `Obra`, `acervo` e a `spec 001` são do exemplo.",
     "",
     "| Parte | O que olhar |",

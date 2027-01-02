@@ -38,7 +38,7 @@ Escreva o que falta em `businessRules` e em `supplementaryRequirements`, e o nú
       { "id": "RNF01", "category": "Desempenho", "name": "Tempo de resposta da consulta", "description": "A consulta de obras responde em até 1 segundo.", "measure": "Com 1.000 obras, 95% das consultas respondem nesse tempo.", "appliesToAll": true }
     ],
     "functionalCategories": [
-      { "name": "Processos de Negócio", "requirements": [{ "name": "Incluir Empréstimo", "businessRuleIds": ["RN-02"] }] }
+      { "name": "Processos de Negócio", "requirements": [{ "name": "Inserir Empréstimo", "businessRuleIds": ["RN-02"] }] }
     ]
   }
 }

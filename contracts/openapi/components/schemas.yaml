@@ -83,7 +83,7 @@ LogoutResult:
       type: boolean
 
 # [exemplo:inicio]
-IncluirObraRequest:
+InserirObraRequest:
   type: object
   additionalProperties: false
   required: [titulo, autores, assunto]

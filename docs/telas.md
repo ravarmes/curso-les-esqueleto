@@ -28,14 +28,14 @@ contrato muda primeiro, em `contracts/`. A tela não calcula o que a API deveria
 
 | O caso de uso | A tela |
 |---|---|
-| Inclui algo: um empréstimo, uma obra | um formulário, com o resultado na mesma página |
+| Insere algo: um empréstimo, uma obra | um formulário, com o resultado na mesma página |
 | Visualiza ou consulta | os filtros em cima, a tabela embaixo e os detalhes ao escolher uma linha. Há um total? Ele vem acima da tabela, à vista sem rolar |
 | Cancela, encerra ou exclui | um botão na linha ou nos detalhes e, na própria página, um segundo passo que diz o que se perde |
-| Mantém um cadastro | a consulta, com um botão que abre o formulário para incluir e, em cada linha, os de alterar e excluir |
+| Mantém um cadastro | a consulta, com um botão que abre o formulário para inserir e, em cada linha, os de alterar e excluir |
 | Emite um relatório | os filtros e uma tabela com a linha de totais |
 
-Cada tela é um arquivo em `apps/web/src/paginas/` e entra no `App.tsx`. Dois casos de uso que a mesma pessoa faz em seguida, como incluir o
-empréstimo e incluir a devolução, podem dividir a página.
+Cada tela é um arquivo em `apps/web/src/paginas/` e entra no `App.tsx`. Dois casos de uso que a mesma pessoa faz em seguida, como inserir o
+empréstimo e inserir a devolução, podem dividir a página.
 
 ## 3. As regras
 
@@ -47,11 +47,11 @@ empréstimo e incluir a devolução, podem dividir a página.
 | O que a pessoa digitou continua lá depois da recusa | `formulario.reset()` só depois do sucesso | H9 |
 | O formulário que se usa várias vezes seguidas, como o do balcão, devolve o foco ao primeiro campo depois de gravar | `.focus()` nele, junto do `reset()` | H7; WCAG 2.4.3 |
 | Quando a tela preenche um campo, como na busca por nome, a mensagem dele e o aviso da recusa anterior somem | `limpar("matricula")`, do `useEnvio` | H1, H9 |
-| Enquanto a API não responde, o botão diz isso e não aceita outro clique | `disabled={enviando}` e "Incluindo…" | H1, H5 |
+| Enquanto a API não responde, o botão diz isso e não aceita outro clique | `disabled={enviando}` e "Inserindo…" | H1, H5 |
 | O resultado é anunciado, com o dado de que a pessoa precisa, como a data de devolução | `<div role="status">{resultado && …}</div>`: a região já está na página, vazia, e só o conteúdo entra depois. Ele some quando a pessoa começa outra coisa, como trocar o cliente: o resultado de um não pode ficar em cima da lista do outro | H1; WCAG 4.1.3 |
 | Quando a pessoa refaz a consulta, com outro filtro ou outro cliente, só a última resposta vale: a atrasada não pode trocar a tela | `useConsulta`: `enviar(() => consultar(() => listarCarros(clienteId)))`; `esquecer()`, ao trocar o cliente. A busca tem um `useEnvio` só dela: com um só, procurar desabilita o botão de gravar | H1 |
 | A lista sem nada diz que não há nada e qual é o próximo passo | `<p className="vazio">` | H1 |
-| O botão diz o que faz: "Incluir empréstimo", e não "OK". Só um por formulário é o principal | `className="secundario"` nos outros | H2, H4, H8 |
+| O botão diz o que faz: "Inserir empréstimo", e não "OK". A palavra do balcão, "Registrar empréstimo", também serve: escolha uma e use em todas as telas. Só um por formulário é o principal | `className="secundario"` nos outros | H2, H4, H8 |
 | O que não se desfaz pede confirmação | o segundo passo da seção 2 | H3, H5; WCAG 3.3.4 |
 | O papel que nunca pode fazer aquilo não vê o botão. Quando quem impede é a regra, o botão fica, e a API diz o motivo | `principal.role` | H5, H9 |
 | Data, dinheiro e situação aparecem como as pessoas escrevem: 28/12/2026, R$ 7,00, "Recebido em parte" | `dia` e `dataEHora`, de `datas.ts`; `reais` e `centavos`, de `dinheiro.ts` | H2 |

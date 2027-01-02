@@ -20,13 +20,13 @@ const OBRA: ObraDto = {
 };
 const pessoa = (role: Principal["role"]): Principal => ({ userId: ID, role, displayName: "Rita Campos", email: "rita@exemplo.br" });
 
-async function incluir(isbn: string) {
+async function inserir(isbn: string) {
   const usuario = userEvent.setup();
   await usuario.type(screen.getByLabelText("Título"), "Domain-Driven Design");
   await usuario.type(screen.getByLabelText("Autores"), "Eric Evans");
   await usuario.type(screen.getByLabelText("Assunto"), "Engenharia de software");
   if (isbn) await usuario.type(screen.getByLabelText("ISBN (opcional)"), isbn);
-  await usuario.click(screen.getByRole("button", { name: "Incluir" }));
+  await usuario.click(screen.getByRole("button", { name: "Inserir" }));
 }
 async function visualizar(id: string) {
   const usuario = userEvent.setup();
@@ -38,13 +38,13 @@ async function visualizar(id: string) {
 const campoComErro = (rotulo: string, mensagem: RegExp) => screen.findByRole("textbox", { name: rotulo, description: mensagem });
 
 describe("spec 001 · a tela do Acervo", () => {
-  test("[1.1] o administrador inclui a obra e vê os dados da obra que foi gravada", async () => {
+  test("[1.1] o administrador insere a obra e vê os dados da obra que foi gravada", async () => {
     const api = apiDeMentira();
     api.responde<ObraDto>("POST", OBRAS, OBRA, 201);
     render(<Acervo principal={pessoa("administrador")} />);
     // O leitor de tela só anuncia o que entra numa região que já estava na página.
     const resultado = screen.getByRole("status");
-    await incluir(" 978-0-321-12521-7 ");
+    await inserir(" 978-0-321-12521-7 ");
     expect(await within(resultado).findByText("9780321125217")).toBeTruthy();
     expect(screen.getByLabelText("Identificador")).toHaveProperty("value", ID);
     expect(api.pedidos).toEqual([
@@ -60,7 +60,7 @@ describe("spec 001 · a tela do Acervo", () => {
   test("[1.2] o dado fora das regras é apontado no campo dele, e nada do que foi digitado se perde", async () => {
     apiDeMentira().recusa("POST", OBRAS, "validation-error", { errors: [{ field: "isbn", message: "o dígito verificador não confere" }] });
     render(<Acervo principal={pessoa("administrador")} />);
-    await incluir("9780321125218");
+    await inserir("9780321125218");
     expect(document.activeElement).toBe(await campoComErro("ISBN (opcional)", /o dígito verificador não confere/));
     expect(screen.getByLabelText("Título")).toHaveProperty("value", "Domain-Driven Design");
   });
@@ -68,25 +68,25 @@ describe("spec 001 · a tela do Acervo", () => {
   test("[1.3] o ISBN repetido aparece no campo do ISBN, com a mensagem da API", async () => {
     apiDeMentira().recusa("POST", OBRAS, "isbn-ja-cadastrado", { detail: "Já existe uma obra com este ISBN." });
     render(<Acervo principal={pessoa("administrador")} />);
-    await incluir("9780321125217");
+    await inserir("9780321125217");
     expect(await campoComErro("ISBN (opcional)", /Já existe uma obra com este ISBN/)).toBeTruthy();
   });
 
   test("a recusa que não é de um campo aparece logo acima do botão e recebe o foco, para não ficar fora da vista", async () => {
     apiDeMentira().recusa("POST", OBRAS, "service-unavailable", { detail: "O catálogo nacional não respondeu." });
     render(<Acervo principal={pessoa("administrador")} />);
-    await incluir("9780321125217");
+    await inserir("9780321125217");
     const aviso = await screen.findByRole("alert");
     expect(aviso.textContent).toBe("O catálogo nacional não respondeu.");
     expect(document.activeElement).toBe(aviso);
-    expect(aviso.nextElementSibling).toBe(screen.getByRole("button", { name: "Incluir" }));
+    expect(aviso.nextElementSibling).toBe(screen.getByRole("button", { name: "Inserir" }));
   });
 
   test("[1.4] quem não é administrador não vê o formulário, e a tela diz a quem pedir", () => {
     apiDeMentira();
     render(<Acervo principal={pessoa("usuario")} />);
-    expect(screen.queryByRole("button", { name: "Incluir" })).toBeNull();
-    expect(screen.getByText(/Só o administrador inclui/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Inserir" })).toBeNull();
+    expect(screen.getByText(/Só o administrador insere/)).toBeTruthy();
   });
 
   test("[2.1] qualquer pessoa que entrou visualiza a obra e vê o título, os autores, o assunto e o ISBN", async () => {

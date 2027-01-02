@@ -1,6 +1,6 @@
 ## Fatia
 
-<!-- O caso de uso, como: UC01 Incluir Empréstimo (Circulação). -->
+<!-- O caso de uso, como: UC01 Inserir Empréstimo (Circulação). -->
 
 ## `npm run verificar`
 

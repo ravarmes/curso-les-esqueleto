@@ -1,13 +1,13 @@
-// Caso de uso acervo.incluir-obra (spec 001, UC01).
+// Caso de uso acervo.inserir-obra (spec 001, UC01).
 import type { UseCase } from "@projeto/core";
 import { type CatalogarObraInput, Obra, type ObraProps } from "../../dominio/obra.ts";
 import { ACERVO_SCOPE, type ObraRepositoryFactory } from "../compartilhado.ts";
 
-export type IncluirObraCommand = CatalogarObraInput;
+export type InserirObraCommand = CatalogarObraInput;
 
-export function criarIncluirObraHandler(repositoryFor: ObraRepositoryFactory): UseCase<IncluirObraCommand, ObraProps> {
+export function criarInserirObraHandler(repositoryFor: ObraRepositoryFactory): UseCase<InserirObraCommand, ObraProps> {
   return {
-    name: "acervo.incluir-obra",
+    name: "acervo.inserir-obra",
     scope: ACERVO_SCOPE,
     allowedRoles: ["administrador"],
     handle: async ({ input, trx, emit }) => {
